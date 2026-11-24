@@ -1,0 +1,9 @@
+# Security & Secrets
+*.env
+*.env.*
+*.bak
+*.key
+*.secret
+*credentials*
+mcp_config.json
+gcp-oauth.keys.json

@@ -1,31 +1,36 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 **معمار سیستم و ارکستراتور کلان:** امیررضا احمدی‌نژاد («مهندس جان» / Megaman)  
-**تاریخ و ساعت ثبت سند:** ۲۳ نوامبر ۲۰۲۶ — ساعت ۱۷:۴۵  
-**وضعیت سیستمی:** سینک کامل (۱۰۰٪ سبز، پایدار و ادغام‌شده در شاخه اصلی)
+**تاریخ و ساعت ثبت سند:** ۲۴ نوامبر ۲۰۲۶ — ساعت ۲۰:۳۵  
+**وضعیت سیستمی:** فاز A2 فعال — تحویل کامل بک‌اند ویزیت‌ها (`A2-TASK-01..03`) و قرارداد انتخاب مدل شایسته‌محور هیدرا (`TASK-004-PRE`) با ۱۹۲ تست سبز
 
 ---
 
 ## ۱. خلاصه آخرین وضعیت مخازن (Repositories Exact State)
 
-### الف) مخزن جزیره فروشیar (`forooshyar`):
+### الف) مخزن جزیره فروشیار (`forooshyar`):
 * **آدرس مخزن:** `https://github.com/amirreza4710/forooshyar`
 * **شاخه فعال:** `main`
-* **آخرین کامیت روی ریموت و لوکال:** `4c5f41a0db3cae4f9625da9cdf0e3d87dec1461b`
-* **پیام آخرین کامیت:** `Merge pull request #85 from amirreza4710/feat/a1-operational-foundation-freeze`
-* **وضعیت درخت کاری:** کاملاً تمیز (`working tree clean`)؛ هیچ فایل کامیت‌نشده یا استیج‌نشده‌ای وجود ندارد.
-* **دستاورد‌های مستقر شده در `main`:**
-  1. **TASK-003 (PR #84):** پیاده‌سازی و استقرار قراردادهای تایپ‌اسکریپتی ۵ و اسکیماهای Zod برای پروتکل ارتباطی ایجنت‌های هیدرا (`Hydra ACP Contracts`) در `@workspace/api-zod`، اعمال قانون سقف ۲ راند مناظره سنا (`HYDRA_MAX_DEBATE_ROUNDS = 2`) و ۱۳ تست واحد پاس‌شده.
-  2. **فریز فاز A1 (PR #85):** تکمیل و قفل رسمی چک‌پوینت پایه عملیاتی (`Checkpoint A1 — Operational Foundation: Approved & Frozen`)، سخت‌سازی امنیتی تغییر رمز عبور خودِ کاربر (`AUTH-F03`)، اتصال پیشوندهای داینامیک تنظیمات پایه (`SET-F01..F03`) به روت‌های کالا، مشتری و سفارش، و ثبت جدول ممیزی (`audit_logs`).
-  3. **سلامت فنی و تست‌ها:** تایپ‌چک با ۰ خطا، ۵۱ تست واحد پاس‌شده در سراسر مونو‌ریپو، بیلد موفق کلاینت در ۱۳.۸ ثانیه.
+* **دستاورد‌های مستقر و تست‌شده:**
+  1. **TASK-004-PRE (Merit-Based Model Selector Contract):**
+     - طراحی اسکیماهای Zod (`DiscoveredModelSchema`, `HydraModelSelectionRequestSchema`, `HydraModelDispatchPlanSchema`, `MeritFeedbackEventSchema`) در `@workspace/api-zod`.
+     - تابع خالص `selectHydraModels` با فرمول شایستگی `(0.6 * prior + 0.4 * empirical) - lambda * costIndex`.
+     - انتخاب پویا برای Orchestrator (میانگین وزنی ۷۰٪ معماری و ۳۰٪ کانتکست).
+     - الزام ریویوی میان‌خانواده‌ای برای L2/L3 با fallback خودکار و گاردریل Zod superRefine.
+     - نگاشت به نقش‌های سنا با قفل `HYDRA_MAX_DEBATE_ROUNDS = 2` و ۲۱ تست واحد پاس‌شده.
+  2. **Phase A2 Visits Core (A2-TASK-01..03):**
+     - ایجاد جدول `visitsTable` با مختصات GPS، کد دترمینستیک و کلید خارجی `order.visitId` در Drizzle ORM.
+     - افزودن قراردادهای OpenAPI در `openapi.yaml` و تولید کلاینت React Query.
+     - روت‌های ۵ گانه Express با لاگ ممیزی (`audit_logs`) و ۵ تست یکپارچه‌سازی پاس‌شده.
+  3. **سلامت فنی، کانتینر Kiri و تست‌ها:**
+     - موتور کانتینری Kiri فعال و پایگاه‌داده PostgreSQL به صورت کانتینری اجرا شده است.
+     - تایپ‌چک سراسری با ۰ خطا در هر ۸ پکیج مونو‌ریپو.
+     - ۱۹۲ تست واحد و یکپارچه‌سازی سبز (۱۶۱ در `api-server`، ۳۱ در `lib/`).
 
-### ب) هسته مگا رکوردز (`mega-records-core`):
-* **مسیر محلی اولیه:** `C:\Users\Administrator\.gemini\antigravity\scratch\mega-records-core`
-* **شاخه فعال:** `main` (سینک با کامیت `c8d9582`)
-* **ارکان ۴ گانه معماری در گوگل درایو (`00_MEGA_RECORDS_CORE` به شناسه `1bSd7ff5eGXZjje4kBRrEVpDGYiXHWiEz`):**
-  - `AGENT_STYLE.md` (قوانین رفتاری، پرسوناها، خطاب مهندس جان، تفکیک جزایر، منع انحراف مستندات)
-  - `MEGA_RECORDS.md` (سند هویت، جهان‌سازی، ساختار استراتژیک)
-  - `VISUAL_MATRIX.md` (ماتریس بصری ۸ مؤلفه‌ای هگزتک و فرمول‌های پرامپت‌نویسی)
-  - `ISLAND_TEMPLATE.md` (شناسنامه ۶ لایه بوم معماری جزیره و تمپلیت منوریپو Polyglot)
+### ب) هسته مگامن (`mega-records-core`):
+* **مسیر محلی:** `C:\Users\amirr\.gemini\antigravity\scratch\mega-records-core`
+* **پوشه گوگل درایو:** **«مگامن»** (`1bSd7ff5eGXZjje4kBRrEVpDGYiXHWiEz`)
+* **سند ورودی مرکزی:** `BOOT.md`
+* **اسناد ۶ گانه همگام‌شده:** `BOOT.md`, `MEGA_RECORDS.md`, `AGENT_STYLE.md`, `VISUAL_MATRIX.md`, `ISLAND_TEMPLATE.md`, `HANDOVER_SYSTEM_TRANSFER.md`
 
 ---
 

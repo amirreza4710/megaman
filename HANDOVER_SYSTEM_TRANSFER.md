@@ -1,7 +1,7 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 **معمار سیستم و ارکستراتور کلان:** امیررضا احمدی‌نژاد («مهندس جان» / Megaman)  
-**تاریخ و ساعت ثبت سند:** ۲۴ نوامبر ۲۰۲۶ — ساعت ۲۱:۳۰  
-**وضعیت سیستمی:** فاز A2 فعال — تحویل کامل بک‌اند ویزیت‌ها (`A2-TASK-01..03`)، قرارداد انتخاب مدل شایسته‌محور هیدرا (`TASK-004-PRE`) و اعتبارسنجی سقف اعتبار مشتری متصل به ویزیت (`A2-TASK-06 / ORD-F01..F02`) با ۱۹۴ تست سبز
+**تاریخ و ساعت ثبت سند:** ۲۵ نوامبر ۲۰۲۶ — ساعت ۰۰:۱۵  
+**وضعیت سیستمی:** فاز A2 فعال — تحویل کامل زیرساخت تارگت‌های مقداری و ریالی ویزیتورها (`A2-TASK-07 / TAR-F01..F02`)، بک‌اند ویزیت‌ها (`A2-TASK-01..03`)، قرارداد انتخاب مدل شایسته‌محور هیدرا (`TASK-004-PRE`) و رفع دو یافته P2 بازبینی فاز A1 با ۲۰۱ تست سبز
 
 ---
 
@@ -9,23 +9,31 @@
 
 ### الف) مخزن جزیره فروشیار (`forooshyar`):
 * **آدرس مخزن:** `https://github.com/amirreza4710/forooshyar`
-* **شاخه فعال:** `main`
+* **شاخه فعال:** `pr-85-phase-a1` / `main`
 * **دستاورد‌های مستقر و تست‌شده:**
-  1. **TASK-004-PRE (Merit-Based Model Selector Contract):**
+  1. **A2-TASK-07 (Sales Targets Infrastructure TAR-F01..F02):**
+     - طراحی و اعمال اسکیمای جدول `targetsTable` با سهمیه‌های ریالی و مقداری، بازه‌های زمانی و فیلدهای وضعیت.
+     - تعریف قراردادهای OpenAPI، ولیدیشن Zod و هوک‌های کلاینت React Query.
+     - پیاده‌سازی روت‌های Express با محاسبه ایمن دستاورد زنده بر پایه سفارش‌های ثبت‌شده در دوره هدف، ایمنی تقسیم بر صفر، کنترل دسترسی سطوح سازمانی (RBAC) و لاگ ممیزی.
+     - ۷ تست یکپارچه‌سازی اختصاصی در `targets.test.ts` (۱۰۰٪ سبز).
+  2. **TASK-004-PRE (Merit-Based Model Selector Contract):**
      - طراحی اسکیماهای Zod (`DiscoveredModelSchema`, `HydraModelSelectionRequestSchema`, `HydraModelDispatchPlanSchema`, `MeritFeedbackEventSchema`) در `@workspace/api-zod`.
      - تابع خالص `selectHydraModels` با فرمول شایستگی `(0.6 * prior + 0.4 * empirical) - lambda * costIndex`.
      - انتخاب پویا برای Orchestrator (میانگین وزنی ۷۰٪ معماری و ۳۰٪ کانتکست).
      - الزام ریویوی میان‌خانواده‌ای برای L2/L3 با fallback خودکار و گاردریل Zod superRefine.
      - نگاشت به نقش‌های سنا با قفل `HYDRA_MAX_DEBATE_ROUNDS = 2` و ۲۱ تست واحد پاس‌شده.
-  2. **Phase A2 Visits Core & Orders-Credit Link (A2-TASK-01..03, 06):**
+  3. **Phase A2 Visits Core & Orders-Credit Link (A2-TASK-01..03, 06):**
      - ایجاد جدول `visitsTable` با مختصات GPS، کد دترمینستیک و کلید خارجی `order.visitId` در Drizzle ORM.
      - افزودن قراردادهای OpenAPI در `openapi.yaml` و تولید کلاینت React Query.
      - روت‌های ۵ گانه Express با لاگ ممیزی (`audit_logs`) و ۵ تست یکپارچه‌سازی پاس‌شده.
      - اعتبارسنجی سقف اعتبار مشتری (`creditLimit` / `ORD-F02`) و پیوند خودکار سفارش به ویزیت (`ORD-F01`) با ۱۲ تست پاس‌شده در `orders.test.ts`.
-  3. **سلامت فنی، کانتینر Kiri و تست‌ها:**
+  4. **Phase A1 Hardening & Codex P2 Findings Resolution:**
+     - صدور اتمیک توکن و ردیف لاگ ممیزی هنگام لاگین در تراکنش واحد Drizzle (`db.transaction`).
+     - تدقیق معیار پذیرش `SET-F02` در `A1-Acceptance-Criteria.md` به واحد پول تومان و ثبت قالب‌های داینامیک تاریخ به عنوان کاندیدای پس از کمینه محصول (`POST_MVP_CANDIDATE`).
+  5. **سلامت فنی، کانتینر Kiri و تست‌ها:**
      - موتور کانتینری Kiri فعال و پایگاه‌داده PostgreSQL به صورت کانتینری اجرا شده است.
      - تایپ‌چک سراسری با ۰ خطا در هر ۸ پکیج مونو‌ریپو.
-     - ۱۹۴ تست واحد و یکپارچه‌سازی سبز (۱۶۳ در `api-server`، ۳۱ در `lib/`).
+     - ۲۰۱ تست واحد و یکپارچه‌سازی سبز (۱۷۰ در `api-server`، ۳۱ در `lib/`).
 
 ### ب) هسته مگامن (`mega-records-core`):
 * **مسیر محلی:** `C:\Users\amirr\.gemini\antigravity\scratch\mega-records-core`

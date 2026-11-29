@@ -1,25 +1,35 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Megaman Central Core Dynamic Banner" width="100%" />
+  <img src="assets/banner.svg" alt="بنر داینامیک هسته مرکزی مگامن" width="100%" />
 </p>
 
-# Megaman Central Core (مگامن)
+<p align="center">
+  <strong>🇮🇷 فارسی</strong> &nbsp;|&nbsp;
+  <a href="README.ar.md">🇸🇦 العربية</a> &nbsp;|&nbsp;
+  <a href="README.en.md">🇬🇧 English</a>
+</p>
 
-**Agent-Agnostic Master Bootloader, Multi-Harness Sync & 3-Layer Context Engineering Architecture**
+<div dir="rtl">
 
-هسته مرکزی **مگامن (Megaman Central Core)** یک چارچوب متن‌باز (Open-Source Framework) برای ارکستراسیون چندایجنتی (Multi-Agent Orchestration)، همگام‌سازی بین هارنس‌های مختلف هوش مصنوعی (Google Antigravity، OpenAI Codex، OpenCode، Claude Code، Cursor و ChatGPT) و مهندسی کانتکست سه‌لایه (3-Layer Context Engineering) است.
+# هسته مرکزی مگامن (Megaman Central Core)
 
-## ساختار مخزن (Core Pillars)
+**درگاه ورود مستقل از پلتفرم (Agent-Agnostic Master Bootloader)، همگام‌سازی چند-هارنسی (Multi-Harness Sync) و مهندسی کانتکست سه‌لایه (3-Layer Context Engineering)**
 
-| فایل | نقش |
+هسته مرکزی **مگامن** یک چارچوب متن‌باز (Open-Source Framework) برای ارکستراسیون چندایجنتی (Multi-Agent Orchestration)، همگام‌سازی یکپارچه بین ابزارها و هارنس‌های مختلف هوش مصنوعی (`Google Antigravity`، `OpenAI Codex`، `OpenCode`، `Claude Code`، `Cursor` و `ChatGPT`) و مدیریت هوشمند کانتکست و بهینه‌سازی مصرف توکن (Token Economy) است.
+
+## ساختار ستون‌های اصلی (Core Pillars)
+
+| فایل | نقش و مسئولیت |
 |---|---|
-| `BOOT.md` | درگاه ورود یکپارچه (Universal Bootloader) و قوانین بوت فوری |
-| `MEGA_RECORDS.md` | هسته فلسفی، مثلث الهام (Arcane / One Piece / Megaman) و زنجیره تفکر ۵ مرحله‌ای |
-| `AGENT_STYLE.md` | خدمه ۳ نفره ماهواره‌ای (Megabit، Megabyte، Megarecords)، مسیریابی ۳ حالته و سیاست اقتصاد توکن (Token Economy) |
-| `VISUAL_MATRIX.md` | ماتریس هویت بصری ۸ مؤلفه‌ای و پالت دوجهانی (Zaun / Piltover) |
-| `ISLAND_TEMPLATE.md` | قانون ایزولاسیون جزیره‌ای (Island Isolation) و بوم معماری ۶ لایه |
-| `HANDOVER_SYSTEM_TRANSFER.md` | وضعیت زنده پروژه‌ها و نقشه راه |
-| `sync-megaman.ps1` | اسکریپت همگام‌سازی محلی و ابری |
+| [`BOOT.md`](BOOT.md) | درگاه ورود یکپارچه (Universal Bootloader)، قوانین بوت فوری و معماری همگام‌سازی |
+| [`MEGA_RECORDS.md`](MEGA_RECORDS.md) | هسته فلسفی، مثلث الهام (`Arcane` / `One Piece` / `Megaman`) و زنجیره تفکر ۵ مرحله‌ای |
+| [`AGENT_STYLE.md`](AGENT_STYLE.md) | خدمه ۳ نفره ماهواره‌ای (`Megabit`، `Megabyte`، `Megarecords`)، مسیریابی ۳ حالته و سیاست اقتصاد توکن |
+| [`VISUAL_MATRIX.md`](VISUAL_MATRIX.md) | ماتریس هویت بصری ۸ مؤلفه‌ای و پالت رنگی دوجهانی (`Zaun / Piltover`) |
+| [`ISLAND_TEMPLATE.md`](ISLAND_TEMPLATE.md) | قانون ایزولاسیون جزیره‌ای (Island Isolation) و بوم معماری ۶ لایه |
+| [`HANDOVER_SYSTEM_TRANSFER.md`](HANDOVER_SYSTEM_TRANSFER.md) | وضعیت زنده پروژه‌ها، چک‌پوینت‌ها و نقشه راه |
+| [`sync-megaman.ps1`](sync-megaman.ps1) | اسکریپت همگام‌سازی محلی و ابری |
 
 ## لایسنس (License)
 
 این پروژه تحت لایسنس متن‌باز [MIT](LICENSE) منتشر شده است.
+
+</div>

@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" height="320" role="img" aria-label="Megaman Central Core Dynamic Banner">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="50%" stop-color="#0B0F19"/>
+      <stop offset="100%" stop-color="#131A2B"/>
+    </linearGradient>
+
+    <linearGradient id="hextechGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00F0FF"/>
+      <stop offset="50%" stop-color="#0A84FF"/>
+      <stop offset="100%" stop-color="#E5A93C"/>
+    </linearGradient>
+
+    <linearGradient id="zaunGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D45D2A"/>
+      <stop offset="100%" stop-color="#E5A93C"/>
+    </linearGradient>
+
+    <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#0A84FF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B0F19" stop-opacity="0"/>
+    </radialGradient>
+
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.6" stroke-opacity="0.45"/>
+    </pattern>
+
+    <style>
+      .flow-cyan {
+        stroke-dasharray: 12 18;
+        animation: dashFlow 3.2s linear infinite;
+      }
+      .flow-brass {
+        stroke-dasharray: 10 22;
+        animation: dashFlowRev 4.5s linear infinite;
+      }
+      .orbit-cw {
+        transform-origin: 210px 160px;
+        animation: spinCW 18s linear infinite;
+      }
+      .orbit-ccw {
+        transform-origin: 210px 160px;
+        animation: spinCCW 12s linear infinite;
+      }
+      .core-pulse {
+        transform-origin: 210px 160px;
+        animation: pulseCore 2.8s ease-in-out infinite;
+      }
+      .scanline {
+        animation: scanMove 6s linear infinite;
+      }
+      @keyframes dashFlow {
+        to { stroke-dashoffset: -60; }
+      }
+      @keyframes dashFlowRev {
+        to { stroke-dashoffset: 64; }
+      }
+      @keyframes spinCW {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+      @keyframes spinCCW {
+        from { transform: rotate(360deg); }
+        to { transform: rotate(0deg); }
+      }
+      @keyframes pulseCore {
+        0%, 100% { transform: scale(1); opacity: 0.95; }
+        50% { transform: scale(1.08); opacity: 1; }
+      }
+      @keyframes scanMove {
+        0% { transform: translateY(-20px); opacity: 0; }
+        15% { opacity: 0.25; }
+        85% { opacity: 0.25; }
+        100% { transform: translateY(340px); opacity: 0; }
+      }
+    </style>
+  </defs>
+
+  <!-- Background & Grid -->
+  <rect width="1200" height="320" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+
+  <!-- Subtle Hextech Scanline -->
+  <rect class="scanline" x="0" y="0" width="1200" height="2" fill="#00F0FF" opacity="0.2"/>
+
+  <!-- Outer Frame -->
+  <rect x="8" y="8" width="1184" height="304" rx="12" fill="none" stroke="url(#hextechGrad)" stroke-width="1.5" stroke-opacity="0.45"/>
+
+  <!-- Circuit Data Flows -->
+  <path d="M 350 105 L 430 105 L 460 75 L 1140 75" fill="none" stroke="#00F0FF" stroke-width="1.5" stroke-opacity="0.45" class="flow-cyan"/>
+  <path d="M 350 215 L 430 215 L 460 245 L 1140 245" fill="none" stroke="#E5A93C" stroke-width="1.5" stroke-opacity="0.4" class="flow-brass"/>
+  <path d="M 40 60 L 120 60 L 150 95" fill="none" stroke="#0A84FF" stroke-width="1.5" stroke-opacity="0.5" class="flow-cyan"/>
+  <path d="M 40 260 L 120 260 L 150 225" fill="none" stroke="#D45D2A" stroke-width="1.5" stroke-opacity="0.5" class="flow-brass"/>
+
+  <!-- Central Core Glow -->
+  <circle cx="210" cy="160" r="125" fill="url(#coreGlow)"/>
+
+  <!-- Outer Rotating Satellite Ring -->
+  <g class="orbit-cw">
+    <circle cx="210" cy="160" r="96" fill="none" stroke="#00F0FF" stroke-width="1.5" stroke-dasharray="14 10 4 10" stroke-opacity="0.7"/>
+    <!-- 3 Satellites: Megabit, Megabyte, Megarecords -->
+    <circle cx="210" cy="64" r="6" fill="#00F0FF" filter="url(#glow)"/>
+    <circle cx="293" cy="208" r="6" fill="#E5A93C" filter="url(#glow)"/>
+    <circle cx="127" cy="208" r="6" fill="#FF7A00" filter="url(#glow)"/>
+  </g>
+
+  <!-- Inner Counter-Rotating Ring -->
+  <g class="orbit-ccw">
+    <circle cx="210" cy="160" r="68" fill="none" stroke="#0A84FF" stroke-width="2" stroke-dasharray="28 14" stroke-opacity="0.8"/>
+    <circle cx="210" cy="160" r="54" fill="none" stroke="#E5A93C" stroke-width="1" stroke-dasharray="6 8" stroke-opacity="0.65"/>
+  </g>
+
+  <!-- Central Core Hexagon -->
+  <g class="core-pulse" filter="url(#glow)">
+    <polygon points="210,122 243,141 243,179 210,198 177,179 177,141" fill="#0B0F19" stroke="#00F0FF" stroke-width="2.5"/>
+    <polygon points="210,134 232,147 232,173 210,186 188,173 188,147" fill="#0A84FF" fill-opacity="0.25" stroke="#E5A93C" stroke-width="1.2"/>
+    <circle cx="210" cy="160" r="9" fill="#00F0FF"/>
+  </g>
+
+  <!-- Typography & Branding -->
+  <g transform="translate(390, 118)">
+    <text x="0" y="0" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="4" fill="#00F0FF">
+      SATELLITE ORCHESTRATION • ZERO DOCS-DRIFT
+    </text>
+    <text x="0" y="48" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="44" font-weight="800" letter-spacing="2" fill="#F8FAFC">
+      MEGAMAN <tspan fill="url(#hextechGrad)">CORE</tspan>
+    </text>
+    <text x="0" y="82" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="17" font-weight="400" fill="#94A3B8">
+      Agent-Agnostic Master Bootloader &amp; 3-Layer Context Engineering
+    </text>
+
+    <!-- Status Pills -->
+    <g transform="translate(0, 102)">
+      <rect x="0" y="0" width="132" height="26" rx="13" fill="#0F172A" stroke="#00F0FF" stroke-opacity="0.6"/>
+      <circle cx="16" cy="13" r="4" fill="#00F0FF"/>
+      <text x="28" y="17" font-family="Consolas, monospace" font-size="12" fill="#E2E8F0">BOOT.md SSOT</text>
+
+      <rect x="144" y="0" width="152" height="26" rx="13" fill="#0F172A" stroke="#0A84FF" stroke-opacity="0.6"/>
+      <circle cx="160" cy="13" r="4" fill="#0A84FF"/>
+      <text x="172" y="17" font-family="Consolas, monospace" font-size="12" fill="#E2E8F0">Multi-Harness</text>
+
+      <rect x="308" y="0" width="146" height="26" rx="13" fill="#0F172A" stroke="#E5A93C" stroke-opacity="0.6"/>
+      <circle cx="324" cy="13" r="4" fill="#E5A93C"/>
+      <text x="336" y="17" font-family="Consolas, monospace" font-size="12" fill="#E2E8F0">Token Economy</text>
+
+      <rect x="466" y="0" width="118" height="26" rx="13" fill="#0F172A" stroke="#D45D2A" stroke-opacity="0.6"/>
+      <circle cx="482" cy="13" r="4" fill="#FF7A00"/>
+      <text x="494" y="17" font-family="Consolas, monospace" font-size="12" fill="#E2E8F0">MIT License</text>
+    </g>
+  </g>
+</svg>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="Megaman Central Core Dynamic Banner" width="100%" />
+</p>
+
 # Megaman Central Core (مگامن)
 
 **Agent-Agnostic Master Bootloader, Multi-Harness Sync & 3-Layer Context Engineering Architecture**

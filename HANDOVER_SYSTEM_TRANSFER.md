@@ -1,16 +1,29 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 **معمار سیستم و ارکستراتور کلان:** امیررضا احمدی‌نژاد («مهندس جان» / Megaman)  
-**تاریخ و ساعت ثبت سند:** ۲۵ نوامبر ۲۰۲۶ — ساعت ۰۱:۴۲  
-**وضعیت سیستمی:** بک‌اند و قراردادهای **موج ۱ (`Phase A2.5`)** و **موج ۲ (`Phase A3`)** پخش مویرگی کامل و تایید شدند (**۲۵۰ تست سبز در ۴۱ فایل مونو‌ریپو**)؛ رابط کاربری `Lime & Neon Dark Glassmorphism` و تکمیل ویزیت/تارگت با ۳۵ تست سبز در `nadraan` پیش رفت و بسته UI موج ۱ و ۲ به VSCode Codex تحویل داده شد
+**تاریخ و ساعت ثبت سند:** ۲۹ نوامبر ۲۰۲۶ — ساعت ۰۱:۱۸  
+**وضعیت سیستمی:** ثبت رسمی **استاندارد سه‌لایه مهندسی کانتکست هارنس‌های بیرونی (`3-Layer Context Engineering Standard`: `Static Cached Prefix` + `Append-Only Session Log` + `Anti-Bloat`)** در اسناد هسته مگامن (`BOOT.md`، `AGENT_STYLE.md`)، قوانین سراسری (`GEMINI.md`، `.codex/AGENTS.md`، `.config/opencode/AGENTS.md`) و پلاگین `megaman`؛ همگام‌سازی محلی و ابری در پوشه **«مگامن»** گوگل درایو انجام شد
 
 ---
 
 ## ۱. خلاصه آخرین وضعیت مخازن (Repositories Exact State)
 
-### الف) مخزن جزیره فروشیار (`forooshyar`):
+### الف) هسته مرکزی مگامن (`mega-records-core` و هارنس‌های سراسری):
+* **مسیر محلی:** `C:\Users\amirr\.gemini\antigravity\scratch\mega-records-core`
+* **پوشه گوگل درایو:** **«مگامن»** (`1bSd7ff5eGXZjje4kBRrEVpDGYiXHWiEz`)
+* **دستاورد اخیر (۲۹ نوامبر ۲۰۲۶):**
+  - افزودن **لایه ۴: استاندارد سه‌لایه مهندسی کانتکست برای هارنس‌های بیرونی (`Claude Code`, `DeepSeek Harness`, `OpenAI Codex`, `OpenCode`, `Cursor`)** به `BOOT.md` همراه با قالب استاندارد `Role & Context` (با جداسازی استک جزیره‌ها و بهینه‌سازی `Prompt Cache Hit` + `Append-Only Session Log`).
+  - هم‌راستاسازی `AGENT_STYLE.md` (درج `بند مکمل ۴` و `قانون ۶`)، افزودن رکن ۸ به `~/.gemini/GEMINI.md`، `~/.codex/AGENTS.md`، `~/.config/opencode/AGENTS.md`، پلاگین `megaman` (`MEGAMAN.md` و `server.mjs`) و همگام‌سازی ابری به Google Drive.
+
+### ب) مخزن جزیره فروشیار (`forooshyar`):
 * **آدرس مخزن:** `https://github.com/amirreza4710/forooshyar`
-* **شاخه فعال:** `pr-85-phase-a1` / `main`
-* **دستاورد‌های مستقر و تست‌شده:**
+* **شاخه فعال:** `pr-85-phase-a1` / `main` (تغییرات ثبت‌نشده در انتظار دستور `git commit` مهندس جان)
+* **وضعیت دقیق پس از آخرین مأموریت و وقفه سهمیه `Teamwork Run` (`7c63aae2...`):**
+  - **موج ۱ و ۲ (`A2.5` + `A3`) و `ADR-012`:** در جلسه قبل پیاده‌سازی و با ۲۵۰ تست سبز تایید شده بودند؛ در اجرای `Teamwork Run` بعدی:
+    - **`M5` (تصمیم‌سازی تحویل و وصول `E`/`F`):** با حکم `APPROVE` و ۱۰ پرسش باز در `M5_DECISION_PACKAGE.md` آماده تصمیم‌گیری مهندس جان است.
+    - **`M1` (ایمن‌سازی ویزیت‌ها `A` + تبدیل `users.test.ts` به PG واقعی):** تغییرات توسط ورکر/حسابرس راند ۳ (`CLEAN`) گزارش شدند (نیازمند تکمیل ثبت بازبین پس از بازگشت سهمیه).
+    - **`M4` (گردش‌کار `agent-microtask-gate.yml`):** ویرایش راند ۳ انجام شد ولی هنوز بازبینی نهایی نشده است.
+    - **`M2` (`B`: هم‌زمانی سقف اعتبار سفارش)، `M3` (`C`: اهداف فروش) و `M6` (تست سرتاسری و همگام‌سازی نهایی مخزن `forooshyar`):** ناتمام به‌علت محدودیت سهمیه `429` و در صف تکمیل.
+* **دستاورد‌های مستقر و تست‌شده قبلی:**
   1. **Wave 1 (`Phase A2.5`) & Wave 2 (`Phase A3`) Backend + `ADR-012`:**
      - ارتقای اسکیمای Drizzle (`unitsPerPack`, `costPrice`, `minStock`, `zone`, `latitude`, `longitude`, `assignedZone`, `subtotal`, `discount`, `paymentMethod`, `notes`) و ایجاد جداول جدید `collectionsTable` و `deliveriesTable` با اعمال روی دیتابیس پستگرس کانتینری Kiri.
      - پیاده‌سازی روت‌های `orders.ts` (تخفیف، اشانتیون `isBonus`، بازگشت خودکار موجودی در لغو/حذف از طریق `lib/inventory.ts`، مسدودسازی چک برگشتی، تطبیق اجباری مشتری سفارش و ویزیت، ایزولاسیون ویزیتور)، `visits.ts` (ایزولاسیون خواندن و ویرایش در تراکنش اتمیک)، `customers.ts` (فیلتر منطقه و قفل نقش مدیر/مالی برای `creditLimit` و `balance`) و `dashboard.ts` (سود ناخالص، سفارش در انتظار، کسری موجودی، چک برگشتی با cache invalidation).

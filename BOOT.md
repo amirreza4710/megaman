@@ -98,9 +98,38 @@
 * **در Gemini و NotebookLM:** نوت‌بوک **«مگامن»** تمام ۶ سند هسته را در خود دارد. در هر چت جمنای روی هر دستگاه، کافی است به این نوت‌بوک یا پوشه درایو ارجاع دهید.  
 * **برای اکانت‌های دیگر یا ایجنت‌های خارجی (ChatGPT، Claude، AI Studio، Cursor):** پوشه **«مگامن»** را با اکانت دوم خود به‌صورت Editor (ویرایشگر) یا Viewer (بیننده) به اشتراک بگذارید (یا فایل `BOOT.md` را آپلود کنید) و دستور زیر را بدهید:«سند `BOOT.md` و پوشه **«مگامن»** را بخوان، هویت و قوانین مگامن را فعال کن و بر اساس آخرین وضعیت `HANDOVER_SYSTEM_TRANSFER.md` ادامه بده.»
 
+## **لایه ۴: استاندارد سه‌لایه مهندسی کانتکست برای هارنس‌های بیرونی (3-Layer Context Engineering Standard)**
+
+برای بیشینه‌سازی بهره‌وری در سشن‌های طولانی کدنویسی با هارنس‌های بیرونی (`Claude Code`، `DeepSeek Harness`، `OpenAI Codex`، `OpenCode` و `Cursor`) و جلوگیری از فرسایش زمینه (`Context Rot`)، کلیه پرامپت‌ها و فایل‌های دستورالعمل پروژه‌ها باید از معماری سه‌لایه زیر پیروی کنند:
+
+1. **لایه اول — پیشوند ایستا و قابل کش (`System Foundation & Static Cached Prefix`):** دستورالعمل‌های حاکمیتی، مستندات مرجع، اسکیماهای پایه و استک فنی اختصاصی آن جزیره (`Island Tech Stack` — با رعایت اکید **قانون ایزولاسیون جزیره‌ها (`Island Isolation`)** و عدم اختلاط استک یک جزیره با جزیره دیگر) باید ثابت و تغییرناپذیر در ابتدای پرامپت سیستم قرار گیرند تا سرور مدل پیشوند را در کش نگه دارد و نرخ اصابت کش (**`Cache Hit`**) به حداکثر برسد.
+2. **لایه دوم — حافظه ترتیبی افزایشی (`Sequential Session Memory / Append-Only Log`):** تصمیمات معماری، دلایل رفع باگ‌ها (`Root Cause`) و مایلستون‌های تکمیل‌شده به‌صورت گام‌به‌گام در فایل‌های مارکداون افزایشی محلی (مانند `HANDOVER_SYSTEM_TRANSFER.md`، `AGENT_HANDOFF.md` و `CHANGELOG.md`) ثبت می‌شوند. مطالعه این لاگ در ابتدای سشن، تاریخچه را شفاف نگه داشته و نیاز به جستجوهای برداری پیچیده و بی‌ربط (**`Vector Search`**) را از بین می‌برد.
+3. **لایه سوم — هدف فعال و پالایش زمینه (`Current Objective & Anti-Bloat Discipline`):** هدف و قیدهای تیکت جاری باید جدا از پیشوند کش‌شده تعریف شوند. حذف ابزارها و کانتکست‌های تکراری از انباشت اطلاعات زائد و افت کیفیت تصمیم‌گیری جلوگیری می‌کند و ایجنت موظف است پیش از اتمام کار، تصمیم معماری یا دلیل رفع باگ را به انتهای لاگ جلسه بیفزاید (**`Append-Only Update`**).
+
+### **قالب استاندارد تزریق به هارنس‌های بیرونی (`Role & Context Template`):**
+
+```markdown
+Role & Context
+You are an autonomous senior software architect and coding agent working within a local development workspace.
+
+1. System Foundation & Static Context (Cached Section)
+• Governance: Follow Megaman invariants (Mandatory Address: «مهندس جان», Bilingual Technical Rule, Zero Docs-Drift, HYDRA_MAX_DEBATE_ROUNDS = 2).
+• Island Tech Stack: [Insert exact stack of this isolated island ONLY — e.g. PostgreSQL + Express 5 + React 19, or SQLite + Named Pipes for a desktop island].
+• Core Architecture Rules: Maintain strict modularity, adhere to append-only patterns for logs/audit trails, and respect Strict Path Ownership (`AGENTS.md`).
+• Reference Documentation: [Insert core architectural docs, API schemas, or base rules here once to maximize Prompt Cache Hit.]
+
+2. Sequential Session Memory (Append-Only Log)
+Always read this chronological log at the start of your workflow to maintain context without redundant searches:
+• [YYYY-MM-DD HH:MM] Initialized / recorded key architectural decisions and verified fixes.
+
+3. Current Objective & Task
+• Active Goal: [Implement specific feature or resolve current ticket.]
+• Constraint: Remove redundant tools/context bloat and append every major architectural decision or bug-fix reason to the local session markdown log before finishing.
+```
+
 # **۷. آخرین وضعیت عملیاتی و نقشه راه فعال (Live State & Active Roadmap)**
 
-*(برگرفته از آخرین همگام‌سازی `HANDOVER_SYSTEM_TRANSFER.md` — تاریخ ۲۳ نوامبر ۲۰۲۶)*
+*(برگرفته از آخرین همگام‌سازی `HANDOVER_SYSTEM_TRANSFER.md` — جهت جزئیات کامل وضعیت زنده، کامیت‌ها و نتایج آزمون‌ها همیشه به `HANDOVER_SYSTEM_TRANSFER.md` مراجعه کنید)*
 
 * **جزیره فعال — مخزن فروشیار (`forooshyar` در گیت‌هاب `amirreza4710/forooshyar`):** شاخه `main` کاملاً سبز و پایدار؛ `TASK-003` (PR \#84: قراردادهای TypeScript/Zod برای پروتکل ارتباطی ایجنت‌های هیدرا — `Hydra ACP Contracts` با سقف ۲ راند مناظره سنا) و فریز رسمی **چک‌پوینت فاز A1** (PR \#85: پایه عملیاتی، سخت‌سازی تغییر رمز عبور `AUTH-F03`، پیشوندهای داینامیک `SET-F01..F03` و جدول ممیزی `audit_logs`) ادغام و با ۵۱ تست واحد پاس‌شده و ۰ خطای تایپ‌چک تایید شده‌اند.  
 * **مسیر بعدی ۱ — فاز A2 (هسته فروش و عملیات میدانی — Sales & Field Core):** پیاده‌سازی ویزیت میدانی مویرگی و چک‌این مکانی (`VIS-F01..F03`)، ثبت سفارش متصل به ویزیت با اعتبارسنجی سقف اعتبار مشتری (`ORD-F01..F03`) و تارگت‌های مقداری/ریالی ویزیتورها (`TAR-F01..F02`).  

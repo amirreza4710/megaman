@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Megaman Central Core — Arcane Chronicle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Vazirmatn:wght@300;400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070a12;
+      --surface: #0f1626;
+      --hextech: #00f0ff;
+      --cyber: #0a84ff;
+      --brass: #e5a93c;
+      --zaun: #d45d2a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 15% 20%, rgba(0,240,255,0.08), transparent 35%),
+                  radial-gradient(circle at 85% 80%, rgba(212,93,42,0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Vazirmatn', system-ui, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.8;
+    }
+    canvas#particles {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 5rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      background: rgba(15, 22, 38, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      border-radius: 14px;
+      margin-bottom: 2.5rem;
+    }
+    .brand {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--hextech);
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+    }
+    .lang-switch {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .lang-btn {
+      background: rgba(10, 132, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: var(--text);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      transition: all 0.25s ease;
+    }
+    .lang-btn.active, .lang-btn:hover {
+      background: linear-gradient(135deg, var(--hextech), var(--cyber));
+      color: #070a12;
+      font-weight: 700;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.45);
+    }
+    .hero {
+      text-align: center;
+      padding: 2.5rem 1rem 3rem;
+      position: relative;
+    }
+    .hero-badge {
+      display: inline-block;
+      padding: 0.35rem 1rem;
+      border: 1px solid var(--brass);
+      color: var(--brass);
+      border-radius: 999px;
+      font-size: 0.82rem;
+      margin-bottom: 1rem;
+      background: rgba(229, 169, 60, 0.08);
+    }
+    .hero h1 {
+      font-size: clamp(1.9rem, 4vw, 3.1rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--hextech), #fff, var(--brass));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+    }
+    .hero p {
+      max-width: 720px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+    .timeline {
+      display: grid;
+      gap: 1.75rem;
+      margin-top: 2rem;
+    }
+    .chapter {
+      background: linear-gradient(145deg, rgba(15, 22, 38, 0.92), rgba(7, 10, 18, 0.95));
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: 18px;
+      padding: 1.75rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      opacity: 0;
+      transform: translateY(22px);
+    }
+    .chapter.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .chapter:hover {
+      transform: translateY(-4px);
+      border-color: var(--hextech);
+      box-shadow: 0 12px 32px rgba(0, 240, 255, 0.12);
+    }
+    .chapter::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      inset-inline-start: 0;
+      width: 4px;
+      height: 100%;
+      background: linear-gradient(180deg, var(--hextech), var(--zaun));
+    }
+    .chapter-tag {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      color: var(--brass);
+      letter-spacing: 1.5px;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+    .chapter h2 {
+      font-size: 1.4rem;
+      margin-bottom: 0.75rem;
+      color: #f8fafc;
+    }
+    .chapter p {
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .crew-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+    .crew-card {
+      background: rgba(10, 132, 255, 0.07);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      border-radius: 12px;
+      padding: 1rem;
+    }
+    .crew-card strong { color: var(--hextech); display: block; margin-bottom: 0.25rem; }
+    footer {
+      text-align: center;
+      margin-top: 3.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: var(--hextech); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+  <div class="container">
+    <header>
+      <div class="brand">MEGAMAN // CORE</div>
+      <div class="lang-switch">
+        <button class="lang-btn active" onclick="setLang('fa', this)">🇮🇷 فارسی</button>
+        <button class="lang-btn" onclick="setLang('ar', this)">🇸🇦 العربية</button>
+        <button class="lang-btn" onclick="setLang('en', this)">🇬🇧 English</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <span class="hero-badge" id="hero-badge"></span>
+      <h1 id="hero-title"></h1>
+      <p id="hero-subtitle"></p>
+    </section>
+
+    <section class="timeline" id="timeline"></section>
+
+    <footer>
+      <p id="footer-text"></p>
+    </footer>
+  </div>
+
+  <script>
+    const content = {
+      fa: {
+        dir: "rtl",
+        badge: "روایت آرکین • از زان تا پیلتوور",
+        title: "از ایده تا بلوغ هسته مرکزی مگامن",
+        subtitle: "داستان خلق یک معماری مستقل از پلتفرم برای پیوند دادن هوش مصنوعی لبه به دردهای واقعی کف بازار، بدون کاغذبازی و فرسایش.",
+        chapters: [
+          {
+            tag: "ACT I • ZAUN DISCOVERY",
+            title: "فصل اول: کشف درد در جهان زیرین (زان)",
+            body: "همه‌چیز از کف بازار سنتی آغاز شد؛ جایی که فرسایش عملیاتی و کاغذبازی زمان و کرامت انسان را می‌بلعید. مگامن با یک عهد متولد شد: آوردن تکنولوژی لبه به جهان زیرین برای خلق صلح پایدار و توانمندسازی انسانی."
+          },
+          {
+            tag: "ACT II • PILTOVER HEXTECH",
+            title: "فصل دوم: جرقه هگزتک و تولد BOOT.md",
+            body: "برای آنکه دانش و قوانین بین ابزارهای مختلف گم نشوند، درگاه واحد BOOT.md و منبع حقیقت MEGA_RECORDS.md شکل گرفتند تا هر ایجنت (Antigravity، Codex، Claude، OpenCode) با یک فرمان، هم‌تراز و همگام شود."
+          },
+          {
+            tag: "ACT III • SATELLITE CREW",
+            title: "فصل سوم: شورا و خدمه ۳ نفره ماهواره‌ای",
+            body: "مغز مرکزی به سه بازوی تخصصی تقسیم شد و هر پروژه در قالب یک جزیره مستقل (Isolated Island) ایزوله گردید تا هیچ محصولی هویت کلان معمار را محدود نکند.",
+            crew: [
+              { name: "مگابیت (Megabit)", desc: "بازوی استراتژیک، معماری سیستم و جلوگیری از کمال‌گرایی" },
+              { name: "مگابایت (Megabyte)", desc: "بازوی اجرایی، وایب‌کدینگ و پایپ‌لاین‌های خودکار" },
+              { name: "مگارکوردز (Megarecords)", desc: "حافظه زنده، مستندسازی بدون انحراف و هویت بصری" }
+            ]
+          },
+          {
+            tag: "ACT IV • UNIVERSAL MATURITY",
+            title: "فصل چهارم: بلوغ، مهندسی کانتکست سه‌لایه و اقتصاد توکن",
+            body: "در قله بلوغ، مگامن به استاندارد سه‌لایه مهندسی کانتکست (پیشوند ایستای قابل کش، لاگ افزایشی و پالایش زمینه) و سیاست اقتصاد توکن مجهز شد تا در طولانی‌ترین سشن‌های کدنویسی با حداکثر دقت و کمترین هزینه عمل کند."
+          }
+        ],
+        footer: "منتشرشده با لایسنس متن‌باز MIT • <a href='https://github.com/amirreza4710/megaman'>مخزن گیت‌هاب مگامن</a>"
+      },
+      ar: {
+        dir: "rtl",
+        badge: "ملحمة أركين • من زون إلى بيلتوفر",
+        title: "من الفكرة إلى نضج النواة المركزية ميغومان",
+        subtitle: "قصة بناء بنية مستقلة عن المنصات لربط الذكاء الاصطناعي المتقدم بتحديات السوق الحقيقية، دون تعقيد أو استنزاف.",
+        chapters: [
+          {
+            tag: "ACT I • ZAUN DISCOVERY",
+            title: "الفصل الأول: اكتشاف الألم في العالم السفلي (زون)",
+            body: "بدأ كل شيء من قلب السوق التقليدي، حيث كان الإرهاق التشغيلي والأعمال الورقية يلتهمان الوقت. وُلدت فكرة ميغومان لتسخير الذكاء الاصطناعي في تمكين الإنسان وتحقيق السلام المستدام."
+          },
+          {
+            tag: "ACT II • PILTOVER HEXTECH",
+            title: "الفصل الثاني: شرارة الهيكستيك وولادة BOOT.md",
+            body: "لمنع تشتت المعرفة عبر الأدوات المختلفة، تم إنشاء بوابة BOOT.md الموحدة ومصدر الحقيقة MEGA_RECORDS.md ليتزامن كل وكيل ذكاء اصطناعي فورياً."
+          },
+          {
+            tag: "ACT III • SATELLITE CREW",
+            title: "الفصل الثالث: المجلس وطاقم الأقمار الصناعية الثلاثي",
+            body: "انقسمت النواة المركزية إلى ثلاثة أذرع متخصصة مع عزل كل مشروع كجزيرة مستقلة (Isolated Island).",
+            crew: [
+              { name: "ميغابيت (Megabit)", desc: "الذراع الاستراتيجي، هندسة النظام ومنع التعقيد الزائد" },
+              { name: "ميغابايت (Megabyte)", desc: "الذراع التنفيذي، البرمجة الذكية والأتمتة" },
+              { name: "ميغاريكوردز (Megarecords)", desc: "الذاكرة الحية، التوثيق الدقيق والهوية البصرية" }
+            ]
+          },
+          {
+            tag: "ACT IV • UNIVERSAL MATURITY",
+            title: "الفصل الرابع: النضج، هندسة السياق ثلاثية الطبقات واقتصاد التوكنات",
+            body: "في مرحلة النضج، اعتمدت ميغومان هندسة السياق ثلاثية الطبقات (البادئة الثابتة، السجل التراكمي، وتنقية السياق) مع سياسة اقتصاد التوكنات لأعلى كفاءة."
+          }
+        ],
+        footer: "منشور بموجب ترخيص MIT مفتوح المصدر • <a href='https://github.com/amirreza4710/megaman'>مستودع ميغومان على GitHub</a>"
+      },
+      en: {
+        dir: "ltr",
+        badge: "ARCANE CHRONICLE • FROM ZAUN TO PILTOVER",
+        title: "From Spark to Maturity: Megaman Central Core",
+        subtitle: "The story of an agent-agnostic architecture bridging cutting-edge AI with real-world operational pain—built for sustainable peace and human empowerment.",
+        chapters: [
+          {
+            tag: "ACT I • ZAUN DISCOVERY",
+            title: "Act I: Discovering Pain in the Undercity (Zaun)",
+            body: "It began on the ground in traditional markets, where operational friction and paperwork drained human potential. Megaman was born to bring edge AI to the real world without threatening human dignity."
+          },
+          {
+            tag: "ACT II • PILTOVER HEXTECH",
+            title: "Act II: The Hextech Spark & Birth of BOOT.md",
+            body: "To prevent knowledge drift across tools, BOOT.md and MEGA_RECORDS.md emerged as the Single Source of Truth—aligning Antigravity, Codex, Claude, OpenCode, and Cursor in one boot directive."
+          },
+          {
+            tag: "ACT III • SATELLITE CREW",
+            title: "Act III: The Council & 3-Satellite Crew",
+            body: "The central brain split into three specialized satellites while isolating every product as an independent Island.",
+            crew: [
+              { name: "Megabit", desc: "Strategic architecture, business logic, and anti-bloat discipline" },
+              { name: "Megabyte", desc: "Execution engine, vibe coding, and automated pipelines" },
+              { name: "Megarecords", desc: "Living memory, zero docs-drift, and 8-part visual identity" }
+            ]
+          },
+          {
+            tag: "ACT IV • UNIVERSAL MATURITY",
+            title: "Act IV: Maturity, 3-Layer Context Engineering & Token Economy",
+            body: "At full maturity, Megaman standardized 3-Layer Context Engineering (Static Cached Prefix, Append-Only Log, Anti-Bloat) and Token Economy rules for maximum precision at minimal cost."
+          }
+        ],
+        footer: "Released under the MIT Open-Source License • <a href='https://github.com/amirreza4710/megaman'>Megaman on GitHub</a>"
+      }
+    };
+
+    function setLang(lang, btn) {
+      const data = content[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = data.dir;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      document.getElementById('hero-badge').textContent = data.badge;
+      document.getElementById('hero-title').textContent = data.title;
+      document.getElementById('hero-subtitle').textContent = data.subtitle;
+      document.getElementById('footer-text').innerHTML = data.footer;
+
+      const timeline = document.getElementById('timeline');
+      timeline.innerHTML = data.chapters.map(ch => `
+        <article class="chapter visible">
+          <span class="chapter-tag">${ch.tag}</span>
+          <h2>${ch.title}</h2>
+          <p>${ch.body}</p>
+          ${ch.crew ? `<div class="crew-grid">${ch.crew.map(c => `<div class="crew-card"><strong>${c.name}</strong><span>${c.desc}</span></div>`).join('')}</div>` : ''}
+        </article>
+      `).join('');
+    }
+
+    setLang('fa', document.querySelector('.lang-btn'));
+
+    // Hextech Ambient Particles
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let pts = [];
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    for (let i = 0; i < 42; i++) {
+      pts.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        r: Math.random() * 2 + 0.8,
+        c: i % 3 === 0 ? '#e5a93c' : '#00f0ff'
+      });
+    }
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pts.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.c;
+        ctx.globalAlpha = 0.45;
+        ctx.fill();
+      });
+      requestAnimationFrame(tick);
+    }
+    tick();
+  </script>
+</body>
+</html>

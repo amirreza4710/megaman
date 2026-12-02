@@ -7,3 +7,7 @@
 *credentials*
 mcp_config.json
 gcp-oauth.keys.json
+
+# Node & Build
+node_modules/
+dist/

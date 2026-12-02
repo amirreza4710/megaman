@@ -1,5 +1,22 @@
 # **BOOT.md — درگاه مرکزی بوت و همگام‌سازی مگامن**
 
+## 🔐 Security Contract (SSDLC)
+
+This project follows the SSDLC/SPLC approach. The following documents are **authoritative** and must be respected by every agent, tool, or PR:
+
+| Document | Purpose |
+|----------|---------|
+| [`MCP_MEGA_PROMPT.md`](./MCP_MEGA_PROMPT.md) | MCP migration contract |
+| [`THREAT_MODEL.md`](./THREAT_MODEL.md) | Source of truth for threats (T-xx) |
+| [`SECURITY.md`](./SECURITY.md) | Disclosure policy + SLA |
+| [`SECURITY_ABUSE_CASES.md`](./SECURITY_ABUSE_CASES.md) | Abuse cases (AC-xx) ↔ threats (T-xx) |
+
+**Rules:**
+- No new Tool/Resource without a `T-xx` in `THREAT_MODEL.md`.
+- No PR without running SAST/SCA/Secrets CI.
+- No release without the Pre-Release Security Gate checklist.
+
+
 **معمار اعظم و ارکستراتور کلان (Grand Architect & Orchestrator):** امیررضا احمدی‌نژاد («مهندس جان» / Megaman)  
 **پارادایم عملیاتی (Operating Paradigm):** وایب‌کدینگ بدون کدنویسی دستی و ارکستراسیون چندایجنتی (Zero-Code / Vibe Coding & Multi-Agent Orchestration)  
 ماهیت سند: نقطه ورود واحد و مستقل از پلتفرم (Agent-Agnostic Master Bootloader) برای Gemini، Google Antigravity (IDE/CLI)، NotebookLM، Claude، Cursor، ChatGPT و هر ایجنت یا همکار انسانی دیگر.
@@ -143,4 +160,4 @@ Always read this chronological log at the start of your workflow to maintain con
 8. **پل ارتباطی استاندارد (`AGENT_HANDOFF.md`):** تعامل و انتقال وضعیت میان ایجنت‌ها تنها از طریق فایل هاندوف در ریشه پروژه انجام می‌شود. وضعیت‌ها شامل `🟡 IN_PROGRESS` (در حال انجام)، `🟢 READY_FOR_REVIEW` (آماده بازبینی) و `✅ APPROVED` (تاییدشده) است و هر ایجنت فقط بخش مربوط به خود را ویرایش می‌کند.  
 9. **سقف ۲ راند بازبینی متقابل (Max 2-Round Review Cap):** منطبق با استاندارد Hydra ACP (حداکثر سقف `HYDRA_MAX_DEBATE_ROUNDS = 2`)، بازبینی متقابل کد و معماری بین ایجنت‌ها حداکثر در ۲ راند انجام می‌شود. در صورت عدم توافق در پایان راند دوم، موضوع به همراه ۲ گزینه شفاف جهت تصمیم‌گیری نهایی به **«مهندس جان»** ارجاع داده می‌شود.  
 10. **همگام‌سازی اجباری اسناد هسته (Zero Docs-Drift Sync):** پس از ثبت وضعیت `✅ APPROVED` روی هر مایلستون، ایجنت ارکستراتور موظف است بلافاصله اسناد `CHANGELOG.md`، `PROJECT_STATUS.md` و `PROJECT_STATE.md` را به‌روزرسانی کرده و سند `HANDOVER_SYSTEM_TRANSFER.md` را با پوشه **«مگامن»** در گوگل درایو همگام‌سازی کند.
-> This project follows MCP_MEGA_PROMPT.md as the authoritative MCP migration contract.
+

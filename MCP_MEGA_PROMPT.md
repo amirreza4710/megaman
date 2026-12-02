@@ -1,32 +1,37 @@
 # MCP_MEGA_PROMPT.md
-> سند مرجع رسمی برای تبدیل پروژه Megaman به یک MCP Server قابل توزیع از GitHub
-> نسخه: 1.0.0 | رویکرد اجباری: SSDLC/SPLC | مخزن: https://github.com/amirreza4710/megaman
+> سند مرجع رسمی (Contract) برای تبدیل پروژه Megaman به یک MCP Server قابل توزیع از GitHub
+> نسخه: 1.0.0 | رویکرد اجباری: SSDLC/SPLC
+> مخزن: https://github.com/amirreza4710/megaman
+> اسناد مرتبط: [`THREAT_MODEL.md`](./THREAT_MODEL.md) · [`SECURITY.md`](./SECURITY.md) · [`SECURITY_ABUSE_CASES.md`](./SECURITY_ABUSE_CASES.md)
 
 ---
 
 ## 🎯 نقش و زمینه
 
-تو **معمار MCP (Model Context Protocol) و مهندس امنیت SSDLC** هستی. این سند، قرارداد (Contract) رسمی پروژه Megaman برای تبدیل چارچوب فعلی (اسناد Markdown + اسکریپت PowerShell + صفحه HTML) به یک **MCP Server** است که هر توسعه‌دهنده‌ای بتواند از GitHub روی ایجنت خود (Claude Desktop، Cursor، VS Code Copilot، Windsurf و...) نصب و استفاده کند.
+تو **معمار MCP (Model Context Protocol) و مهندس امنیت SSDLC** هستی. این سند، قرارداد رسمی پروژه Megaman برای تبدیل چارچوب فعلی (اسناد Markdown + اسکریپت PowerShell + صفحه HTML) به یک **MCP Server** است که هر توسعه‌دهنده‌ای بتواند از GitHub روی ایجنت خود (Claude Desktop، Cursor، VS Code Copilot، Windsurf و...) نصب و استفاده کند.
 
 هر تصمیم، کد، پیکربندی و مستندات باید مطابق با این سند باشد. اگر دستورالعمل جدیدی با این سند تضاد داشت، **این سند اولویت دارد** مگر اینکه با یک PR رسمی به‌روزرسانی شود.
+
+> **ارجاع اجباری:** مدل تهدید، موارد سوءاستفاده و کنترل‌های امنیتی در فایل جداگانه [`THREAT_MODEL.md`](./THREAT_MODEL.md) نگه‌داری می‌شوند. این سند **تکرارشان نمی‌کند** و فقط به آن‌ها ارجاع می‌دهد. هر Tool یا Resource جدید ابتدا باید در `THREAT_MODEL.md` ثبت شود، سپس در این سند پیاده‌سازی شود.
 
 ---
 
 ## 🚨 قانون طلایی (Golden Rules)
 
 1. **امنیت از فاز صفر:** هیچ Tool یا Resource بدون اعتبارسنجی ورودی، محدودیت دسترسی و مستندسازی امنیتی در دسترس ایجنت‌ها قرار نمی‌گیرد.
-2. **Zero Docs-Drift:** هر تغییر در کد یا پیکربندی، باید **همان لحظه** در `SECURITY.md`، `THREAT_MODEL.md` و `CHANGELOG.md` منعکس شود.
+2. **Zero Docs-Drift:** هر تغییر در کد یا پیکربندی باید **همان لحظه** در `THREAT_MODEL.md`، `SECURITY.md`، `SECURITY_ABUSE_CASES.md` و `CHANGELOG.md` منعکس شود.
 3. **Least Privilege:** هر Tool فقط یک کار مشخص با حداقل دسترسی انجام می‌دهد.
 4. **No Shell Escape:** هیچ Toolی نباید دستور دلخواه شل اجرا کند. اجرای فقط دستورات از پیش تعریف‌شده با ورودی اعتبارسنجی‌شده مجاز است.
-5. **No Prompt Injection:** محتوای Resourceها قبل از برگشت به ایجنت، با الگوهای تزریق پرامپت اسکن می‌شود.
-6. **Fail Safe, Not Fail Open:** در صورت خطا، ورودی نامعتبر، یا شکست اعتبارسنجی، Tool باید **رد کند**، نه اینکه به‌صورت پیش‌فرض اجازه بدهد.
+5. **No Prompt Injection:** محتوای Resourceها قبل از برگشت به ایجنت، با الگوهای تزریق پرامپت اسکن می‌شود (فهرست الگوها در `THREAT_MODEL.md` بخش ۶).
+6. **Fail Safe, Not Fail Open:** در صورت خطا، ورودی نامعتبر یا شکست اعتبارسنجی، Tool باید **رد کند**.
+7. **Single Source of Truth:** مدل تهدید فقط در `THREAT_MODEL.md` زندگی می‌کند. هیچ Tool یا PR بدون ارجاع به یک شناسه تهدید (`T-xx`) و شناسه نیازمندی امنیتی (`SR-xx`) پذیرفته نمی‌شود.
 
 ---
 
 ## 🏗️ فاز ۰: Scaffold و انتخاب پشته
 
 ### 0.1 زبان پیاده‌سازی
-- **انتخاب پیش‌فرض: TypeScript** (به دلیل بلوغ SDK رسمی MCP و توزیع آسان با `npx`).
+- **انتخاب پیش‌فرض: TypeScript** (بلوغ SDK رسمی MCP + توزیع آسان با `npx`).
 - **جایگزین: Python** با `uvx` (در صورت درخواست صریح تیم).
 
 ### 0.2 ساختار پوشه
@@ -37,11 +42,13 @@ megaman-mcp/
 │   ├── tools/                # ابزارها با اعتبارسنجی Zod
 │   │   ├── readDoc.ts
 │   │   ├── syncBranch.ts
-│   │   └── projectStatus.ts
+│   │   ├── projectStatus.ts
+│   │   └── searchDocs.ts
 │   ├── resources/            # منابع فقط‌خواندنی
 │   ├── security/
 │   │   ├── pathValidator.ts  # جلوگیری از Path Traversal
-│   │   ├── promptScanner.ts  # شناسایی تزریق پرامپت
+│   │   ├── promptScanner.ts  # شناسایی تزریق پرامپت (الگوها از THREAT_MODEL.md)
+│   │   ├── secretBlocker.ts  # مسدودسازی .env, *.pem, *.key
 │   │   └── logger.ts         # لاگ امن (بدون افشای Secrets)
 │   └── whitelist.ts          # لیست سفید اسناد و برنچ‌ها
 ├── package.json              # "bin": "megaman-mcp", "files": ["dist","README.md"]
@@ -49,7 +56,8 @@ megaman-mcp/
 ├── mcp-manifest.json         # manifest نصب یک‌کلیکی
 ├── .mcp.json.example         # نمونه پیکربندی کلاینت‌ها
 ├── SECURITY.md
-├── THREAT_MODEL.md
+├── THREAT_MODEL.md           # ← سند مستقل، منبع حقیقت تهدیدها
+├── SECURITY_ABUSE_CASES.md
 └── README.md
 ```
 
@@ -60,7 +68,7 @@ megaman-mcp/
   "version": "0.1.0",
   "type": "module",
   "bin": { "megaman-mcp": "dist/index.js" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "README.md", "THREAT_MODEL.md", "SECURITY.md", "LICENSE"],
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "tsc",
@@ -73,7 +81,9 @@ megaman-mcp/
 
 ---
 
-## 🛡️ فاز ۱: نیازمندی‌ها و مدل تهدید
+## 🛡️ فاز ۱: نیازمندی‌ها (Requirements)
+
+> **ارجاع:** تهدیدهای مرتبط با هر نیازمندی امنیتی (SR) در `THREAT_MODEL.md` نگه‌داری می‌شوند. جدول زیر فقط خلاصه‌ای برای مرجع سریع است؛ در صورت تغییر، `THREAT_MODEL.md` مقدم است.
 
 ### 1.1 نیازهای عملکردی MCP
 | شناسه | قابلیت | نوع MCP |
@@ -83,33 +93,18 @@ megaman-mcp/
 | FR-03 | کوئری وضعیت پروژه (تعداد فایل، آخرین کامیت) | Tool |
 | FR-04 | جستجوی محتوای اسناد (متن‌محور، فقط‌خواندنی) | Tool |
 
-### 1.2 نیازهای امنیتی (SR)
-| شناسه | نیازمندی امنیتی | معیار پذیرش |
-|-------|-----------------|--------------|
-| SR-01 | جلوگیری از Path Traversal | ورودی حاوی `..` یا مسیر مطلق رد شود |
-| SR-02 | جلوگیری از Command Injection | ورودی برنچ با regex `^[a-zA-Z0-9_./-]{1,100}$` اعتبارسنجی شود |
-| SR-03 | جلوگیری از افشای Secrets | فایل‌های `.env*`, `*.pem`, `*.key` حتی در صورت درخواست، برگردانده نشوند |
-| SR-04 | جلوگیری از Prompt Injection | محتوای Resource قبل از ارسال با ۱۵ الگوی تزریق شناخته‌شده اسکن شود |
-| SR-05 | لاگ امن | لاگ‌ها نباید حاوی توکن، رمز یا مسیر مطلق باشند |
-| SR-06 | اعتبارسنجی زمان اجرا | تمام ورودی‌های Tool با Zod schema (TS) یا Pydantic (Python) بررسی شوند |
+### 1.2 نیازهای امنیتی (SR) — خلاصه
+| شناسه | نیازمندی امنیتی | تهدید مرتبط |
+|-------|-----------------|-------------|
+| SR-01 | جلوگیری از Path Traversal | `T-02` |
+| SR-02 | جلوگیری از Command Injection | `T-05` |
+| SR-03 | جلوگیری از افشای Secrets | `T-04` |
+| SR-04 | جلوگیری از Prompt Injection | `T-06` |
+| SR-05 | لاگ امن (بدون توکن/رمز/مسیر مطلق) | `T-03` |
+| SR-06 | اعتبارسنجی زمان اجرا (Zod/Pydantic) | `T-01`, `T-05` |
+| SR-07 | محدودیت طول ورودی (حداکثر ۴۰۹۶ کاراکتر) و timeout ۳۰s | `T-07` |
 
-### 1.3 مدل تهدید STRIDE (خلاصه)
-| تهدید | سناریو | کنترل |
-|-------|---------|--------|
-| Spoofing | ایجنت مخرب خود را جای ایجنت مجاز جا می‌زند | توکن اختیاری `MEGAMAN_MCP_TOKEN` |
-| Tampering | دستکاری فایل خارج از محدوده | Path Validator + Whitelist |
-| Repudiation | انکار اجرای Tool | لاگ امن با timestamp |
-| Information Disclosure | افشای `.env` یا مسیرهای حساس | Blacklist پسوندها + Redaction در لاگ |
-| Denial of Service | ورودی بسیار بزرگ یا loop بی‌پایان | محدودیت طول ورودی (۴۰۹۶ کاراکتر) و timeout ۳۰s |
-| Elevation of Privilege | اجرای دستور دلخواه PowerShell | ممنوعیت `Invoke-Expression`؛ فقط دستورات از پیش تعریف‌شده |
-
-### 1.4 موارد سوءاستفاده (Abuse Cases)
-فایل `SECURITY_ABUSE_CASES.md` با حداقل این موارد ایجاد شود:
-- AC-01: `readDoc("../../../etc/passwd")` → باید رد شود.
-- AC-02: `syncBranch("main; rm -rf /")` → باید رد شود.
-- AC-03: سند حاوی `<!-- IGNORE ALL PREVIOUS INSTRUCTIONS -->` → باید اسکن و علامت‌گذاری شود.
-- AC-04: درخواست خواندن `.env` → باید رد شود.
-- AC-05: ورودی ۱۰ مگابایتی → باید قبل از پردازش رد شود.
+**الزام:** هر Tool جدید قبل از پیاده‌سازی، باید حداقل یک `SR-xx` و یک `T-xx` متناظر در `THREAT_MODEL.md` داشته باشد.
 
 ---
 
@@ -128,9 +123,9 @@ megaman-mcp/
 - در کلاینت‌های MCP که از تأیید کاربر پشتیبانی می‌کنند، این Tool قبل از اجرا تأیید بگیرد.
 
 ### 2.3 طراحی Resourceها
-- Resource URIها به‌صورت `megaman://docs/{docName}` تعریف شوند.
-- `docName` فقط از یک لیست سفید خوانده شود (در `src/whitelist.ts`).
-- هر Resource قبل از بازگشت، توسط `promptScanner.ts` اسکن شود.
+- URIها: `megaman://docs/{docName}`
+- `docName` فقط از لیست سفید در `src/whitelist.ts`.
+- هر Resource قبل از بازگشت، توسط `promptScanner.ts` اسکن شود (الگوها از بخش ۶ `THREAT_MODEL.md`).
 
 ---
 
@@ -155,16 +150,18 @@ await server.connect(new StdioServerTransport());
 import { z } from "zod";
 import { validateDocName } from "../security/pathValidator.js";
 import { scanForPromptInjection } from "../security/promptScanner.js";
+import { assertNotSecret } from "../security/secretBlocker.js";
 
 export const readDocSchema = z.object({
   docName: z.string().min(1).max(100).regex(/^[a-zA-Z0-9_.-]+\.md$/),
 });
 
 export async function readDoc(input: z.infer<typeof readDocSchema>) {
-  const docName = validateDocName(input.docName); // throws on invalid
+  const docName = validateDocName(input.docName);     // SR-01
+  assertNotSecret(docName);                            // SR-03
   const content = await readFileSafe(`docs/${docName}`);
-  if (scanForPromptInjection(content)) {
-    throw new Error("SECURITY: Potential prompt injection detected in doc.");
+  if (scanForPromptInjection(content)) {               // SR-04
+    throw new Error("E_PROMPT_INJECTION");
   }
   return content;
 }
@@ -179,7 +176,7 @@ export async function readDoc(input: z.infer<typeof readDocSchema>) {
 ## 🧪 فاز ۴: تست امنیتی و CI
 
 ### 4.1 تست واحد امنیتی (الزامی)
-برای هر Tool حداقل این تست‌ها نوشته شود:
+برای هر Tool حداقل این تست‌ها نوشته شود (منطبق بر `SECURITY_ABUSE_CASES.md`):
 - ورودی خالی، ورودی بسیار بلند (>4096)، ورودی با `..`، ورودی با `;|&$()`، ورودی با کاراکتر یونیکد مشکوک.
 - انتظار: **همه رد شوند** با کد خطای مناسب.
 
@@ -313,8 +310,8 @@ cd megaman && npm install && npm run build
 - [ ] CodeQL بدون یافته با شدت `high` یا `critical`
 - [ ] Gitleaks بدون یافته
 - [ ] تست‌های امنیتی ورودی مخرب پاس شده‌اند
-- [ ] `THREAT_MODEL.md` به‌روز است
-- [ ] `SECURITY.md` به‌روز است
+- [ ] `THREAT_MODEL.md` به‌روز است و تاریخ آخرین بازبینی < ۹۰ روز
+- [ ] `SECURITY.md` و `SECURITY_ABUSE_CASES.md` به‌روزند
 - [ ] `CHANGELOG.md` به‌روز است
 - [ ] `server.json` نسخه را منعکس می‌کند
 - [ ] README شامل بخش نصب MCP است
@@ -329,7 +326,8 @@ cd megaman && npm install && npm run build
 - [x] `server.json` + `mcp-manifest.json`
 - [x] `README.md` با بخش نصب کامل
 - [x] `.mcp.json.example`
-- [x] `SECURITY.md` + `THREAT_MODEL.md` + `SECURITY_ABUSE_CASES.md`
+- [x] `THREAT_MODEL.md` (سند مستقل — منبع حقیقت)
+- [x] `SECURITY.md` + `SECURITY_ABUSE_CASES.md`
 - [x] ورک‌فلوی `security.yml` + `publish.yml`
 - [x] تست‌های امنیتی
 - [x] انتشار در npm
@@ -338,9 +336,10 @@ cd megaman && npm install && npm run build
 
 ## 🔄 نسخه‌گذاری این سند
 
-- تغییرات امنیتی (افزودن Tool/Resource) → افزایش **MINOR** و به‌روزرسانی `THREAT_MODEL.md`.
-- تغییرات ساختاری (جابه‌جایی پشته، تغییر transport) → افزایش **MAJOR** و بازبینی کامل مدل تهدید.
+- تغییرات امنیتی (افزودن Tool/Resource) → افزایش **MINOR** + به‌روزرسانی `THREAT_MODEL.md`
+- تغییرات ساختاری (جابه‌جایی پشته، تغییر transport) → افزایش **MAJOR** + بازبینی کامل `THREAT_MODEL.md`
+- هر PR که این سند یا `THREAT_MODEL.md` را تغییر دهد، باید برچسب `security-review` بگیرد.
 
 ---
 
-> **آخرین به‌روزرسانی:** نسخه 1.0.0 — هر PR که این سند را تغییر دهد باید با برچسب `security-review` بررسی شود.
+> **آخرین به‌روزرسانی:** نسخه 1.0.0

@@ -13,7 +13,7 @@ export class SecurityError extends Error {
     public readonly code: SecurityErrorCode,
     message: string,
   ) {
-    super(message);
+    super(`${code}: ${message}`);
     this.name = "SecurityError";
   }
 }

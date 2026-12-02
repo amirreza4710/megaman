@@ -18,6 +18,8 @@ jobs:
           node-version: "22"
           cache: "npm"
           registry-url: "https://registry.npmjs.org"
+      - name: Upgrade npm for OIDC Trusted Publishing (>=11.5.1)
+        run: npm install -g npm@latest
       - name: Extract version
         id: v
         run: |

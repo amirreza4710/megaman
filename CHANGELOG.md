@@ -9,6 +9,12 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-02
+
+### Changed
+- Upgraded `npm` to `latest` (`>=11.5.1`) in `publish.yml` for OIDC Trusted Publishing
+- First release published via npm Trusted Publishing (OIDC) with provenance
+
 ## [0.1.2] - 2026-12-02
 
 ### Changed

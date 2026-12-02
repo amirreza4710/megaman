@@ -1,7 +1,7 @@
 {
   "name": "megaman-mcp",
   "displayName": "Megaman Central Core",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "SSDLC-hardened multi-agent orchestration MCP server",
   "transport": {
     "type": "stdio"

@@ -8,6 +8,13 @@
   <strong>🇬🇧 English</strong>
 </p>
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp"><img src="https://img.shields.io/npm/v/@amirreza4710/megaman-mcp" alt="npm version" /></a>
+  <a href="https://github.com/amirreza4710/megaman/actions/workflows/security.yml"><img src="https://github.com/amirreza4710/megaman/actions/workflows/security.yml/badge.svg" alt="Security CI" /></a>
+  <img src="https://img.shields.io/badge/provenance-OIDC-blue" alt="OIDC Provenance" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
+</p>
+
 # Megaman Central Core
 
 **Agent-Agnostic Master Bootloader, Multi-Harness Sync & 3-Layer Context Engineering Architecture**
@@ -25,6 +32,27 @@
 | [`ISLAND_TEMPLATE.md`](ISLAND_TEMPLATE.md) | Island Isolation law and 6-layer architecture canvas |
 | [`HANDOVER_SYSTEM_TRANSFER.md`](HANDOVER_SYSTEM_TRANSFER.md) | Live project state, frozen checkpoints, and active roadmap |
 | [`sync-megaman.ps1`](sync-megaman.ps1) | Local and cloud synchronization script |
+
+## Install as MCP Server
+
+> Releases are signed with npm provenance via OIDC and include a CycloneDX SBOM (`sbom.cdx.json`). See [`THREAT_MODEL.md`](THREAT_MODEL.md) and [`SECURITY.md`](SECURITY.md).
+
+### Prerequisites
+- Node.js 22+
+
+### One-line install
+```bash
+npx -y @amirreza4710/megaman-mcp
+```
+
+### Claude Desktop / Cursor / VS Code
+```json
+{
+  "mcpServers": {
+    "megaman": { "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
+  }
+}
+```
 
 ## License
 

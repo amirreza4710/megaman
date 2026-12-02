@@ -8,6 +8,13 @@
   <a href="README.en.md">🇬🇧 English</a>
 </p>
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp"><img src="https://img.shields.io/npm/v/@amirreza4710/megaman-mcp" alt="npm version" /></a>
+  <a href="https://github.com/amirreza4710/megaman/actions/workflows/security.yml"><img src="https://github.com/amirreza4710/megaman/actions/workflows/security.yml/badge.svg" alt="Security CI" /></a>
+  <img src="https://img.shields.io/badge/provenance-OIDC-blue" alt="OIDC Provenance" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
+</p>
+
 <div dir="rtl">
 
 # هسته مرکزی مگامن (Megaman Central Core)

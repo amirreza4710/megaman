@@ -8,6 +8,13 @@
   <a href="README.en.md">🇬🇧 English</a>
 </p>
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp"><img src="https://img.shields.io/npm/v/@amirreza4710/megaman-mcp" alt="npm version" /></a>
+  <a href="https://github.com/amirreza4710/megaman/actions/workflows/security.yml"><img src="https://github.com/amirreza4710/megaman/actions/workflows/security.yml/badge.svg" alt="Security CI" /></a>
+  <img src="https://img.shields.io/badge/provenance-OIDC-blue" alt="OIDC Provenance" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License" /></a>
+</p>
+
 <div dir="rtl">
 
 # النواة المركزية ميغومان (Megaman Central Core)
@@ -27,6 +34,27 @@
 | [`ISLAND_TEMPLATE.md`](ISLAND_TEMPLATE.md) | قانون عزل الجزر (Island Isolation) ومخطط البنية المعمارية ذو 6 طبقات |
 | [`HANDOVER_SYSTEM_TRANSFER.md`](HANDOVER_SYSTEM_TRANSFER.md) | الحالة الحية للمشاريع، نقاط الحفظ، وخارطة الطريق |
 | [`sync-megaman.ps1`](sync-megaman.ps1) | نص برمجي للمزامنة المحلية والسحابية |
+
+## التثبيت كخادم MCP (Install as MCP Server)
+
+> يتم توقيع الإصدارات عبر `npm provenance` باستخدام `OIDC` وتُرفق بملف `CycloneDX SBOM` (`sbom.cdx.json`). راجع [`THREAT_MODEL.md`](THREAT_MODEL.md) و[`SECURITY.md`](SECURITY.md).
+
+### المتطلبات
+- Node.js 22+
+
+### التثبيت بسطر واحد
+```bash
+npx -y @amirreza4710/megaman-mcp
+```
+
+### Claude Desktop / Cursor / VS Code
+```json
+{
+  "mcpServers": {
+    "megaman": { "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
+  }
+}
+```
 
 ## الترخيص (License)
 

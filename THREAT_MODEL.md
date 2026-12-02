@@ -72,7 +72,7 @@
 | **T-05** | Elevation of Privilege | Command Injection در `sync_megaman_branch` | A-02, A-06 | SR-02, SR-06 (regex + ممنوعیت `iex`) | Planned |
 | **T-06** | Tampering (LLM) | Prompt Injection از طریق محتوای اسناد Markdown | A-01, A-06 | SR-04 (promptScanner) | Planned |
 | **T-07** | Denial of Service | ورودی بسیار بزرگ یا حلقه بی‌پایان | A-06 | SR-07 (طول ≤4096، timeout 30s) | Planned |
-| **T-08** | Supply Chain | وابستگی npm آلوده یا اکشن GitHub دستکاری‌شده | A-05 | Pin SHA + `npm audit` + Dependabot | Planned |
+| **T-08** | Supply Chain | وابستگی npm آلوده یا اکشن GitHub دستکاری‌شده | A-05 | Pin SHA + `npm audit` + Dependabot (`zod@^4.6.7`, `vitest@^5.1.2`) | Mitigated |
 | **T-09** | Information Disclosure | لاگ حاوی توکن/رمز در stdout یا GitHub Actions | A-03 | SR-05 (log redaction) | Planned |
 | **T-10** | Elevation of Privilege | اجرای `Invoke-Expression` یا `iex` در PowerShell | A-02 | ممنوعیت مطلق + لینت با PSScriptAnalyzer | Planned |
 

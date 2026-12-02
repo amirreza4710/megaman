@@ -8,6 +8,7 @@ permissions:
 jobs:
   publish:
     name: Publish (OIDC)
+    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-24.04
     environment: npm-publish
     steps:

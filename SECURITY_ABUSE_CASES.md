@@ -340,6 +340,15 @@
 - **تست خودکار:** `tests/security/ac-25.test.ts::rejectsInvalidToken`
 - **وضعیت:** Planned
 
+### AC-26: وابستگی دارای CVE شناخته‌شده در `package-lock.json`
+- **تهدید مرتبط:** `T-08`
+- **نیازمندی امنیتی:** `SR-08`
+- **هدف:** `package.json` / `package-lock.json`
+- **ورودی مخرب:** وابستگی با آسیب‌پذیری `high` یا `critical` (مانند `GHSA-mrhx-c7xc-m3w5` / `GHSA-5xrq-8626-4rwp`)
+- **رفتار مورد انتظار:** شکست دروازه CI با `npm audit --audit-level=high` و نبود هیچ هشدار باز Dependabot روی شاخه `main`
+- **تست خودکار:** `tests/security/supplyChain.test.ts` + `.github/workflows/security.yml` (`sca`)
+- **وضعیت:** Implemented
+
 ---
 
 ## ✅ ۱۰. چک‌لیست پیش از انتشار (Pre-Release Security Gate)

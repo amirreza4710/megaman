@@ -1,6 +1,6 @@
 {
   "name": "megaman-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Megaman Central Core as an MCP Server (SSDLC-hardened)",
   "type": "module",
   "bin": {

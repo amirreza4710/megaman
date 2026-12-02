@@ -39,6 +39,10 @@
 
 ## Install as MCP Server
 
+![npm](https://img.shields.io/npm/v/@amirreza4710/megaman-mcp) ![provenance](https://img.shields.io/badge/provenance-OIDC-blue)
+
+> Releases are signed with npm provenance via OIDC.
+
 ### Prerequisites
 - Node.js 20+
 

@@ -9,7 +9,19 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
-## [0.1.0] - TBD
+## [0.1.2] - 2026-12-02
+
+### Changed
+- Fixed bash quoting in `publish.yml` (`Extract version` step)
+- First release published via npm Trusted Publishing (OIDC) with provenance
+
+## [0.1.1] - 2026-12-02
+
+### Changed
+- CI migrated to Node 22 (`vitest` 5 requires `>=22.12.0`)
+- `@types/node` updated to `^22.12.0`
+
+## [0.1.0] - 2026-12-02
 
 ### Added
 - Initial MCP Server release

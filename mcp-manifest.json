@@ -1,16 +1,34 @@
 {
   "name": "megaman-mcp",
   "displayName": "Megaman Central Core",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "SSDLC-hardened multi-agent orchestration MCP server",
-  "transport": { "type": "stdio" },
+  "transport": {
+    "type": "stdio"
+  },
   "install": {
-    "npm": { "package": "megaman-mcp", "command": "npx", "args": ["-y", "megaman-mcp"] }
+    "npm": {
+      "package": "megaman-mcp",
+      "command": "npx",
+      "args": [
+        "-y",
+        "megaman-mcp"
+      ]
+    }
   },
   "tools": [
-    { "name": "read_megaman_doc", "requires_approval": false },
-    { "name": "sync_megaman_branch", "requires_approval": true },
-    { "name": "get_project_status", "requires_approval": false }
+    {
+      "name": "read_megaman_doc",
+      "requires_approval": false
+    },
+    {
+      "name": "sync_megaman_branch",
+      "requires_approval": true
+    },
+    {
+      "name": "get_project_status",
+      "requires_approval": false
+    }
   ],
   "security": {
     "threatModel": "https://github.com/amirreza4710/megaman/blob/main/THREAT_MODEL.md",

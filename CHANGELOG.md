@@ -9,6 +9,12 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-02
+
+### Changed
+- Removed `registry-url` from `actions/setup-node` in `publish.yml` so npm OIDC Trusted Publishing runs without dummy `_authToken`
+- First release published via npm Trusted Publishing (OIDC) with provenance
+
 ## [0.1.3] - 2026-12-02
 
 ### Changed

@@ -17,7 +17,7 @@
     "mcp-manifest.json"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "license": "MIT",
   "author": "Amirreza <amirreza4710@users.noreply.github.com>",

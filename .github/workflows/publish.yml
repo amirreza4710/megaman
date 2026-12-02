@@ -18,8 +18,35 @@ jobs:
           node-version: "20"
           cache: "npm"
           registry-url: "https://registry.npmjs.org"
-      - run: npm ci
-      - run: npm run build
-      - run: npm test
-      - run: npm audit --audit-level=high
-      - run: npm publish --access public
+      - name: Extract version
+        id: v
+        run: echo "version=$(node -p \"require('./package.json').version\")" >> "$GITHUB_OUTPUT"
+      - name: Check if version already published (skip guard)
+        id: check
+        run: |
+          set +e
+          npm view megaman-mcp@${{ steps.v.outputs.version }} version \
+            --registry=https://registry.npmjs.org > /dev/null 2>&1
+          EXISTS=$?
+          set -e
+          if [ "$EXISTS" -eq "0" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version ${{ steps.v.outputs.version }} already on npm — skipping publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'false'
+        run: npm ci
+      - name: Build
+        if: steps.check.outputs.exists == 'false'
+        run: npm run build
+      - name: Run tests (security gate)
+        if: steps.check.outputs.exists == 'false'
+        run: npm test
+      - name: Run npm audit (hard gate)
+        if: steps.check.outputs.exists == 'false'
+        run: npm audit --audit-level=high
+      - name: Publish to npm (Trusted Publishing)
+        if: steps.check.outputs.exists == 'false'
+        run: npm publish --access public

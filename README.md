@@ -46,6 +46,7 @@
 ```bash
 npx -y megaman-mcp
 ```
+*(If your local npm registry mirror hasn't synced yet, use `npx -y --registry=https://registry.npmjs.org megaman-mcp`.)*
 
 ### Claude Desktop
 Edit `claude_desktop_config.json`:

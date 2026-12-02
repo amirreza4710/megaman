@@ -20,7 +20,9 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - name: Extract version
         id: v
-        run: echo "version=$(node -p \"require('./package.json').version\")" >> "$GITHUB_OUTPUT"
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version")
+          echo "version=$PKG_VER" >> "$GITHUB_OUTPUT"
       - name: Check if version already published (skip guard)
         id: check
         run: |

@@ -143,4 +143,4 @@ Always read this chronological log at the start of your workflow to maintain con
 8. **پل ارتباطی استاندارد (`AGENT_HANDOFF.md`):** تعامل و انتقال وضعیت میان ایجنت‌ها تنها از طریق فایل هاندوف در ریشه پروژه انجام می‌شود. وضعیت‌ها شامل `🟡 IN_PROGRESS` (در حال انجام)، `🟢 READY_FOR_REVIEW` (آماده بازبینی) و `✅ APPROVED` (تاییدشده) است و هر ایجنت فقط بخش مربوط به خود را ویرایش می‌کند.  
 9. **سقف ۲ راند بازبینی متقابل (Max 2-Round Review Cap):** منطبق با استاندارد Hydra ACP (حداکثر سقف `HYDRA_MAX_DEBATE_ROUNDS = 2`)، بازبینی متقابل کد و معماری بین ایجنت‌ها حداکثر در ۲ راند انجام می‌شود. در صورت عدم توافق در پایان راند دوم، موضوع به همراه ۲ گزینه شفاف جهت تصمیم‌گیری نهایی به **«مهندس جان»** ارجاع داده می‌شود.  
 10. **همگام‌سازی اجباری اسناد هسته (Zero Docs-Drift Sync):** پس از ثبت وضعیت `✅ APPROVED` روی هر مایلستون، ایجنت ارکستراتور موظف است بلافاصله اسناد `CHANGELOG.md`، `PROJECT_STATUS.md` و `PROJECT_STATE.md` را به‌روزرسانی کرده و سند `HANDOVER_SYSTEM_TRANSFER.md` را با پوشه **«مگامن»** در گوگل درایو همگام‌سازی کند.
-
+> This project follows MCP_MEGA_PROMPT.md as the authoritative MCP migration contract.

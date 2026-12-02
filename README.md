@@ -33,3 +33,39 @@
 این پروژه تحت لایسنس متن‌باز [MIT](LICENSE) منتشر شده است.
 
 </div>
+
+
+---
+
+## Install as MCP Server
+
+### Prerequisites
+- Node.js 20+
+
+### One-line install
+```bash
+npx -y megaman-mcp
+```
+
+### Claude Desktop
+Edit `claude_desktop_config.json`:
+```json
+{
+  "mcpServers": {
+    "megaman": { "command": "npx", "args": ["-y", "megaman-mcp"] }
+  }
+}
+```
+
+### Cursor
+Edit `~/.cursor/mcp.json` (or `.cursor/mcp.json` in project) with the same JSON block.
+
+### VS Code (Copilot Agent Mode)
+Command Palette → `MCP: Add Server` → paste the JSON block above.
+
+### Install from source
+```bash
+git clone https://github.com/amirreza4710/megaman.git
+cd megaman && npm install && npm run build
+```
+Then configure: `"command": "node"`, `"args": ["/path/to/megaman/dist/index.js"]`

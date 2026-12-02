@@ -2,7 +2,7 @@
   "mcpServers": {
     "megaman": {
       "command": "npx",
-      "args": ["-y", "megaman-mcp"]
+      "args": ["-y", "@amirreza4710/megaman-mcp"]
     }
   }
 }

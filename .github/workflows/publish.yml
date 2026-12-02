@@ -28,7 +28,7 @@ jobs:
         id: check
         run: |
           set +e
-          npm view megaman-mcp@${{ steps.v.outputs.version }} version \
+          npm view "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" version \
             --registry=https://registry.npmjs.org > /dev/null 2>&1
           EXISTS=$?
           set -e

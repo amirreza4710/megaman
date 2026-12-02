@@ -1,18 +1,18 @@
 {
-  "name": "megaman-mcp",
+  "name": "@amirreza4710/megaman-mcp",
   "displayName": "Megaman Central Core",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "SSDLC-hardened multi-agent orchestration MCP server",
   "transport": {
     "type": "stdio"
   },
   "install": {
     "npm": {
-      "package": "megaman-mcp",
+      "package": "@amirreza4710/megaman-mcp",
       "command": "npx",
       "args": [
         "-y",
-        "megaman-mcp"
+        "@amirreza4710/megaman-mcp"
       ]
     }
   },

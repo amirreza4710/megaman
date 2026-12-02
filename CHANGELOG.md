@@ -9,6 +9,12 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
+### Changed
+- Migrated package scope to `@amirreza4710/megaman-mcp`
+- First release published via npm Trusted Publishing (OIDC) with provenance (`trust id: 523a6fa5-6eef-4670-ae64-622a4521dd2b`)
+
 ## [0.1.4] - 2026-12-02
 
 ### Changed

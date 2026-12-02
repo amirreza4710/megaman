@@ -51,7 +51,7 @@ jobs:
               '',
               '**Install:**',
               '```bash',
-              `npx -y --registry=https://registry.npmjs.org megaman-mcp@${version}`,
+              `npx -y --registry=https://registry.npmjs.org @amirreza4710/megaman-mcp@${version}`,
               '```',
               '',
               '### Security',

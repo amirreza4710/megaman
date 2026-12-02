@@ -44,16 +44,16 @@
 
 ### One-line install
 ```bash
-npx -y megaman-mcp
+npx -y @amirreza4710/megaman-mcp
 ```
-*(If your local npm registry mirror hasn't synced yet, use `npx -y --registry=https://registry.npmjs.org megaman-mcp`.)*
+*(If your local npm registry mirror hasn't synced yet, use `npx -y --registry=https://registry.npmjs.org @amirreza4710/megaman-mcp`.)*
 
 ### Claude Desktop
 Edit `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "megaman": { "command": "npx", "args": ["-y", "megaman-mcp"] }
+    "megaman": { "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
   }
 }
 ```

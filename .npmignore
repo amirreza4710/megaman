@@ -1,0 +1,10 @@
+src/
+tests/
+.github/
+tsconfig.json
+vitest.config.ts
+*.md
+!README.md
+!.mcp.json.example
+server.json
+mcp-manifest.json

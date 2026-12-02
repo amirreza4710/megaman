@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "megaman": {
+      "command": "npx",
+      "args": ["-y", "megaman-mcp"]
+    }
+  }
+}

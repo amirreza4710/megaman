@@ -9,6 +9,13 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-03
+
+### Fixed
+- `read_megaman_doc` now resolves whitelisted documents from workspace root, `docs/`, or bundled package files (fixes `E_INTERNAL` when run via `npx` outside the repo)
+- `serverInfo` and `get_project_status` now read package name and version dynamically from the bundled `package.json`
+- Bundled `BOOT.md`, `MEGA_RECORDS.md`, `CHANGELOG.md`, and `MCP_MEGA_PROMPT.md` in the published npm tarball
+
 ## [0.1.5] - 2026-12-02
 
 ### Changed

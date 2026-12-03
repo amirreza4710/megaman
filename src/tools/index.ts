@@ -1,8 +1,10 @@
 // src/tools/index.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { validateDocName } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
@@ -12,6 +14,19 @@ import { SecurityError } from "../security/errors.js";
 const MAX_INPUT = 4096;
 const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
 const WHITELISTED_BRANCHES = new Set(["main", "develop", "release"]);
+const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function resolveDocPath(docName: string): string {
+  const candidates = [
+    path.resolve(process.cwd(), docName),
+    path.resolve(process.cwd(), "docs", docName),
+    path.resolve(PACKAGE_ROOT, docName),
+  ];
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return candidates[2];
+}
 
 function wrapErr(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {
   const code = e instanceof SecurityError ? e.code : "E_INTERNAL";
@@ -23,13 +38,13 @@ export function registerTools(server: McpServer): void {
   // FR-01: read_megaman_doc
   server.tool(
     "read_megaman_doc",
-    "Read a whitelisted Megaman document from docs/",
+    "Read a whitelisted Megaman document (workspace or bundled)",
     { docName: z.string().max(MAX_INPUT) },
     async ({ docName }) => {
       try {
         validateDocName(docName);
         assertNotSecret(docName);
-        const content = await readFile(path.resolve("docs", docName), "utf8");
+        const content = await readFile(resolveDocPath(docName), "utf8");
         assertNoPromptInjection(content);
         return { content: [{ type: "text", text: content }] };
       } catch (e) {
@@ -65,14 +80,21 @@ export function registerTools(server: McpServer): void {
   // FR-03: get_project_status
   server.tool(
     "get_project_status",
-    "Return non-sensitive project status",
+    "Return non-sensitive Megaman MCP server status",
     {},
     async () => {
       try {
-        const pkg = JSON.parse(await readFile("package.json", "utf8"));
+        const pkg = JSON.parse(await readFile(path.resolve(PACKAGE_ROOT, "package.json"), "utf8"));
         return {
           content: [
-            { type: "text", text: JSON.stringify({ name: pkg.name, version: pkg.version }) },
+            {
+              type: "text",
+              text: JSON.stringify({
+                name: pkg.name,
+                version: pkg.version,
+                cwd: process.cwd(),
+              }),
+            },
           ],
         };
       } catch (e) {

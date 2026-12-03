@@ -1,6 +1,6 @@
 {
   "name": "@amirreza4710/megaman-mcp",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Megaman Central Core as an MCP Server (SSDLC-hardened)",
   "type": "module",
   "bin": {
@@ -10,9 +10,13 @@
     "dist",
     "README.md",
     "LICENSE",
+    "BOOT.md",
+    "MEGA_RECORDS.md",
+    "CHANGELOG.md",
     "THREAT_MODEL.md",
     "SECURITY.md",
     "SECURITY_ABUSE_CASES.md",
+    "MCP_MEGA_PROMPT.md",
     "server.json",
     "mcp-manifest.json"
   ],

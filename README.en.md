@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Megaman Central Core Dynamic Banner" width="100%" />
+  <img src="assets/banner.svg" alt="Megaman Central Core — One Shared Brain for Every AI Tool" width="100%" />
 </p>
 
 <p align="center">

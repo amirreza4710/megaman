@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="بنر داینامیک هسته مرکزی مگامن" width="100%" />
+  <img src="assets/banner.svg" alt="هسته مرکزی مگامن — یک مغز مشترک برای همه ابزارهای هوش مصنوعی" width="100%" />
 </p>
 
 <p align="center">

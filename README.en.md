@@ -36,11 +36,18 @@
 ## Install as MCP Server
 
 > Releases are signed with npm provenance via OIDC and include a CycloneDX SBOM (`sbom.cdx.json`). See [`THREAT_MODEL.md`](THREAT_MODEL.md) and [`SECURITY.md`](SECURITY.md).
+> 🌐 **Interactive Guide & 10s Live Demo:** [https://amirreza4710.github.io/megaman/](https://amirreza4710.github.io/megaman/)
 
 ### Prerequisites
 - Node.js 22+
 
-### One-line install
+### Method 1 — Let Your AI Install It (15 seconds)
+Copy and paste this prompt into Cursor, Claude, Antigravity, or ChatGPT:
+```text
+Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.
+```
+
+### Method 2 — One-line install
 ```bash
 npx -y @amirreza4710/megaman-mcp
 ```

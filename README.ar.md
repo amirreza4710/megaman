@@ -38,11 +38,18 @@
 ## التثبيت كخادم MCP (Install as MCP Server)
 
 > يتم توقيع الإصدارات عبر `npm provenance` باستخدام `OIDC` وتُرفق بملف `CycloneDX SBOM` (`sbom.cdx.json`). راجع [`THREAT_MODEL.md`](THREAT_MODEL.md) و[`SECURITY.md`](SECURITY.md).
+> 🌐 **الدليل التفاعلي والتجربة الحية في ١٠ ثوانٍ:** [https://amirreza4710.github.io/megaman/](https://amirreza4710.github.io/megaman/)
 
 ### المتطلبات
 - Node.js 22+
 
-### التثبيت بسطر واحد
+### الطريقة الأولى — تثبيت تلقائي عبر الذكاء الاصطناعي (١٥ ثانية)
+انسخ هذا الأمر وأعطه لأي أداة مثل Cursor أو Claude أو Antigravity أو ChatGPT:
+```text
+قم بتثبيت وإعداد خادم MCP للحزمة @amirreza4710/megaman-mcp باستخدام الأمر npx -y @amirreza4710/megaman-mcp لهذا المشروع، وتأكد من توفر Node.js 22+، ثم اقرأ ملف BOOT.md للتحقق من نجاح الاتصال.
+```
+
+### الطريقة الثانية — التثبيت بسطر واحد
 ```bash
 npx -y @amirreza4710/megaman-mcp
 ```

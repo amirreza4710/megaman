@@ -49,11 +49,18 @@
 ![npm](https://img.shields.io/npm/v/@amirreza4710/megaman-mcp) ![provenance](https://img.shields.io/badge/provenance-OIDC-blue)
 
 > Releases are signed with npm provenance via OIDC.
+> 🌐 **Interactive Guide & 10s Live Demo:** [https://amirreza4710.github.io/megaman/](https://amirreza4710.github.io/megaman/)
 
 ### Prerequisites
-- Node.js 20+
+- Node.js 22+
 
-### One-line install
+### Method 1 — Let Your AI Install It (Easiest, 15 seconds)
+Copy this prompt and paste it into **Cursor**, **Claude**, **Antigravity**, or **ChatGPT**:
+```text
+Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.
+```
+
+### Method 2 — One-line install
 ```bash
 npx -y @amirreza4710/megaman-mcp
 ```

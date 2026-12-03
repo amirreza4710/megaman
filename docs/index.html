@@ -724,6 +724,130 @@
       color: var(--cyan);
     }
 
+    /* Mouse-Driven Ambient Spotlight & Tactile Hover Motion */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(
+        680px circle at var(--mx, 50%) var(--my, 20%),
+        rgba(0, 240, 255, 0.085),
+        rgba(229, 169, 60, 0.03) 40%,
+        transparent 70%
+      );
+      transition: opacity 0.3s ease;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+    }
+
+    .problem-card,
+    .level-panel,
+    .demo-shell,
+    .story-card,
+    .code-wrap {
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease,
+        box-shadow 0.28s ease;
+      will-change: transform;
+    }
+
+    .problem-card::after,
+    .level-panel::after,
+    .demo-shell::after,
+    .story-card::after,
+    .code-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        420px circle at var(--cx, 50%) var(--cy, 50%),
+        rgba(0, 240, 255, 0.13),
+        rgba(229, 169, 60, 0.05) 45%,
+        transparent 72%
+      );
+      transition: opacity 0.28s ease;
+    }
+
+    .problem-card:hover::after,
+    .level-panel:hover::after,
+    .demo-shell:hover::after,
+    .story-card:hover::after,
+    .code-wrap:hover::after {
+      opacity: 1;
+    }
+
+    .problem-card:hover,
+    .story-card:hover,
+    .code-wrap:hover {
+      border-color: rgba(0, 240, 255, 0.42);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 24px rgba(0, 240, 255, 0.08);
+    }
+
+    .cmd-pill {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .cmd-pill:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.55);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), 0 0 22px rgba(0, 240, 255, 0.14);
+    }
+
+    .btn,
+    .tab-btn,
+    .scenario-btn,
+    .tool-tab,
+    .copy-btn {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .btn:hover,
+    .tab-btn:hover,
+    .scenario-btn:hover,
+    .tool-tab:hover,
+    .copy-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .copy-btn:hover {
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body::before,
+      .problem-card::after,
+      .level-panel::after,
+      .demo-shell::after,
+      .story-card::after,
+      .code-wrap::after {
+        display: none;
+      }
+      .problem-card,
+      .level-panel,
+      .demo-shell,
+      .story-card,
+      .code-wrap,
+      .cmd-pill,
+      .btn,
+      .tab-btn,
+      .scenario-btn,
+      .tool-tab,
+      .copy-btn {
+        transition: none !important;
+        transform: none !important;
+      }
+    }
+
     @media (max-width: 820px) {
       .problems-grid {
         grid-template-columns: 1fr;
@@ -1555,6 +1679,45 @@
       });
 
       applyLanguage('en');
+
+      // Mouse-driven spotlight & subtle 3D card tilt (respects reduced motion)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let rafPending = false;
+        let lastX = window.innerWidth * 0.5;
+        let lastY = window.innerHeight * 0.2;
+
+        window.addEventListener('pointermove', (e) => {
+          lastX = e.clientX;
+          lastY = e.clientY;
+          if (!rafPending) {
+            rafPending = true;
+            requestAnimationFrame(() => {
+              document.body.style.setProperty('--mx', lastX + 'px');
+              document.body.style.setProperty('--my', lastY + 'px');
+              rafPending = false;
+            });
+          }
+        }, { passive: true });
+
+        document.querySelectorAll('.problem-card, .level-panel, .demo-shell, .story-card, .code-wrap').forEach((card) => {
+          const isSmall = card.classList.contains('problem-card') || card.classList.contains('story-card');
+          card.addEventListener('pointermove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            card.style.setProperty('--cx', x + 'px');
+            card.style.setProperty('--cy', y + 'px');
+            if (isSmall) {
+              const rx = ((y / rect.height) - 0.5) * -4;
+              const ry = ((x / rect.width) - 0.5) * 4;
+              card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-3px)`;
+            }
+          });
+          card.addEventListener('pointerleave', () => {
+            card.style.transform = '';
+          });
+        });
+      }
     })();
   </script>
 </body>

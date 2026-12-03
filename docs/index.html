@@ -1,478 +1,1561 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Megaman Central Core — Arcane Chronicle</title>
+  <title>Megaman — One Shared Brain for Every AI Tool</title>
+  <meta name="description" content="Plug one MCP server + markdown rulebook into Cursor, Claude, or VS Code so every AI remembers your project and picks up where the last one left off." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Rajdhani:wght@500;700&family=Vazirmatn:wght@300;400;600;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #060911;
-      --surface: #0d1322;
-      --surface-2: #121a2e;
-      --hextech: #00f0ff;
-      --cyber: #0a84ff;
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-elevated: #161f30;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --cyan: #00f0ff;
+      --sky: #38bdf8;
       --brass: #e5a93c;
-      --brass-dim: rgba(229, 169, 60, 0.35);
-      --zaun: #d45d2a;
-      --text: #eef2f6;
+      --brass-soft: rgba(229, 169, 60, 0.14);
+      --cyan-soft: rgba(0, 240, 255, 0.1);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.1);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
       --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
-    body {
-      background:
-        radial-gradient(circle at 20% 15%, rgba(0, 240, 255, 0.09), transparent 40%),
-        radial-gradient(circle at 80% 75%, rgba(212, 93, 42, 0.12), transparent 45%),
-        radial-gradient(circle at 50% 40%, rgba(229, 169, 60, 0.05), transparent 55%),
-        var(--bg);
-      color: var(--text);
-      font-family: 'Vazirmatn', system-ui, sans-serif;
-      overflow-x: hidden;
-      line-height: 1.85;
-    }
-    canvas#particles {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-    }
-    .container {
-      position: relative;
-      z-index: 1;
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 1.5rem 1.25rem 5rem;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-sans: 'Inter', 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      --font-rtl: 'Vazirmatn', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Top Blizzard/Arcane Navigation Bar */
-    header {
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.1), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 20%, rgba(229, 169, 60, 0.06), transparent 60%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[dir="rtl"] body {
+      font-family: var(--font-rtl);
+      line-height: 1.8;
+    }
+
+    a {
+      color: var(--sky);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    a:hover {
+      color: var(--cyan);
+    }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 1.25rem 1.25rem 4rem;
+    }
+
+    /* Top Bar */
+    .topbar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 1rem;
-      padding: 0.9rem 1.4rem;
-      background: rgba(13, 19, 34, 0.85);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--brass-dim);
-      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-      margin-bottom: 2.5rem;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      gap: 0.75rem;
+      padding: 0.75rem 1.1rem;
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 3rem;
+      position: sticky;
+      top: 0.75rem;
+      z-index: 20;
     }
+
     .brand {
-      font-family: 'Cinzel', serif;
-      font-weight: 800;
-      font-size: 1.15rem;
-      letter-spacing: 2.5px;
-      color: var(--brass);
-      text-shadow: 0 0 14px rgba(229, 169, 60, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
     }
-    .brand span { color: var(--hextech); }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+      flex-shrink: 0;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--brass);
+      background: var(--brass-soft);
+      border: 1px solid rgba(229, 169, 60, 0.3);
+      padding: 0.12rem 0.48rem;
+      border-radius: 999px;
+    }
 
     .lang-switch {
-      display: flex;
-      gap: 0.45rem;
-      flex-wrap: wrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(9, 13, 22, 0.65);
+      padding: 0.25rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
     }
+
     .lang-btn {
-      background: rgba(18, 26, 46, 0.9);
-      border: 1px solid rgba(229, 169, 60, 0.3);
+      background: transparent;
+      border: 1px solid transparent;
       color: var(--muted);
-      padding: 0.38rem 0.9rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 7px;
       cursor: pointer;
       font-family: inherit;
       font-size: 0.84rem;
       font-weight: 600;
-      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-      transition: all 0.22s ease;
+      transition: all 0.15s ease;
     }
+
     .lang-btn:hover:not(.active) {
-      border-color: var(--hextech);
       color: var(--text);
-      background: rgba(0, 240, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
     }
+
     .lang-btn.active {
-      background: linear-gradient(135deg, var(--brass), #c48822);
-      border-color: #fde68a;
-      color: #060911;
-      font-weight: 800;
-      box-shadow: 0 0 18px rgba(229, 169, 60, 0.4);
+      background: var(--surface-elevated);
+      color: var(--cyan);
+      border-color: var(--border-strong);
     }
 
-    /* Cinematic Hero with Piltover Astrolabe Core */
+    /* Hero */
     .hero {
-      position: relative;
       text-align: center;
-      padding: 4rem 1.5rem 4.5rem;
-      margin-bottom: 3rem;
-      border: 1px solid rgba(0, 240, 255, 0.16);
-      background: linear-gradient(180deg, rgba(13, 19, 34, 0.65), rgba(6, 9, 17, 0.85));
-      clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
-      overflow: hidden;
+      max-width: 780px;
+      margin: 0 auto 3.5rem;
     }
-    .astrolabe {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 420px;
-      height: 420px;
-      transform: translate(-50%, -50%);
-      opacity: 0.22;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .astrolabe .spin-slow { transform-origin: 200px 200px; animation: spin 36s linear infinite; }
-    .astrolabe .spin-rev { transform-origin: 200px 200px; animation: spinRev 24s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes spinRev { to { transform: rotate(-360deg); } }
 
-    .hero-content { position: relative; z-index: 1; }
     .hero-badge {
-      display: inline-block;
-      padding: 0.35rem 1.2rem;
-      border: 1px solid var(--brass);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      font-weight: 600;
       color: var(--brass);
-      font-family: 'Rajdhani', 'Vazirmatn', sans-serif;
-      font-size: 0.88rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      margin-bottom: 1.25rem;
-      background: rgba(229, 169, 60, 0.08);
-      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      background: var(--brass-soft);
+      border: 1px solid rgba(229, 169, 60, 0.28);
+      padding: 0.28rem 0.8rem;
+      border-radius: 999px;
+      margin-bottom: 1.2rem;
     }
-    .hero h1 {
-      font-size: clamp(2rem, 4.2vw, 3.2rem);
+
+    h1 {
+      font-size: clamp(2rem, 4.6vw, 3.1rem);
       font-weight: 800;
-      color: #f8fafc;
-      text-shadow: 0 0 28px rgba(0, 240, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.8);
-      margin-bottom: 1.1rem;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    html[dir="rtl"] h1 {
+      letter-spacing: 0;
+      line-height: 1.35;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 2vw, 1.16rem);
+      color: var(--text-secondary);
+      max-width: 660px;
+      margin: 0 auto 1.85rem;
+    }
+
+    .cta-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.9rem;
+    }
+
+    .cmd-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.65rem 0.55rem 1rem;
+      max-width: 100%;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    html[dir="rtl"] .cmd-pill {
+      padding: 0.55rem 1rem 0.55rem 0.65rem;
+    }
+
+    .cmd-text {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      color: var(--cyan);
+      direction: ltr;
+      unicode-bidi: isolate;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      background: var(--sky);
+      color: #060911;
+      border: none;
+      border-radius: 7px;
+      padding: 0.45rem 0.9rem;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .copy-btn:hover {
+      background: var(--cyan);
+    }
+
+    .copy-btn:active {
+      transform: scale(0.97);
+    }
+
+    .copy-btn.copied {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .hero-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1.1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .hero-links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .hero-links a:hover {
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    /* Section Commons */
+    section {
+      margin-bottom: 3.5rem;
+    }
+
+    .section-head {
+      margin-bottom: 1.35rem;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brass);
+      margin-bottom: 0.35rem;
+    }
+
+    html[dir="rtl"] .section-kicker {
+      letter-spacing: 0;
+    }
+
+    h2 {
+      font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+      font-weight: 700;
+      color: var(--text);
       line-height: 1.3;
     }
-    .hero p {
-      max-width: 740px;
-      margin: 0 auto 2rem;
+
+    .section-desc {
       color: var(--muted);
-      font-size: 1.06rem;
-    }
-    .cta-btn {
-      display: inline-block;
-      padding: 0.75rem 2rem;
-      background: linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(10, 132, 255, 0.25));
-      border: 1px solid var(--hextech);
-      color: var(--hextech);
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.95rem;
-      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-      transition: all 0.25s ease;
-    }
-    .cta-btn:hover {
-      background: var(--hextech);
-      color: #060911;
-      box-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+      font-size: 0.96rem;
+      margin-top: 0.35rem;
     }
 
-    /* Timeline Spine & Art-Deco Chapters */
-    .timeline {
-      position: relative;
+    /* 3 Problem Cards */
+    .problems-grid {
       display: grid;
-      gap: 2rem;
-      padding-inline-start: 1.75rem;
-    }
-    .timeline::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      inset-inline-start: 0.35rem;
-      width: 2px;
-      background: linear-gradient(180deg, var(--zaun), var(--brass), var(--hextech));
-      opacity: 0.65;
-    }
-    .chapter {
-      background: linear-gradient(145deg, rgba(18, 26, 46, 0.9), rgba(9, 13, 24, 0.96));
-      border: 1px solid rgba(229, 169, 60, 0.22);
-      padding: 2rem;
-      position: relative;
-      clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
-      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-    }
-    .chapter:hover {
-      transform: translateY(-4px);
-      border-color: var(--hextech);
-      box-shadow: 0 14px 36px rgba(0, 240, 255, 0.12);
-    }
-    .chapter-tag {
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--brass);
-      letter-spacing: 2px;
-      margin-bottom: 0.45rem;
-      display: block;
-    }
-    .chapter h2 {
-      font-size: 1.42rem;
-      margin-bottom: 0.8rem;
-      color: #f8fafc;
-    }
-    .chapter p {
-      color: var(--muted);
-      font-size: 0.99rem;
-    }
-
-    /* Interactive Crew Cards */
-    .crew-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1rem;
-      margin-top: 1.35rem;
-    }
-    .crew-card {
-      background: rgba(10, 132, 255, 0.06);
-      border: 1px solid rgba(0, 240, 255, 0.24);
-      padding: 1.15rem;
-      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-      transition: border-color 0.25s ease, background 0.25s ease;
-    }
-    .crew-card:hover {
-      border-color: var(--brass);
-      background: rgba(229, 169, 60, 0.08);
-    }
-    .crew-card strong {
-      color: var(--hextech);
-      display: block;
-      margin-bottom: 0.3rem;
-      font-size: 1.02rem;
-    }
-    .crew-card span {
-      color: var(--muted);
-      font-size: 0.9rem;
     }
 
-    footer {
-      text-align: center;
-      margin-top: 4rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid rgba(229, 169, 60, 0.18);
-      color: var(--muted);
-      font-size: 0.92rem;
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      transition: border-color 0.18s ease;
     }
-    footer a { color: var(--hextech); text-decoration: none; font-weight: 600; }
-    footer a:hover { text-decoration: underline; }
+
+    .card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .card-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      font-size: 1.1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* 3-Level Explanation Switcher */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    .tab-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover:not(.active) {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--cyan-soft);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .level-content h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .level-content p {
+      color: var(--text-secondary);
+      font-size: 0.97rem;
+      margin-bottom: 0.95rem;
+    }
+
+    .level-bullets {
+      list-style: none;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .level-bullets li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .level-bullets li::before {
+      content: "→";
+      color: var(--brass);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    html[dir="rtl"] .level-bullets li::before {
+      content: "←";
+    }
+
+    /* Interactive Sync Demo */
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .scenario-btn {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .scenario-btn:hover:not(.active) {
+      border-color: var(--brass);
+      color: var(--text);
+    }
+
+    .scenario-btn.active {
+      background: var(--brass-soft);
+      border-color: var(--brass);
+      color: var(--brass);
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    .core-box {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .core-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .core-title {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--cyan);
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .sync-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    .core-payload {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      transition: border-color 0.2s ease;
+    }
+
+    .core-payload.flash {
+      border-color: var(--cyan);
+    }
+
+    .tools-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    .tool-tab {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 0.48rem 0.7rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .tool-tab:hover:not(.active) {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tool-tab.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--text);
+    }
+
+    .tool-status {
+      font-size: 0.72rem;
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .compare-col {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .compare-box {
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.1rem;
+      border: 1px solid var(--border);
+    }
+
+    .compare-box.without {
+      background: var(--red-soft);
+      border-color: rgba(248, 113, 113, 0.25);
+    }
+
+    .compare-box.with {
+      background: var(--green-soft);
+      border-color: rgba(52, 211, 153, 0.28);
+    }
+
+    .compare-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .compare-box.without .compare-label {
+      color: var(--red);
+    }
+
+    .compare-box.with .compare-label {
+      color: var(--green);
+    }
+
+    .compare-text {
+      font-size: 0.92rem;
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    /* Why Megaman Story */
+    .story-box {
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.95), rgba(22, 31, 48, 0.95));
+      border: 1px solid rgba(229, 169, 60, 0.28);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+    }
+
+    .story-box h2 {
+      font-size: 1.25rem;
+      margin-bottom: 0.55rem;
+      color: var(--brass);
+    }
+
+    .story-box p {
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      max-width: 820px;
+    }
+
+    /* Quickstart Config */
+    .code-wrap {
+      background: #070b12;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 0.95rem;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .code-header span {
+      font-family: var(--font-mono);
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    pre.json-block {
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+    }
+
+    .prompt-block {
+      padding: 1rem 1.1rem;
+      font-size: 0.94rem;
+      line-height: 1.75;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+    }
+
+    .setup-panel { display: none; }
+    .setup-panel.active { display: block; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 1.75rem;
+      margin-top: 3rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.1rem;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .footer-links a:hover {
+      color: var(--cyan);
+    }
+
+    @media (max-width: 820px) {
+      .problems-grid {
+        grid-template-columns: 1fr;
+      }
+      .demo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .topbar {
+        position: static;
+      }
+      .cmd-pill {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
   </style>
 </head>
 <body>
-  <canvas id="particles"></canvas>
   <div class="container">
-    <header>
-      <div class="brand">MEGAMAN <span>//</span> CORE</div>
-      <div class="lang-switch">
-        <button class="lang-btn active" onclick="setLang('fa', this)">FA | فارسی</button>
-        <button class="lang-btn" onclick="setLang('ar', this)">AR | العربية</button>
-        <button class="lang-btn" onclick="setLang('en', this)">EN | English</button>
+    <!-- Top Navigation -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span data-i18n="brandName">Megaman Central Core</span>
+        <span class="brand-tag">v0.1.5</span>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language switcher">
+        <button type="button" class="lang-btn active" data-lang="en">🇬🇧 English</button>
+        <button type="button" class="lang-btn" data-lang="fa">🇮🇷 فارسی</button>
+        <button type="button" class="lang-btn" data-lang="ar">🇸🇦 العربية</button>
       </div>
     </header>
 
+    <!-- Hero -->
     <section class="hero">
-      <svg class="astrolabe" viewBox="0 0 400 400" aria-hidden="true">
-        <g class="spin-slow">
-          <circle cx="200" cy="200" r="180" fill="none" stroke="#e5a93c" stroke-width="1.5" stroke-dasharray="16 10"/>
-          <circle cx="200" cy="200" r="150" fill="none" stroke="#00f0ff" stroke-width="1" stroke-dasharray="4 12"/>
-        </g>
-        <g class="spin-rev">
-          <circle cx="200" cy="200" r="115" fill="none" stroke="#0a84ff" stroke-width="2" stroke-dasharray="32 14"/>
-          <polygon points="200,115 273,157 273,243 200,285 127,243 127,157" fill="none" stroke="#e5a93c" stroke-width="1.2"/>
-        </g>
-      </svg>
-      <div class="hero-content">
-        <span class="hero-badge" id="hero-badge"></span>
-        <h1 id="hero-title"></h1>
-        <p id="hero-subtitle"></p>
-        <a href="#timeline" class="cta-btn" id="hero-cta"></a>
+      <div class="hero-badge" data-i18n="heroBadge">MCP Server + Markdown Rulebook</div>
+      <h1 data-i18n="heroTitle">One Shared Brain for Every AI Tool</h1>
+      <p class="hero-subtitle" data-i18n="heroSubtitle">
+        Plug one MCP server + markdown rulebook into Cursor, Claude, or VS Code so every AI remembers your project and picks up where the last one left off.
+      </p>
+      <div class="cta-box">
+        <div class="cmd-pill">
+          <code class="cmd-text" id="hero-cmd">npx -y @amirreza4710/megaman-mcp</code>
+          <button type="button" class="copy-btn" data-copy-target="hero-cmd" data-i18n="copyBtn">Copy</button>
+        </div>
+        <div class="hero-links">
+          <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer" data-i18n="linkNpm">npm (@amirreza4710/megaman-mcp)</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer" data-i18n="linkGithub">GitHub Repository</a>
+          <span aria-hidden="true">·</span>
+          <a href="#quickstart" data-i18n="linkQuickstart">60-Second Config</a>
+        </div>
       </div>
     </section>
 
-    <section class="timeline" id="timeline"></section>
+    <!-- 3 Concrete Problem Cards -->
+    <section aria-labelledby="problems-heading">
+      <div class="section-head">
+        <div class="section-kicker" data-i18n="problemsKicker">Why It Exists</div>
+        <h2 id="problems-heading" data-i18n="problemsHeading">Three Daily AI Frustrations, Solved</h2>
+      </div>
+      <div class="problems-grid">
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">🔁</div>
+          <h3 data-i18n="prob1Title">Stop Repeating Yourself</h3>
+          <p data-i18n="prob1Desc">Switch between Cursor, Claude, or VS Code without re-explaining your stack and rules.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">🧠</div>
+          <h3 data-i18n="prob2Title">End Chat Amnesia</h3>
+          <p data-i18n="prob2Desc">Every new chat reads one handover log and continues from your latest fix.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon" aria-hidden="true">📘</div>
+          <h3 data-i18n="prob3Title">No Conflicting Rule Files</h3>
+          <p data-i18n="prob3Desc">Replace out-of-sync .cursorrules and CLAUDE.md files with one shared rulebook.</p>
+        </article>
+      </div>
+    </section>
 
+    <!-- 3-Level Explanation Switcher -->
+    <section aria-labelledby="levels-heading">
+      <div class="section-head">
+        <div class="section-kicker" data-i18n="levelsKicker">Choose Your Depth</div>
+        <h2 id="levels-heading" data-i18n="levelsHeading">Explain It For Me</h2>
+      </div>
+      <div class="panel">
+        <div class="tab-row" role="tablist" aria-label="Explanation depth">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-level="beginner" data-i18n="tabBeginner">🌱 Beginner (No coding needed)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-level="intermediate" data-i18n="tabIntermediate">⚡ Intermediate (Daily AI user)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-level="advanced" data-i18n="tabAdvanced">🛡️ Advanced (Architect / Security)</button>
+        </div>
+        <div class="level-content" id="level-panel" role="tabpanel" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Interactive Sync Demo -->
+    <section aria-labelledby="demo-heading">
+      <div class="section-head">
+        <div class="section-kicker" data-i18n="demoKicker">Interactive Demo</div>
+        <h2 id="demo-heading" data-i18n="demoHeading">See How It Works in 10 Seconds</h2>
+        <p class="section-desc" data-i18n="demoSubtitle">Pick a real scenario or click any AI tool to see how one update syncs everywhere.</p>
+      </div>
+      <div class="panel">
+        <div class="demo-controls" id="scenario-controls" role="group" aria-label="Scenarios"></div>
+        <div class="demo-grid">
+          <div class="core-box">
+            <div>
+              <div class="core-header">
+                <span class="core-title">BOOT.md + MCP Core</span>
+                <span class="sync-pill" data-i18n="syncBadge">● Live Synced</span>
+              </div>
+              <p class="section-desc" style="margin-bottom: 0.75rem; font-size: 0.84rem;" data-i18n="coreHint">
+                Updated once — pushed to all connected tools:
+              </p>
+              <div class="core-payload" id="core-payload"></div>
+            </div>
+            <div>
+              <p class="section-desc" style="margin-bottom: 0.5rem; font-size: 0.82rem;" data-i18n="pickToolHint">
+                Inspect a connected AI tool:
+              </p>
+              <div class="tools-row" id="tools-row"></div>
+            </div>
+          </div>
+
+          <div class="compare-col" aria-live="polite">
+            <div class="compare-box without">
+              <div class="compare-label" data-i18n="withoutLabel">✕ Without Megaman (re-explain every time)</div>
+              <div class="compare-text" id="compare-without"></div>
+            </div>
+            <div class="compare-box with">
+              <div class="compare-label" data-i18n="withLabel">✓ With Megaman (instant sync)</div>
+              <div class="compare-text" id="compare-with"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why Megaman? -->
+    <section aria-labelledby="story-heading">
+      <div class="story-box">
+        <h2 id="story-heading" data-i18n="storyHeading">Why "Megaman"?</h2>
+        <p data-i18n="storyText">
+          Like Mega Man swapping weapons for each stage while keeping one core, you can switch between Cursor, Claude, and VS Code while staying connected to one shared brain—like Punk Records in One Piece. And like Arcane, it brings practical AI to everyday real-world work without extra friction.
+        </p>
+      </div>
+    </section>
+
+    <!-- 15-Second Quickstart -->
+    <section id="quickstart" aria-labelledby="quickstart-heading">
+      <div class="section-head">
+        <div class="section-kicker" data-i18n="quickKicker">15-Second Setup</div>
+        <h2 id="quickstart-heading" data-i18n="quickHeading">Pick Your Easiest Way to Start</h2>
+        <p class="section-desc" data-i18n="quickSubtitle">Choose the method that fits you best—no manual setup required if you let your AI do it:</p>
+      </div>
+      <div class="level-tabs" role="tablist" aria-label="Setup methods">
+        <button type="button" class="tab-btn active" data-setup="prompt" role="tab" aria-selected="true" data-i18n="setupTabPrompt">🤖 Let Your AI Install It (Easiest)</button>
+        <button type="button" class="tab-btn" data-setup="cli" role="tab" aria-selected="false" data-i18n="setupTabCli">⚡ 1-Line Terminal</button>
+        <button type="button" class="tab-btn" data-setup="json" role="tab" aria-selected="false" data-i18n="setupTabJson">🧩 Manual JSON Config</button>
+      </div>
+
+      <div class="setup-panel active" id="setup-prompt">
+        <div class="code-wrap">
+          <div class="code-header">
+            <span data-i18n="promptHeader">Copy &amp; paste into Cursor, Claude, Antigravity, or ChatGPT</span>
+            <button type="button" class="copy-btn" data-copy-target="agent-prompt-text" data-i18n="copyBtn">Copy</button>
+          </div>
+          <div class="prompt-block" id="agent-prompt-text" data-i18n="agentPromptText">Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.</div>
+        </div>
+      </div>
+
+      <div class="setup-panel" id="setup-cli">
+        <div class="code-wrap">
+          <div class="code-header">
+            <span>Terminal (Node.js 22+)</span>
+            <button type="button" class="copy-btn" data-copy-target="cli-cmd-text" data-i18n="copyBtn">Copy</button>
+          </div>
+          <pre class="json-block" id="cli-cmd-text">npx -y @amirreza4710/megaman-mcp</pre>
+        </div>
+      </div>
+
+      <div class="setup-panel" id="setup-json">
+        <div class="code-wrap">
+          <div class="code-header">
+            <span>.mcp.json / claude_desktop_config.json</span>
+            <button type="button" class="copy-btn" data-copy-target="json-config" data-i18n="copyBtn">Copy</button>
+          </div>
+          <pre class="json-block" id="json-config">{
+  "mcpServers": {
+    "megaman": {
+      "command": "npx",
+      "args": ["-y", "@amirreza4710/megaman-mcp"]
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
     <footer>
-      <p id="footer-text"></p>
+      <div data-i18n="footerLicense">MIT Licensed · @amirreza4710/megaman-mcp v0.1.5</div>
+      <div class="footer-links">
+        <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer">npm (v0.1.5)</a>
+        <a href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/amirreza4710/megaman/blob/main/THREAT_MODEL.md" target="_blank" rel="noopener noreferrer">THREAT_MODEL.md</a>
+        <a href="https://github.com/amirreza4710/megaman/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
+      </div>
     </footer>
   </div>
 
   <script>
-    const content = {
-      fa: {
-        dir: "rtl",
-        badge: "CHRONICLE • از زان تا پیلتوور",
-        title: "از ایده تا بلوغ هسته مرکزی مگامن",
-        subtitle: "داستان خلق یک معماری مستقل از پلتفرم برای پیوند دادن هوش مصنوعی لبه به دردهای واقعی کف بازار، بدون کاغذبازی و فرسایش.",
-        cta: "آغاز روایت ۴ فصلی ↓",
-        chapters: [
-          {
-            tag: "ACT I • ZAUN DISCOVERY",
-            title: "فصل اول: کشف درد در جهان زیرین (زان)",
-            body: "همه‌چیز از کف بازار سنتی آغاز شد؛ جایی که فرسایش عملیاتی و کاغذبازی زمان و کرامت انسان را می‌بلعید. مگامن با یک عهد متولد شد: آوردن تکنولوژی لبه به جهان زیرین برای خلق صلح پایدار و توانمندسازی انسانی."
+    (function () {
+      const I18N = {
+        en: {
+          dir: 'ltr',
+          title: 'Megaman — One Shared Brain for Every AI Tool',
+          brandName: 'Megaman Central Core',
+          heroBadge: 'MCP Server + Markdown Rulebook',
+          heroTitle: 'One Shared Brain for Every AI Tool',
+          heroSubtitle: 'Plug one MCP server + markdown rulebook into Cursor, Claude, or VS Code so every AI remembers your project and picks up where the last one left off.',
+          copyBtn: 'Copy',
+          copiedBtn: 'Copied!',
+          linkNpm: 'npm (@amirreza4710/megaman-mcp)',
+          linkGithub: 'GitHub Repository',
+          linkQuickstart: '15-Second Setup',
+          problemsKicker: 'Why It Exists',
+          problemsHeading: 'Three Daily AI Frustrations, Solved',
+          prob1Title: 'Stop Repeating Yourself',
+          prob1Desc: 'Switch between Cursor, Claude, or VS Code without re-explaining your stack and rules.',
+          prob2Title: 'End Chat Amnesia',
+          prob2Desc: 'Every new chat reads one handover log and continues from your latest fix.',
+          prob3Title: 'No Conflicting Rule Files',
+          prob3Desc: 'Replace out-of-sync .cursorrules and CLAUDE.md files with one shared rulebook.',
+          levelsKicker: 'Choose Your Depth',
+          levelsHeading: 'Explain It For Me',
+          tabBeginner: '🌱 Beginner (No coding needed)',
+          tabIntermediate: '⚡ Intermediate (Daily AI user)',
+          tabAdvanced: '🛡️ Advanced (Architect / Security)',
+          levels: {
+            beginner: {
+              title: 'Think of a shared notebook for smart assistants',
+              body: 'Imagine hiring three smart assistants who work different shifts. Without a shared notebook, you have to explain your habits and yesterday’s work to each new assistant from scratch. Megaman gives all your AI assistants one shared notebook so anyone who steps in already knows the rules and where you stopped.',
+              bullets: [
+                'Write your preferences once instead of repeating them every morning.',
+                'Switch between AI apps anytime without losing your progress.',
+                'Everything stays in plain, readable text files you own.'
+              ]
+            },
+            intermediate: {
+              title: 'One BOOT.md + AGENTS.md + MCP server across every IDE',
+              body: 'Instead of maintaining separate .cursorrules, CLAUDE.md, and Copilot instructions that drift apart, Megaman serves one canonical rulebook and live handover log over MCP. Every connected tool—Cursor, Claude Code, Antigravity, or VS Code—boots with the exact same project context and burns far fewer tokens.',
+              bullets: [
+                'BOOT.md & AGENTS.md act as the single source of truth for all harnesses.',
+                'Append-only handover logs let fresh chats resume at the exact latest commit or bugfix.',
+                'Cuts redundant file reads and repeated prompt explanations.'
+              ]
+            },
+            advanced: {
+              title: '3-layer context engineering with SSDLC supply-chain hardening',
+              body: 'Megaman separates prompts into a static cached prefix, an append-only session memory log, and an isolated current objective—maximizing prompt cache hits while preventing context rot. Each project runs under strict Island Isolation, and every release ships with OIDC provenance, a CycloneDX SBOM, and 26 automated security abuse-case tests.',
+              bullets: [
+                '3-Layer Context Engineering: Static Cached Prefix + Append-Only Log + Anti-Bloat Objective.',
+                'Island Isolation: strict repository/stack boundaries with zero cross-project leakage.',
+                'Hardened SSDLC: npm OIDC provenance, CycloneDX SBOM (sbom.cdx.json), and 26 abuse-case tests.'
+              ]
+            }
           },
-          {
-            tag: "ACT II • PILTOVER HEXTECH",
-            title: "فصل دوم: جرقه هگزتک و تولد BOOT.md",
-            body: "برای آنکه دانش و قوانین بین ابزارهای مختلف گم نشوند، درگاه واحد BOOT.md و منبع حقیقت MEGA_RECORDS.md شکل گرفتند تا هر ایجنت (Antigravity، Codex، Claude، OpenCode) با یک فرمان، هم‌تراز و همگام شود."
+          demoKicker: 'Interactive Demo',
+          demoHeading: 'See How It Works in 10 Seconds',
+          demoSubtitle: 'Pick a real scenario or click any AI tool to see how one update syncs everywhere.',
+          syncBadge: '● Live Synced',
+          coreHint: 'Updated once — pushed to all connected tools:',
+          pickToolHint: 'Inspect a connected AI tool:',
+          toolSynced: 'Synced',
+          withoutLabel: '✕ Without Megaman (re-explain every time)',
+          withLabel: '✓ With Megaman (instant sync)',
+          scenarios: [
+            {
+              id: 'rule',
+              label: 'Rule Change: TypeScript strict',
+              core: 'AGENTS.md -> rule: "Always use TypeScript strict mode; reject any implicit any."\nSync target: all connected harnesses (instant)',
+              tools: {
+                'Cursor': {
+                  without: 'You update .cursorrules manually, then forget CLAUDE.md. Next week Claude generates loose JS types.',
+                  with: 'Cursor reads AGENTS.md via MCP immediately and enforces TypeScript strict mode on the very next edit.'
+                },
+                'Claude Code': {
+                  without: 'Claude Code ignores .cursorrules and writes untyped helpers until you paste your rules into chat again.',
+                  with: 'Claude Code boots from the same MCP core and follows TypeScript strict mode automatically.'
+                },
+                'Antigravity': {
+                  without: 'You re-type coding standards at the start of a new session, burning tokens before writing a single line.',
+                  with: 'Antigravity loads the cached rulebook prefix once and applies TypeScript strict mode right away.'
+                },
+                'VS Code': {
+                  without: 'Your editor AI suggests incompatible patterns because its local instructions are two weeks behind.',
+                  with: 'VS Code pulls the updated rule from the shared MCP server with zero manual copy-pasting.'
+                }
+              }
+            },
+            {
+              id: 'bugfix',
+              label: 'New Bugfix: Auth token refresh',
+              core: 'HANDOVER.md -> [2026-12-02] Fixed auth token refresh race condition in src/auth/refresh.ts; 14 tests passing.',
+              tools: {
+                'Cursor': {
+                  without: 'You open a fresh Cursor tab and it tries to "fix" the auth refresh file using an outdated assumption.',
+                  with: 'Cursor reads the handover entry first and builds on top of the verified auth refresh fix.'
+                },
+                'Claude Code': {
+                  without: 'You waste 5 minutes summarizing yesterday’s debugging session so Claude doesn’t break the fix.',
+                  with: 'Claude Code sees the exact root cause and passing test count in HANDOVER.md before touching code.'
+                },
+                'Antigravity': {
+                  without: 'A new agent session re-runs old diagnostics on auth refresh because it lacks session memory.',
+                  with: 'Antigravity skips redundant investigation and continues straight to the next task.'
+                },
+                'VS Code': {
+                  without: 'Copilot chat asks what auth library you use and suggests rewriting the refresh flow.',
+                  with: 'VS Code already knows the auth refresh fix is locked and keeps suggestions aligned.'
+                }
+              }
+            },
+            {
+              id: 'switch',
+              label: 'Switch Tool: Cursor → Claude',
+              core: 'BOOT.md + HANDOVER.md -> Active stack: Node 22 + MCP SDK; Next task: ship docs/index.html.',
+              tools: {
+                'Cursor': {
+                  without: 'Your context stays trapped inside Cursor’s local chat history when you hit a limit or switch tools.',
+                  with: 'Cursor writes a 2-line handover note to the shared core before you switch.'
+                },
+                'Claude Code': {
+                  without: 'Opening Claude Code feels like hiring a stranger: you re-explain the repo structure and current goal.',
+                  with: 'Claude Code connects to Megaman MCP and picks up the exact next task in seconds.'
+                },
+                'Antigravity': {
+                  without: 'Switching back to Antigravity means reconciling two different chat histories by hand.',
+                  with: 'Antigravity reads the same shared core and stays 100% aligned with Cursor and Claude.'
+                },
+                'VS Code': {
+                  without: 'Quick edits in VS Code drift from the architecture decisions made earlier in Claude.',
+                  with: 'VS Code shares the same live project state, so quick edits never conflict with the plan.'
+                }
+              }
+            }
+          ],
+          storyHeading: 'Why "Megaman"?',
+          storyText: 'Like Mega Man swapping weapons for each stage while keeping one core, you can switch between Cursor, Claude, and VS Code while staying connected to one shared brain—like Punk Records in One Piece. And like Arcane, it brings practical AI to everyday real-world work without extra friction.',
+          quickKicker: '15-Second Setup',
+          quickHeading: 'Pick Your Easiest Way to Start',
+          quickSubtitle: 'Choose the method that fits you best—no manual config needed if you let your AI install it:',
+          setupTabPrompt: '🤖 Let Your AI Install It (Easiest)',
+          setupTabCli: '⚡ 1-Line Terminal',
+          setupTabJson: '🧩 Manual JSON Config',
+          promptHeader: 'Copy & paste into Cursor, Claude, Antigravity, or ChatGPT',
+          agentPromptText: 'Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.',
+          footerLicense: 'MIT Licensed · @amirreza4710/megaman-mcp v0.1.5'
+        },
+
+        fa: {
+          dir: 'rtl',
+          title: 'مگامن — یک مغز مشترک برای همه ابزارهای هوش مصنوعی',
+          brandName: 'هسته مرکزی مگامن',
+          heroBadge: 'سرور MCP + دفترچه قوانین مارک‌داون',
+          heroTitle: 'یک مغز مشترک برای همه ابزارهای هوش مصنوعی',
+          heroSubtitle: 'یک سرور MCP و دفترچه قوانین مشترک را به Cursor، Claude یا VS Code وصل کنید تا همه ابزارها پروژه شما را بشناسند و ادامه کار قبلی را گم نکنند.',
+          copyBtn: 'کپی',
+          copiedBtn: 'کپی شد!',
+          linkNpm: 'پکیج npm (@amirreza4710/megaman-mcp)',
+          linkGithub: 'مخزن گیت‌هاب',
+          linkQuickstart: 'راه‌اندازی در ۱۵ ثانیه',
+          problemsKicker: 'چرا مگامن؟',
+          problemsHeading: 'سه دردسر روزمره با هوش مصنوعی، حل‌شده',
+          prob1Title: 'تکرار نکردن توضیحات پایه',
+          prob1Desc: 'بین Cursor، Claude و VS Code جابه‌جا شوید بدون اینکه استک و قوانین را دوباره توضیح دهید.',
+          prob2Title: 'پایان فراموشی بین چت‌ها',
+          prob2Desc: 'هر چت جدید گزارش تحویل را می‌خواند و دقیقاً از آخرین اصلاح ادامه می‌دهد.',
+          prob3Title: 'حذف فایل‌های قوانین متناقض',
+          prob3Desc: 'به‌جای فایل‌های پراکنده .cursorrules و CLAUDE.md، یک مرجع واحد و همگام داشته باشید.',
+          levelsKicker: 'انتخاب سطح توضیح',
+          levelsHeading: 'به زبان من توضیح بده',
+          tabBeginner: '🌱 مبتدی (بدون نیاز به کدنویسی)',
+          tabIntermediate: '⚡ متوسط (کاربر روزمره AI)',
+          tabAdvanced: '🛡️ پیشرفته (معمار / امنیت)',
+          levels: {
+            beginner: {
+              title: 'مثل یک دفترچه مشترک برای دستیارهای هوشمند',
+              body: 'تصور کنید سه دستیار باهوش دارید که در شیفت‌های مختلف کار می‌کنند. بدون دفترچه مشترک، هر بار باید عادت‌ها و کارهای دیروز را از اول برای دستیار جدید توضیح دهید. مگامن یک دفترچه واحد در اختیار همه دستیارهای هوش مصنوعی می‌گذارد تا هر کدام وارد شد، قوانین و نقطه توقف شما را بداند.',
+              bullets: [
+                'قوانین و سلیقه خودتان را فقط یک بار بنویسید، نه هر روز صبح.',
+                'هر زمان بین ابزارهای هوش مصنوعی جابه‌جا شوید بدون از دست دادن مسیر کار.',
+                'همه چیز در فایل‌های متنی ساده و خوانا نزد خودتان می‌ماند.'
+              ]
+            },
+            intermediate: {
+              title: 'یک BOOT.md + AGENTS.md + سرور MCP برای همه IDEها',
+              body: 'به‌جای نگهداری فایل‌های جداگانه .cursorrules، CLAUDE.md و دستورالعمل‌های پراکنده که از هم عقب می‌مانند، مگامن یک دفترچه قوانین واحد و گزارش تحویل زنده را از طریق MCP ارائه می‌دهد. هر ابزار متصل (Cursor، Claude Code، Antigravity یا VS Code) با کانتکست یکسان بوت می‌شود و توکن کمتری مصرف می‌کند.',
+              bullets: [
+                'فایل‌های BOOT.md و AGENTS.md منبع واحد حقیقت برای همه ابزارها هستند.',
+                'گزارش تحویل افزایشی باعث می‌شود چت تازه دقیقاً از آخرین باگ‌فیکس یا کامیت ادامه دهد.',
+                'جلوگیری از خواندن تکراری فایل‌ها و هدررفت توکن.'
+              ]
+            },
+            advanced: {
+              title: 'مهندسی کانتکست سه‌لایه با سخت‌سازی امنیتی SSDLC',
+              body: 'مگامن پرامپت‌ها را به سه لایه جدا می‌کند: پیشوند ایستای قابل کش، حافظه ترتیبی افزایشی و هدف ایزوله فعلی؛ این ساختار نرخ اصابت کش (Cache Hit) را بالا می‌برد و از فرسایش کانتکست جلوگیری می‌کند. هر پروژه با قانون ایزولاسیون جزیره‌ای (Island Isolation) جدا می‌شود و هر نسخه با OIDC provenance، فایل CycloneDX SBOM و ۲۶ تست خودکار سوءاستفاده امنیتی عرضه می‌گردد.',
+              bullets: [
+                'مهندسی کانتکست ۳ لایه: پیشوند کش‌شده + لاگ افزایشی + هدف بدون شلوغی.',
+                'ایزولاسیون جزیره‌ای: مرزبندی دقیق مخزن و استک بدون نشت بین پروژه‌ها.',
+                'امنیت زنجیره تأمین: امضای OIDC در npm، فایل sbom.cdx.json و ۲۶ تست امنیتی.'
+              ]
+            }
           },
-          {
-            tag: "ACT III • SATELLITE CREW",
-            title: "فصل سوم: شورا و خدمه ۳ نفره ماهواره‌ای",
-            body: "مغز مرکزی به سه بازوی تخصصی تقسیم شد و هر پروژه در قالب یک جزیره مستقل (Isolated Island) ایزوله گردید تا هیچ محصولی هویت کلان معمار را محدود نکند.",
-            crew: [
-              { name: "مگابیت (Megabit)", desc: "بازوی استراتژیک، معماری سیستم و جلوگیری از کمال‌گرایی" },
-              { name: "مگابایت (Megabyte)", desc: "بازوی اجرایی، وایب‌کدینگ و پایپ‌لاین‌های خودکار" },
-              { name: "مگارکوردز (Megarecords)", desc: "حافظه زنده، مستندسازی بدون انحراف و هویت بصری" }
-            ]
+          demoKicker: 'دموی تعاملی',
+          demoHeading: 'در ۱۰ ثانیه ببینید چطور کار می‌کند',
+          demoSubtitle: 'یک سناریو انتخاب کنید یا روی هر ابزار کلیک کنید تا همگام‌سازی فوری را ببینید.',
+          syncBadge: '● همگام‌سازی زنده',
+          coreHint: 'یک بار به‌روزرسانی می‌شود — به همه ابزارها می‌رسد:',
+          pickToolHint: 'وضعیت یک ابزار متصل را ببینید:',
+          toolSynced: 'همگام',
+          withoutLabel: '✕ بدون مگامن (توضیح تکراری در هر بار)',
+          withLabel: '✓ با مگامن (همگام‌سازی فوری)',
+          scenarios: [
+            {
+              id: 'rule',
+              label: 'تغییر قانون: TypeScript strict',
+              core: 'AGENTS.md -> rule: "Always use TypeScript strict mode; reject any implicit any."\nSync target: all connected harnesses (instant)',
+              tools: {
+                'Cursor': {
+                  without: 'فایل .cursorrules را دستی تغییر می‌دهید ولی CLAUDE.md یادتان می‌رود؛ هفته بعد Claude کدهای بدون تایپ می‌نویسد.',
+                  with: 'Cursor بلافاصله از طریق MCP قانون جدید AGENTS.md را می‌خواند و در اولین ویرایش حالت strict را اعمال می‌کند.'
+                },
+                'Claude Code': {
+                  without: 'Claude Code فایل .cursorrules را نمی‌بیند و تا وقتی قوانین را دوباره در چت ننویسید، کد ناسازگار تولید می‌کند.',
+                  with: 'Claude Code از همان هسته MCP بوت می‌شود و به‌صورت خودکار از TypeScript strict پیروی می‌کند.'
+                },
+                'Antigravity': {
+                  without: 'در ابتدای سشن جدید دوباره استانداردهای کدنویسی را تایپ می‌کنید و قبل از شروع کار توکن می‌سوزانید.',
+                  with: 'Antigravity پیشوند کش‌شده دفترچه قوانین را یک بار بارگذاری می‌کند و فوراً استاندارد را اعمال می‌کند.'
+                },
+                'VS Code': {
+                  without: 'هوش مصنوعی ادیتور پیشنهادهای قدیمی می‌دهد چون دستورالعمل محلی آن دو هفته عقب مانده است.',
+                  with: 'VS Code قانون به‌روزشده را بدون کپی‌پیست دستی مستقیماً از سرور مشترک MCP می‌گیرد.'
+                }
+              }
+            },
+            {
+              id: 'bugfix',
+              label: 'رفع باگ جدید: رفرش توکن Auth',
+              core: 'HANDOVER.md -> [2026-12-02] Fixed auth token refresh race condition in src/auth/refresh.ts; 14 tests passing.',
+              tools: {
+                'Cursor': {
+                  without: 'یک تب جدید در Cursor باز می‌کنید و ابزار با فرض اشتباه دوباره سعی می‌کند فایل رفرش توکن را تغییر دهد.',
+                  with: 'Cursor ابتدا گزارش تحویل را می‌خواند و کار را روی همان باگ‌فیکس تاییدشده ادامه می‌دهد.'
+                },
+                'Claude Code': {
+                  without: '۵ دقیقه وقت می‌گذارید تا دیباگ دیروز را خلاصه کنید تا Claude اصلاح قبلی را خراب نکند.',
+                  with: 'Claude Code پیش از دست زدن به کد، علت ریشه‌ای باگ و پاس شدن ۱۴ تست را در HANDOVER.md می‌بیند.'
+                },
+                'Antigravity': {
+                  without: 'سشن جدید ایجنت به‌خاطر نداشتن حافظه جلسه، دوباره بررسی‌های تکراری روی رفرش توکن انجام می‌دهد.',
+                  with: 'Antigravity از بررسی‌های تکراری عبور می‌کند و مستقیم سراغ تسک بعدی می‌رود.'
+                },
+                'VS Code': {
+                  without: 'چت Copilot می‌پرسد از چه کتابخانه احراز هویتی استفاده می‌کنید و پیشنهاد بازنویسی می‌دهد.',
+                  with: 'VS Code می‌داند باگ رفرش توکن حل و قفل شده است و پیشنهادهای همسو می‌دهد.'
+                }
+              }
+            },
+            {
+              id: 'switch',
+              label: 'تغییر ابزار: Cursor ← Claude',
+              core: 'BOOT.md + HANDOVER.md -> Active stack: Node 22 + MCP SDK; Next task: ship docs/index.html.',
+              tools: {
+                'Cursor': {
+                  without: 'وقتی به محدودیت چت می‌رسید یا ابزار را عوض می‌کنید، کل کانتکست داخل تاریخچه محلی Cursor حبس می‌شود.',
+                  with: 'Cursor پیش از جابه‌جایی شما یک یادداشت دوخطی در هسته مشترک ثبت می‌کند.'
+                },
+                'Claude Code': {
+                  without: 'باز کردن Claude Code مثل استخدام یک همکار غریبه است؛ باید کل ساختار مخزن و هدف فعلی را دوباره توضیح دهید.',
+                  with: 'Claude Code به سرور MCP مگامن وصل می‌شود و در چند ثانیه ادامه دقیق کار را تحویل می‌گیرد.'
+                },
+                'Antigravity': {
+                  without: 'برگشتن به Antigravity یعنی تطبیق دستی دو تاریخچه چت متفاوت.',
+                  with: 'Antigravity همان هسته مشترک را می‌خواند و ۱۰۰٪ با Cursor و Claude هم‌تراز می‌ماند.'
+                },
+                'VS Code': {
+                  without: 'تغییرات سریع در VS Code با تصمیمات معماری که قبلاً در Claude گرفته‌اید تداخل پیدا می‌کند.',
+                  with: 'VS Code همان وضعیت زنده پروژه را دارد، پس ویرایش‌های سریع با برنامه اصلی هماهنگ می‌مانند.'
+                }
+              }
+            }
+          ],
+          storyHeading: 'چرا اسمش «مگامن» است؟',
+          storyText: 'مثل بازی مگامن که در هر مرحله سلاح مناسب را برمی‌دارد ولی هسته اصلی یکی است، شما هم می‌توانید بین Cursor، Claude و VS Code جابه‌جا شوید و به یک مغز مشترک (مثل پانک رکوردز در وان‌پیس) وصل بمانید. و به الهام از آرکین، هوش مصنوعی کاربردی را بی‌دردسر به کار روزمره و واقعی می‌آورد.',
+          quickKicker: 'راه‌اندازی در ۱۵ ثانیه',
+          quickHeading: 'راحت‌ترین روش شروع را انتخاب کنید',
+          quickSubtitle: 'حتی بدون دست زدن به فایل تنظیمات، می‌توانید پرامپت زیر را کپی کنید و به هر ایجنتی بدهید تا برایتان نصبش کند:',
+          setupTabPrompt: '🤖 نصب خودکار با پرامپت (راحت‌ترین)',
+          setupTabCli: '⚡ دستور یک‌خطی ترمینال',
+          setupTabJson: '🧩 کانفیگ دستی JSON',
+          promptHeader: 'کپی کنید و به Cursor، Claude، Antigravity یا ChatGPT بدهید',
+          agentPromptText: 'سرور MCP پکیج @amirreza4710/megaman-mcp را با دستور npx -y @amirreza4710/megaman-mcp برای این پروژه نصب و تنظیم کن، نسخه Node.js 22+ را چک کن و بعد از اتصال فایل BOOT.md را بخوان تا مطمئن شویم کار می‌کند.',
+          footerLicense: 'لایسنس MIT · @amirreza4710/megaman-mcp v0.1.5'
+        },
+
+        ar: {
+          dir: 'rtl',
+          title: 'ميغامان — عقل مشترك واحد لكل أدوات الذكاء الاصطناعي',
+          brandName: 'نواة ميغامان المركزية',
+          heroBadge: 'خادم MCP + دليل قواعد Markdown',
+          heroTitle: 'عقل مشترك واحد لكل أدوات الذكاء الاصطناعي',
+          heroSubtitle: 'صل خادم MCP واحد ودليل قواعد Markdown بأدوات Cursor أو Claude أو VS Code ليتذكر كل ذكاء اصطناعي مشروعك ويكمل من حيث توقف سابقه.',
+          copyBtn: 'نسخ',
+          copiedBtn: 'تم النسخ!',
+          linkNpm: 'حزمة npm (@amirreza4710/megaman-mcp)',
+          linkGithub: 'مستودع GitHub',
+          linkQuickstart: 'إعداد في ١٥ ثانية',
+          problemsKicker: 'لماذا ميغامان؟',
+          problemsHeading: 'ثلاث مشكلات يومية مع الذكاء الاصطناعي، محلولة',
+          prob1Title: 'توقف عن تكرار نفسك',
+          prob1Desc: 'تنقل بين Cursor وClaude وVS Code دون إعادة شرح البنية والقواعد.',
+          prob2Title: 'انهِ فقدان ذاكرة المحادثات',
+          prob2Desc: 'كل محادثة جديدة تقرأ سجل التسليم وتكمل من آخر إصلاح.',
+          prob3Title: 'لا ملفات قواعد متعارضة',
+          prob3Desc: 'استبدل ملفات .cursorrules وCLAUDE.md المتفرقة بدليل واحد متزامن.',
+          levelsKicker: 'اختر مستوى الشرح',
+          levelsHeading: 'اشرحها لي بطريقتي',
+          tabBeginner: '🌱 مبتدئ (بدون برمجة)',
+          tabIntermediate: '⚡ متوسط (مستخدم AI يومي)',
+          tabAdvanced: '🛡️ متقدم (معماري / أمن)',
+          levels: {
+            beginner: {
+              title: 'مثل دفتر ملاحظات مشترك للمساعدين الأذكياء',
+              body: 'تخيل أن لديك ثلاثة مساعدين أذكياء يعملون في مناوبات مختلفة. بدون دفتر مشترك، ستضطر لشرح عاداتك وعمل الأمس من الصفر لكل مساعد جديد. يمنح ميغامان جميع مساعدي الذكاء الاصطناعي دفتراً واحداً مشتركاً ليعرف كل من يبدأ القواعد وأين توقفت.',
+              bullets: [
+                'اكتب تفضيلاتك مرة واحدة بدلاً من تكرارها كل صباح.',
+                'بدّل بين تطبيقات الذكاء الاصطناعي في أي وقت دون فقدان التقدم.',
+                'كل شيء محفوظ في ملفات نصية بسيطة ومقروءة تملكها بالكامل.'
+              ]
+            },
+            intermediate: {
+              title: 'ملف BOOT.md وAGENTS.md وخادم MCP واحد لكل بيئات التطوير',
+              body: 'بدلاً من صيانة ملفات .cursorrules وCLAUDE.md المنفصلة التي تتعارض مع الوقت، يقدم ميغامان دليل قواعد موحداً وسجل تسليم حياً عبر MCP. كل أداة متصلة (Cursor أو Claude Code أو Antigravity أو VS Code) تبدأ بنفس السياق وتستهلك توكنز أقل بكثير.',
+              bullets: [
+                'ملفا BOOT.md وAGENTS.md يشكلان مصدر الحقيقة الوحيد لكل الأدوات.',
+                'سجل التسليم التراكمي يتيح للمحادثة الجديدة الإكمال من أحدث تعديل أو إصلاح.',
+                'يقلل إعادة قراءة الملفات وتكرار الشرح في البرومبت.'
+              ]
+            },
+            advanced: {
+              title: 'هندسة سياق من 3 طبقات مع تحصين أمني SSDLC',
+              body: 'يفصل ميغامان السياق إلى بادئة ثابتة قابلة للتخزين المؤقت، وسجل ذاكرة جلسة تراكمي، وهدف حالي معزول لرفع نسبة Cache Hit ومنع تدهور السياق. يعمل كل مشروع بعزل كامل (Island Isolation)، وتصدر النسخ بتوقيع OIDC وملف CycloneDX SBOM و26 اختباراً أمنياً آلياً.',
+              bullets: [
+                'هندسة سياق ثلاثية: بادئة مخزنة مؤقتاً + سجل تراكمي + هدف خالٍ من الحشو.',
+                'عزل المشاريع (Island Isolation): حدود صارمة للمستودع والتقنيات دون تداخل.',
+                'أمان سلسلة التوريد: توثيق OIDC على npm، وملف sbom.cdx.json، و26 اختبار إساءة استخدام.'
+              ]
+            }
           },
-          {
-            tag: "ACT IV • UNIVERSAL MATURITY",
-            title: "فصل چهارم: بلوغ، مهندسی کانتکست سه‌لایه و اقتصاد توکن",
-            body: "در قله بلوغ، مگامن به استاندارد سه‌لایه مهندسی کانتکست (پیشوند ایستای قابل کش، لاگ افزایشی و پالایش زمینه) و سیاست اقتصاد توکن مجهز شد تا در طولانی‌ترین سشن‌های کدنویسی با حداکثر دقت و کمترین هزینه عمل کند."
-          }
-        ],
-        footer: "منتشرشده با لایسنس متن‌باز MIT • <a href='https://github.com/amirreza4710/megaman'>مخزن گیت‌هاب مگامن</a>"
-      },
-      ar: {
-        dir: "rtl",
-        badge: "CHRONICLE • من زون إلى بيلتوفر",
-        title: "من الفكرة إلى نضج النواة المركزية ميغومان",
-        subtitle: "قصة بناء بنية مستقلة عن المنصات لربط الذكاء الاصطناعي المتقدم بتحديات السوق الحقيقية، دون تعقيد أو استنزاف.",
-        cta: "ابدأ القصة ذات الفصول الأربعة ↓",
-        chapters: [
-          {
-            tag: "ACT I • ZAUN DISCOVERY",
-            title: "الفصل الأول: اكتشاف الألم في العالم السفلي (زون)",
-            body: "بدأ كل شيء من قلب السوق التقليدي، حيث كان الإرهاق التشغيلي والأعمال الورقية يلتهمان الوقت. وُلدت فكرة ميغومان لتسخير الذكاء الاصطناعي في تمكين الإنسان وتحقيق السلام المستدام."
-          },
-          {
-            tag: "ACT II • PILTOVER HEXTECH",
-            title: "الفصل الثاني: شرارة الهيكستيك وولادة BOOT.md",
-            body: "لمنع تشتت المعرفة عبر الأدوات المختلفة، تم إنشاء بوابة BOOT.md الموحدة ومصدر الحقيقة MEGA_RECORDS.md ليتزامن كل وكيل ذكاء اصطناعي فورياً."
-          },
-          {
-            tag: "ACT III • SATELLITE CREW",
-            title: "الفصل الثالث: المجلس وطاقم الأقمار الصناعية الثلاثي",
-            body: "انقسمت النواة المركزية إلى ثلاثة أذرع متخصصة مع عزل كل مشروع كجزيرة مستقلة (Isolated Island).",
-            crew: [
-              { name: "ميغابيت (Megabit)", desc: "الذراع الاستراتيجي، هندسة النظام ومنع التعقيد الزائد" },
-              { name: "ميغابايت (Megabyte)", desc: "الذراع التنفيذي، البرمجة الذكية والأتمتة" },
-              { name: "ميغاريكوردز (Megarecords)", desc: "الذاكرة الحية، التوثيق الدقيق والهوية البصرية" }
-            ]
-          },
-          {
-            tag: "ACT IV • UNIVERSAL MATURITY",
-            title: "الفصل الرابع: النضج، هندسة السياق ثلاثية الطبقات واقتصاد التوكنات",
-            body: "في مرحلة النضج، اعتمدت ميغومان هندسة السياق ثلاثية الطبقات (البادئة الثابتة، السجل التراكمي، وتنقية السياق) مع سياسة اقتصاد التوكنات لأعلى كفاءة."
-          }
-        ],
-        footer: "منشور بموجب ترخيص MIT مفتوح المصدر • <a href='https://github.com/amirreza4710/megaman'>مستودع ميغومان على GitHub</a>"
-      },
-      en: {
-        dir: "ltr",
-        badge: "ARCANE CHRONICLE • FROM ZAUN TO PILTOVER",
-        title: "From Spark to Maturity: Megaman Central Core",
-        subtitle: "The story of an agent-agnostic architecture bridging cutting-edge AI with real-world operational pain—built for sustainable peace and human empowerment.",
-        cta: "Explore the 4-Act Chronicle ↓",
-        chapters: [
-          {
-            tag: "ACT I • ZAUN DISCOVERY",
-            title: "Act I: Discovering Pain in the Undercity (Zaun)",
-            body: "It began on the ground in traditional markets, where operational friction and paperwork drained human potential. Megaman was born to bring edge AI to the real world without threatening human dignity."
-          },
-          {
-            tag: "ACT II • PILTOVER HEXTECH",
-            title: "Act II: The Hextech Spark & Birth of BOOT.md",
-            body: "To prevent knowledge drift across tools, BOOT.md and MEGA_RECORDS.md emerged as the Single Source of Truth—aligning Antigravity, Codex, Claude, OpenCode, and Cursor in one boot directive."
-          },
-          {
-            tag: "ACT III • SATELLITE CREW",
-            title: "Act III: The Council & 3-Satellite Crew",
-            body: "The central brain split into three specialized satellites while isolating every product as an independent Island.",
-            crew: [
-              { name: "Megabit", desc: "Strategic architecture, business logic, and anti-bloat discipline" },
-              { name: "Megabyte", desc: "Execution engine, vibe coding, and automated pipelines" },
-              { name: "Megarecords", desc: "Living memory, zero docs-drift, and 8-part visual identity" }
-            ]
-          },
-          {
-            tag: "ACT IV • UNIVERSAL MATURITY",
-            title: "Act IV: Maturity, 3-Layer Context Engineering & Token Economy",
-            body: "At full maturity, Megaman standardized 3-Layer Context Engineering (Static Cached Prefix, Append-Only Log, Anti-Bloat) and Token Economy rules for maximum precision at minimal cost."
-          }
-        ],
-        footer: "Released under the MIT Open-Source License • <a href='https://github.com/amirreza4710/megaman'>Megaman on GitHub</a>"
+          demoKicker: 'تجربة تفاعلية',
+          demoHeading: 'شاهد كيف يعمل في 10 ثوانٍ',
+          demoSubtitle: 'اختر سيناريو واقعياً أو انقر على أي أداة لترى كيف يتزامن التحديث فوراً.',
+          syncBadge: '● متزامن لحظياً',
+          coreHint: 'يُحدّث مرة واحدة — ويصل إلى كل الأدوات المتصلة:',
+          pickToolHint: 'افحص أداة متصلة:',
+          toolSynced: 'متزامن',
+          withoutLabel: '✕ بدون ميغامان (إعادة الشرح كل مرة)',
+          withLabel: '✓ مع ميغامان (مزامنة فورية)',
+          scenarios: [
+            {
+              id: 'rule',
+              label: 'تغيير قاعدة: TypeScript strict',
+              core: 'AGENTS.md -> rule: "Always use TypeScript strict mode; reject any implicit any."\nSync target: all connected harnesses (instant)',
+              tools: {
+                'Cursor': {
+                  without: 'تعدّل .cursorrules يدوياً وتنسى CLAUDE.md؛ في الأسبوع التالي يكتب Claude أنواعاً غير صارمة.',
+                  with: 'يقرأ Cursor ملف AGENTS.md فوراً عبر MCP ويطبق الوضع الصارم في التعديل التالي مباشرة.'
+                },
+                'Claude Code': {
+                  without: 'يتجاهل Claude Code ملف .cursorrules ويكتب دوال بدون أنواع حتى تعيد لصق القواعد في المحادثة.',
+                  with: 'يبدأ Claude Code من نفس نواة MCP ويلتزم بـ TypeScript strict تلقائياً.'
+                },
+                'Antigravity': {
+                  without: 'تعيد كتابة معايير الكود في بداية كل جلسة جديدة وتستهلك توكنز قبل كتابة أي سطر.',
+                  with: 'يحمل Antigravity البادئة المخزنة لدليل القواعد مرة واحدة ويطبق المعيار فوراً.'
+                },
+                'VS Code': {
+                  without: 'يقترح الذكاء الاصطناعي في المحرر أنماطاً قديمة لأن تعليماته المحلية متأخرة بأسبوعين.',
+                  with: 'يجلب VS Code القاعدة المحدثة مباشرة من خادم MCP المشترك دون نسخ ولصق يدوي.'
+                }
+              }
+            },
+            {
+              id: 'bugfix',
+              label: 'إصلاح جديد: تحديث رمز Auth',
+              core: 'HANDOVER.md -> [2026-12-02] Fixed auth token refresh race condition in src/auth/refresh.ts; 14 tests passing.',
+              tools: {
+                'Cursor': {
+                  without: 'تفتح تبويباً جديداً في Cursor فيحاول "إصلاح" ملف تحديث الرمز بافتراض قديم خاطئ.',
+                  with: 'يقرأ Cursor سجل التسليم أولاً ويبني فوق الإصلاح الموثق مباشرة.'
+                },
+                'Claude Code': {
+                  without: 'تضيع 5 دقائق في تلخيص جلسة الأمس حتى لا يفسد Claude الإصلاح السابق.',
+                  with: 'يرى Claude Code السبب الجذري ونجاح 14 اختباراً في HANDOVER.md قبل لمس الكود.'
+                },
+                'Antigravity': {
+                  without: 'تعيد الجلسة الجديدة تشغيل فحوصات قديمة على تحديث الرمز لغياب ذاكرة الجلسة.',
+                  with: 'يتخطى Antigravity التحقيق المكرر وينتقل مباشرة إلى المهمة التالية.'
+                },
+                'VS Code': {
+                  without: 'يسألك Copilot عن مكتبة المصادقة المستخدمة ويقترح إعادة كتابة مسار التحديث.',
+                  with: 'يعلم VS Code أن إصلاح تحديث الرمز معتمد ومغلق فيقدم اقتراحات متوافقة.'
+                }
+              }
+            },
+            {
+              id: 'switch',
+              label: 'تبديل الأداة: Cursor ← Claude',
+              core: 'BOOT.md + HANDOVER.md -> Active stack: Node 22 + MCP SDK; Next task: ship docs/index.html.',
+              tools: {
+                'Cursor': {
+                  without: 'يبقى السياق محبوساً داخل سجل محادثات Cursor المحلي عند انتهاء الرصيد أو تبديل الأداة.',
+                  with: 'يكتب Cursor ملاحظة تسليم من سطرين في النواة المشتركة قبل انتقالك.'
+                },
+                'Claude Code': {
+                  without: 'فتح Claude Code يشبه توظيف غريب: تعيد شرح بنية المستودع والهدف الحالي من الصفر.',
+                  with: 'يتصل Claude Code بخادم MCP لميغامان ويلتقط المهمة التالية الدقيقة خلال ثوانٍ.'
+                },
+                'Antigravity': {
+                  without: 'العودة إلى Antigravity تعني مطابقة سجلي محادثة مختلفين يدوياً.',
+                  with: 'يقرأ Antigravity نفس النواة المشتركة ويبقى متطابقاً 100% مع Cursor وClaude.'
+                },
+                'VS Code': {
+                  without: 'التعديلات السريعة في VS Code تتعارض مع القرارات المعمارية المتخذة سابقاً في Claude.',
+                  with: 'يشارك VS Code نفس حالة المشروع الحية، فلا تتعارض التعديلات السريعة مع الخطة.'
+                }
+              }
+            }
+          ],
+          storyHeading: 'لماذا سُمّي "ميغامان"؟',
+          storyText: 'تماماً مثل ميغامان الذي يبدّل الأسلحة لكل مرحلة مع الحفاظ على نواة واحدة، يمكنك التبديل بين Cursor وClaude وVS Code مع البقاء متصلاً بعقل مشترك واحد—مثل Punk Records في ون بيس. وبإلهام من Arcane، يقرّب الذكاء الاصطناعي العملي إلى العمل اليومي الحقيقي دون تعقيد.',
+          quickKicker: 'إعداد في ١٥ ثانية',
+          quickHeading: 'اختر أسهل طريقة للبدء',
+          quickSubtitle: 'لا حاجة للتعديل اليدوي—انسخ هذا الأمر البرمجي (Prompt) وأعطه لأي وكيل ذكاء اصطناعي ليثبته ويشغله لك:',
+          setupTabPrompt: '🤖 تثبيت تلقائي عبر Prompt (الأسهل)',
+          setupTabCli: '⚡ أمر سطر واحد',
+          setupTabJson: '🧩 إعداد JSON يدوي',
+          promptHeader: 'انسخ وألصق في Cursor أو Claude أو Antigravity أو ChatGPT',
+          agentPromptText: 'قم بتثبيت وإعداد خادم MCP للحزمة @amirreza4710/megaman-mcp باستخدام الأمر npx -y @amirreza4710/megaman-mcp لهذا المشروع، وتأكد من توفر Node.js 22+، ثم اقرأ ملف BOOT.md للتحقق من نجاح الاتصال.',
+          footerLicense: 'رخصة MIT · @amirreza4710/megaman-mcp v0.1.5'
+        }
+      };
+
+      const TOOL_NAMES = ['Cursor', 'Claude Code', 'Antigravity', 'VS Code'];
+      let currentLang = 'en';
+      let currentLevel = 'beginner';
+      let currentScenarioIndex = 0;
+      let currentTool = 'Cursor';
+
+      const levelPanel = document.getElementById('level-panel');
+      const scenarioControls = document.getElementById('scenario-controls');
+      const corePayload = document.getElementById('core-payload');
+      const toolsRow = document.getElementById('tools-row');
+      const compareWithout = document.getElementById('compare-without');
+      const compareWith = document.getElementById('compare-with');
+
+      function renderLevel() {
+        const t = I18N[currentLang];
+        const data = t.levels[currentLevel];
+        levelPanel.innerHTML = '';
+
+        const h3 = document.createElement('h3');
+        h3.textContent = data.title;
+
+        const p = document.createElement('p');
+        p.textContent = data.body;
+
+        const ul = document.createElement('ul');
+        ul.className = 'level-bullets';
+        data.bullets.forEach((item) => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          ul.appendChild(li);
+        });
+
+        levelPanel.appendChild(h3);
+        levelPanel.appendChild(p);
+        levelPanel.appendChild(ul);
       }
-    };
 
-    function setLang(lang, btn) {
-      const data = content[lang];
-      document.documentElement.lang = lang;
-      document.documentElement.dir = data.dir;
-      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
+      function renderDemo(flashCore) {
+        const t = I18N[currentLang];
+        const scenario = t.scenarios[currentScenarioIndex];
 
-      document.getElementById('hero-badge').textContent = data.badge;
-      document.getElementById('hero-title').textContent = data.title;
-      document.getElementById('hero-subtitle').textContent = data.subtitle;
-      document.getElementById('hero-cta').textContent = data.cta;
-      document.getElementById('footer-text').innerHTML = data.footer;
+        scenarioControls.innerHTML = '';
+        t.scenarios.forEach((sc, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'scenario-btn' + (idx === currentScenarioIndex ? ' active' : '');
+          btn.textContent = sc.label;
+          btn.addEventListener('click', () => {
+            currentScenarioIndex = idx;
+            renderDemo(true);
+          });
+          scenarioControls.appendChild(btn);
+        });
 
-      const timeline = document.getElementById('timeline');
-      timeline.innerHTML = data.chapters.map(ch => `
-        <article class="chapter">
-          <span class="chapter-tag">${ch.tag}</span>
-          <h2>${ch.title}</h2>
-          <p>${ch.body}</p>
-          ${ch.crew ? `<div class="crew-grid">${ch.crew.map(c => `<div class="crew-card"><strong>${c.name}</strong><span>${c.desc}</span></div>`).join('')}</div>` : ''}
-        </article>
-      `).join('');
-    }
+        corePayload.textContent = scenario.core;
+        if (flashCore) {
+          corePayload.classList.remove('flash');
+          void corePayload.offsetWidth;
+          corePayload.classList.add('flash');
+        }
 
-    setLang('fa', document.querySelector('.lang-btn'));
+        toolsRow.innerHTML = '';
+        TOOL_NAMES.forEach((toolName) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tool-tab' + (toolName === currentTool ? ' active' : '');
 
-    // Hextech Ambient Particles
-    const canvas = document.getElementById('particles');
-    const ctx = canvas.getContext('2d');
-    let pts = [];
-    function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-    for (let i = 0; i < 42; i++) {
-      pts.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: (Math.random() - 0.5) * 0.35,
-        r: Math.random() * 2 + 0.8,
-        c: i % 3 === 0 ? '#e5a93c' : '#00f0ff'
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = toolName;
+
+          const statusSpan = document.createElement('span');
+          statusSpan.className = 'tool-status';
+          statusSpan.textContent = '✓ ' + t.toolSynced;
+
+          btn.appendChild(nameSpan);
+          btn.appendChild(statusSpan);
+          btn.addEventListener('click', () => {
+            currentTool = toolName;
+            renderDemo(false);
+          });
+          toolsRow.appendChild(btn);
+        });
+
+        const toolData = scenario.tools[currentTool];
+        compareWithout.textContent = toolData.without;
+        compareWith.textContent = toolData.with;
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang;
+        const t = I18N[lang];
+        document.documentElement.lang = lang;
+        document.documentElement.dir = t.dir;
+        document.title = t.title;
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (t[key] !== undefined) {
+            el.textContent = t[key];
+          }
+        });
+
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+        });
+
+        renderLevel();
+        renderDemo(false);
+      }
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyLanguage(btn.getAttribute('data-lang'));
+        });
       });
-    }
-    function tick() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      pts.forEach(p => {
-        p.x += p.vx; p.y += p.vy;
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.c;
-        ctx.globalAlpha = 0.4;
-        ctx.fill();
+
+      document.querySelectorAll('.tab-btn[data-level]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentLevel = btn.getAttribute('data-level');
+          document.querySelectorAll('.tab-btn[data-level]').forEach((tab) => {
+            const active = tab === btn;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          renderLevel();
+        });
       });
-      requestAnimationFrame(tick);
-    }
-    tick();
+
+      document.querySelectorAll('.tab-btn[data-setup]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-setup');
+          document.querySelectorAll('.tab-btn[data-setup]').forEach((tab) => {
+            const active = tab === btn;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.setup-panel').forEach((panel) => {
+            panel.classList.toggle('active', panel.id === 'setup-' + target);
+          });
+        });
+      });
+
+      document.querySelectorAll('.copy-btn[data-copy-target]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const targetId = btn.getAttribute('data-copy-target');
+          const targetEl = document.getElementById(targetId);
+          if (!targetEl) return;
+          const text = targetEl.textContent.trim();
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          const t = I18N[currentLang];
+          btn.textContent = t.copiedBtn;
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = I18N[currentLang].copyBtn;
+            btn.classList.remove('copied');
+          }, 1600);
+        });
+      });
+
+      applyLanguage('en');
+    })();
   </script>
 </body>
 </html>

@@ -13,7 +13,7 @@ const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { name?: string; versio
 
 const server = new McpServer({
   name: pkg.name ?? "megaman-mcp",
-  version: pkg.version ?? "0.1.6",
+  version: pkg.version ?? "0.2.1",
 });
 registerTools(server);
 

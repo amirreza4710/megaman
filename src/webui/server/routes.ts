@@ -90,7 +90,20 @@ export function createApiHandler(
       }
       const content = fs.readFileSync(safe, "utf8");
       const parsed = parseMarkdownNote(rel, content);
-      const neighbors = store.search(parsed.frontmatter.title, 5);
+      const normalizedRel = rel.replace(/\\/g, "/");
+      const rawNeighbors = store.search(parsed.frontmatter.title, 25);
+      const bestByFile = new Map<string, (typeof rawNeighbors)[number]>();
+      for (const n of rawNeighbors) {
+        const nPath = n.chunk.filePath.replace(/\\/g, "/");
+        if (nPath === normalizedRel) continue;
+        const existing = bestByFile.get(nPath);
+        if (!existing || n.score > existing.score) {
+          bestByFile.set(nPath, n);
+        }
+      }
+      const neighbors = Array.from(bestByFile.values())
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 5);
       sendJson(res, 200, {
         path: rel,
         content,

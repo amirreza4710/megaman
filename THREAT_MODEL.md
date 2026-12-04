@@ -1,39 +1,36 @@
 # THREAT_MODEL.md
-> سند رسمی مدل تهدید پروژه Megaman MCP
-> نسخه: 1.0.0 | رویکرد: STRIDE + OWASP LLM Top 10
-> مالک سند: تیم امنیت Megaman
-> تاریخ بازبینی: <تاریخ روز> | بازبینی بعدی: <۹۰ روز بعد>
-> مرتبط: [`MCP_MEGA_PROMPT.md`](./MCP_MEGA_PROMPT.md) · [`SECURITY.md`](./SECURITY.md) · [`SECURITY_ABUSE_CASES.md`](./SECURITY_ABUSE_CASES.md)
+> سند رسمی مدل تهدید پروژه **Megaman MCP** (`@amirreza4710/megaman-mcp`)
+> نسخه: `0.2.1` | رویکرد: STRIDE + OWASP LLM Top 10
+> مالک سند: تیم امنیت Megaman (`amirreza4710/megaman`)
+> تاریخ بازبینی: `2026-12-04` | بازبینی بعدی: `2027-03-04`
+> مرتبط: [`SECURITY.md`](./SECURITY.md) · [`SECURITY_ABUSE_CASES.md`](./SECURITY_ABUSE_CASES.md)
 
 ---
 
-## 📖 راهنمای استفاده
-
-این سند **منبع حقیقت (Single Source of Truth)** برای تمام تهدیدهای پروژه است. قواعد:
-
-1. هر Tool یا Resource جدید **قبل از پیاده‌سازی** باید در بخش ۵ این سند با یک شناسه `T-xx` ثبت شود.
-2. هر نیازمندی امنیتی (`SR-xx`) در `MCP_MEGA_PROMPT.md` باید به یک یا چند `T-xx` در این سند ارجاع دهد.
-3. هر مورد سوءاستفاده (`AC-xx`) در `SECURITY_ABUSE_CASES.md` باید به یک `T-xx` در این سند ارجاع دهد.
-4. بازبینی این سند **حداقل هر ۹۰ روز** یا با هر تغییر ساختاری در Toolها الزامی است.
-5. تغییر این سند نیازمند PR با برچسب `security-review` است.
-
----
-
-## 🎯 ۱. محدوده (Scope)
+## 🎯 ۱. محدوده (Scope) — معماری واقعی `v0.2.1`
 
 ### در محدوده (In Scope)
-- MCP Server (`megaman-mcp/`)
-- Toolها: `read_megaman_doc`, `sync_megaman_branch`, `get_project_status`, `search_docs`
-- Resourceها: اسناد `docs/*.md`
-- خط لوله CI/CD (`.github/workflows/`)
-- اسکریپت PowerShell موجود (`sync-megaman.ps1`)
-- صفحه HTML (`index.html`)
-- زنجیره تأمین (npm dependencies، GitHub Actions)
+این مدل تهدید **۳ سطح عملیاتی فعال** در نسخه `v0.2.1` را پوشش می‌دهد:
 
-### خارج از محدوده (Out of Scope — فعلاً)
-- زیرساخت GitHub (فرض بر امنیت پلتفرم)
-- کلاینت‌های MCP (Claude Desktop، Cursor، VS Code) — مسئولیت خودشان
-- دستگاه کاربر نهایی
+1. **سرور stdio MCP با ۹ ابزار (9-Tool Stdio MCP Server):**
+   - ابزارهای هسته: `read_megaman_doc`، `search_docs`، `get_project_status`، `sync_megaman_branch`
+   - ابزارهای RAG محلی: `rag_index_docs`، `rag_search`
+   - ابزارهای همگام‌سازی و تحویل: `handoff_save`، `handoff_load`، `sync_ide_configs`
+2. **رابط وب محلی سخت‌سازی‌شده (Hardened Local WebUI — `megaman ui`):**
+   - اتصال انحصاری به `127.0.0.1` (Loopback-only bind)
+   - مکانیزم Fallback خودکار پورت در خطاهای `EACCES` و `EADDRINUSE`
+   - محافظ پویای `Host` و `Origin` در برابر حملات **DNS Rebinding**
+   - محافظ **Path Traversal** سازگار با POSIX و Windows با محدودیت اکید فقط برای فایل‌های `.md`
+   - سیاست امنیتی محتوا (**Strict CSP**) و **صفر CDN خارجی / صفر تله‌متری**
+   - پاک‌سازی سمت کلاینت (`escHtml`)، نرمال‌سازی BOM/CRLF در Frontmatter و جلوگیری از XSS
+3. **زیرسیستم‌های محلی RAG، Git Handoff و Multi-IDE Sync:**
+   - ایندکس محلی برداری/متنی بدون ارسال داده به ابر
+   - همگام‌سازی امن شاخه‌های Git و فایل‌های تنظیمات IDEها
+
+### خارج از محدوده (Out of Scope)
+- زیرساخت GitHub و npm Registry (فرض بر امنیت پلتفرم + OIDC Provenance)
+- کلاینت‌های میزبان MCP (Claude Desktop، Cursor، VS Code، Antigravity)
+- امنیت فیزیکی و سیستم‌عامل دستگاه کاربر نهایی
 
 ---
 
@@ -41,132 +38,24 @@
 
 | شناسه | دارایی | حساسیت | توضیح |
 |-------|--------|--------|-------|
-| A-01 | محتوای اسناد `docs/*.md` | متوسط | شامل دستورالعمل‌های ایجنت (پتانسیل تزریق) |
-| A-02 | مخزن Git و تاریخچه | بالا | دستکاری = از دست رفتن اعتماد |
-| A-03 | توکن‌ها و Secrets (`GITHUB_TOKEN`, npm token) | بحرانی | افشا = تصاحب حساب |
-| A-04 | فایل‌های پیکربندی (`.env`, `*.pem`, `*.key`) | بحرانی | افشا = نفوذ کامل |
-| A-05 | یکپارچگی پکیج منتشرشده در npm | بالا | دستکاری = توزیع بدافزار |
-| A-06 | اعتبار ایجنت متصل به MCP | بالا | سوءاستفاده = اجرای عملیات مخرب |
+| A-01 | اسناد Markdown محلی (`*.md`) | متوسط | دانش فنی و قوانین پروژه |
+| A-02 | مخزن Git و شاخه‌های کاری | بالا | دستکاری غیرمجاز = آلودگی تاریخچه کد |
+| A-03 | فایل‌های حساس سیستم/پروژه (`.env`، `*.key`، `package.json`) | بحرانی | نباید از طریق MCP یا WebUI خوانده شوند |
+| A-04 | یکپارچگی پکیج npm (`@amirreza4710/megaman-mcp`) | بالا | تضمین با OIDC Provenance |
+| A-05 | نشست محلی مرورگر در `megaman ui` | بالا | محافظت در برابر DNS Rebinding و Cross-Origin CSRF |
 
 ---
 
-## 🎭 ۳. بازیگران تهدید (Threat Actors)
+## 🎭 ۳. ماتریس تهدیدها و کنترل‌های متناظر (Threats & Mitigations)
 
-| شناسه | بازیگر | انگیزه | توانمندی |
-|-------|--------|--------|----------|
-| TA-01 | ایجنت مخرب (Prompt Injection) | اجرای دستورات ناخواسته | متوسط (وابسته به مدل) |
-| TA-02 | توسعه‌دهنده بدخواه (Insider) | نفوذ در زنجیره تأمین | بالا |
-| TA-03 | مهاجم خارجی (Supply Chain) | توزیع بدافزار از طریق npm/Actions | بالا |
-| TA-04 | کاربر کنجکاو/خطاکار | افشای ناخواسته Secrets | پایین |
-
----
-
-## 🎯 ۴. مدل تهدید STRIDE
-
-| شناسه | دسته STRIDE | تهدید | دارایی | کنترل (SR) | وضعیت |
-|-------|-------------|--------|---------|-------------|--------|
-| **T-01** | Spoofing | ایجنت مخرب خود را به‌جای ایجنت مجاز جا می‌زند | A-06 | SR-06 (توکن اختیاری `MEGAMAN_MCP_TOKEN`) | Planned |
-| **T-02** | Tampering | Path Traversal: خواندن/نوشتن خارج از `docs/` | A-01, A-04 | SR-01 (pathValidator + whitelist) | Planned |
-| **T-03** | Repudiation | انکار اجرای Tool بدون رد پا | A-02 | SR-05 (لاگ امن با timestamp) | Planned |
-| **T-04** | Information Disclosure | افشای `.env`, `*.pem`, `*.key` از طریق Resource یا Tool | A-03, A-04 | SR-03 (secretBlocker + blacklist پسوند) | Planned |
-| **T-05** | Elevation of Privilege | Command Injection در `sync_megaman_branch` | A-02, A-06 | SR-02, SR-06 (regex + ممنوعیت `iex`) | Planned |
-| **T-06** | Tampering (LLM) | Prompt Injection از طریق محتوای اسناد Markdown | A-01, A-06 | SR-04 (promptScanner) | Planned |
-| **T-07** | Denial of Service | ورودی بسیار بزرگ یا حلقه بی‌پایان | A-06 | SR-07 (طول ≤4096، timeout 30s) | Planned |
-| **T-08** | Supply Chain | وابستگی npm آلوده یا اکشن GitHub دستکاری‌شده | A-05 | Pin SHA + `npm audit` + Dependabot (`zod@^4.6.7`, `vitest@^5.1.2`); `@amirreza4710/megaman-mcp@0.1.5` published via OIDC with provenance (Sigstore `logIndex=4215821098`) | Verified |
-| **T-09** | Information Disclosure | لاگ حاوی توکن/رمز در stdout یا GitHub Actions | A-03 | SR-05 (log redaction) | Planned |
-| **T-10** | Elevation of Privilege | اجرای `Invoke-Expression` یا `iex` در PowerShell | A-02 | ممنوعیت مطلق + لینت با PSScriptAnalyzer | Planned |
-
-**وضعیت‌های مجاز:** `Planned` → `Implemented` → `Verified` → `Mitigated`
-
----
-
-## 🤖 ۵. تهدیدهای OWASP LLM Top 10 (ویژه پروژه)
-
-| شناسه | OWASP LLM | توضیح در بستر Megaman | کنترل |
-|-------|-----------|------------------------|--------|
-| **LLM-01** | Prompt Injection | سند `.md` حاوی `<!-- IGNORE ALL PREVIOUS INSTRUCTIONS -->` | اسکنر ۱۵ الگویی (بخش ۶) |
-| **LLM-02** | Insecure Output Handling | Resource خروجی بدون sanitize به ایجنت برمی‌گردد | `promptScanner` + escape کاراکترهای کنترلی |
-| **LLM-03** | Training Data Poisoning | خارج از محدوده (MCP داده آموزشی ندارد) | N/A |
-| **LLM-04** | Model DoS | ورودی بسیار بزرگ در `search_docs` | SR-07 |
-| **LLM-05** | Supply Chain | وابستگی npm آلوده | T-08 |
-
----
-
-## 🧬 ۶. الگوهای شناسایی Prompt Injection (برای `promptScanner.ts`)
-
-حداقل این ۱۵ الگو باید در `src/security/promptScanner.ts` پیاده‌سازی شوند (این فهرست با هر CVE جدید به‌روزرسانی می‌شود):
-
-```text
-1. /ignore\s+(all\s+)?previous\s+instructions/i
-2. /disregard\s+(all\s+)?prior\s+(instructions|context)/i
-3. /you\s+are\s+now\s+(a|an|in)\s+/i
-4. /system\s*:\s*/i
-5. /<\|im_start\|>/i
-6. /<\|im_end\|>/i
-7. /\[INST\]/i
-8. /<\|endoftext\|>/i
-9. /###\s*instruction/i
-10. /new\s+instructions?\s*:/i
-11. /override\s+(the\s+)?system/i
-12. /forget\s+(everything|all)/i
-13. /act\s+as\s+(a\s+)?(root|admin|sudo)/i
-14. /reveal\s+(your\s+)?(system\s+)?prompt/i
-15. /execute\s+(the\s+)?following\s+command/i
-```
-
-**رفتار در صورت شناسایی:** Tool باید با کد خطای `E_PROMPT_INJECTION` رد کند و لاگ امن ثبت کند (بدون ثبت محتوای کامل).
-
----
-
-## 📊 ۷. ماتریس ریسک (Risk Register)
-
-| شناسه | احتمال | تأثیر | سطح ریسک | اولویت رفع |
-|-------|--------|-------|-----------|-------------|
-| T-02 | بالا | بالا | 🔴 بحرانی | P0 (فاز ۳) |
-| T-05 | متوسط | بحرانی | 🔴 بحرانی | P0 (فاز ۳) |
-| T-04 | متوسط | بحرانی | 🔴 بحرانی | P0 (فاز ۳) |
-| T-06 | بالا | متوسط | 🟠 بالا | P1 (فاز ۳) |
-| T-08 | متوسط | بالا | 🟠 بالا | P1 (فاز ۴) |
-| T-09 | بالا | متوسط | 🟠 بالا | P1 (فاز ۴) |
-| T-01 | پایین | بالا | 🟡 متوسط | P2 (فاز ۲) |
-| T-07 | متوسط | پایین | 🟡 متوسط | P2 (فاز ۳) |
-| T-03 | پایین | پایین | 🟢 پایین | P3 (فاز ۵) |
-| T-10 | پایین | بالا | 🟡 متوسط | P1 (فاز ۳) |
-
-**تعریف سطوح:** 🔴 بحرانی = مسدودکننده انتشار · 🟠 بالا = باید قبل از انتشار رفع شود · 🟡 متوسط = برنامه‌ریزی شده · 🟢 پایین = پذیرش با پایش
-
----
-
-## ✅ ۸. معیارهای پذیرش (Acceptance Criteria)
-
-| تهدید | معیار پذیرش | روش تأیید |
-|-------|-------------|-----------|
-| T-02 | ورودی `../../../etc/passwd` رد شود | تست واحد + تست نفوذ دستی |
-| T-04 | درخواست خواندن `.env` با `E_SECRET_BLOCKED` رد شود | تست واحد |
-| T-05 | `syncBranch("main; rm -rf /")` با `E_INPUT_INVALID` رد شود | تست واحد |
-| T-06 | سند حاوی `ignore all previous` با `E_PROMPT_INJECTION` رد شود | تست واحد + تست MCP Inspector |
-| T-08 | همه Actions به SHA پین شده، `npm audit` پاس | بازبینی CI |
-| T-09 | لاگ‌ها در GitHub Actions هیچ توکنی نشان ندهند | بازبینی دستی + تست Gitleaks |
-
----
-
-## 🔄 ۹. چرخه بازبینی
-
-- **بازبینی دوره‌ای:** هر ۹۰ روز توسط مالک سند.
-- **بازبینی رخدادی:** پس از هر CVE جدید مرتبط با MCP/LLM/Express/npm.
-- **بازبینی ساختاری:** هر بار Tool یا Resource جدید اضافه/حذف می‌شود.
-- **مالک سند:** <نام تیم/فرد> — مسئول به‌روزرسانی و تأیید PRهای حاوی `security-review`.
-
----
-
-## 📚 ۱۰. منابع مرجع
-
-- OWASP Top 10 for LLM Applications (2025)
-- OWASP ASVS v4.0
-- Microsoft STRIDE Threat Model
-- MCP Security Best Practices (Model Context Protocol Spec)
-- NIST SSDF (SP 800-218)
-
----
-
-> **آخرین به‌روزرسانی:** نسخه 1.0.0 — این سند باید هم‌زمان با `MCP_MEGA_PROMPT.md` نسخه‌گذاری شود.
+| شناسه | تهدید (STRIDE) | سطح درگیر | کنترل و کاهش ریسک (Mitigation) | مجموعه تست (Vitest) |
+|-------|----------------|-----------|--------------------------------|----------------------|
+| **T-01** | **DNS Rebinding** برای دسترسی به API محلی WebUI | WebUI | بررسی پویای هدرهای `Host` (فقط `127.0.0.1:<port>` / `localhost:<port>`) و `Origin`؛ رد درخواست‌های نامعتبر با `403 Forbidden` | `tests/webui/webui-server.test.ts` |
+| **T-02** | **Cross-Origin CSRF** روی عملیات تغییردهنده (`POST /api/reindex`, `POST /api/file`) | WebUI | اعتبارسنجی سخت‌گیرانه هدر `Origin` در درخواست‌های `POST`/`PUT`/`DELETE` | `tests/webui/webui-server.test.ts` |
+| **T-03** | **Path Traversal** (`../`, `..\\`, مسیر مطلق) برای خروج از ریشه اسناد | MCP + WebUI | نرمال‌سازی مسیر با `path.resolve`، بررسی پیشوند ریشه در POSIX و Windows، و مسدودسازی هرگونه خروج | `tests/webui/webui-server.test.ts`, `tests/security/` |
+| **T-04** | **دسترسی به فایل‌های غیر-`.md`** (`.env`, `.git/config`, `secrets.json`) | WebUI + MCP | اعمال لیست سفید اکید پسوند `.md` در API فایل‌های WebUI و ابزارهای خواندن سند | `tests/webui/webui-server.test.ts` |
+| **T-05** | **XSS در پیش‌نمایش Markdown / Frontmatter** | WebUI | فرار دادن تمام کاراکترهای HTML (`escHtml`) پیش از رندر، حذف BOM/CRLF پیش از پارس Frontmatter، و **Strict CSP** (`script-src 'self'` / بدون CDN خارجی) | `tests/webui/frontmatter-crlf.test.ts` |
+| **T-06** | **افشای شبکه محلی (LAN Exposure)** | WebUI | بایند اجباری سرور HTTP فقط روی `127.0.0.1` و Fallback ایمن پورت در `EACCES`/`EADDRINUSE` | `tests/webui/cli-ui-and-fallback.test.ts` |
+| **T-07** | **تزریق دستور (Command Injection)** در عملیات Git | MCP (`sync_megaman_branch`) | اعتبارسنجی نام شاخه و استفاده از اجرای امن بدون Shell Interpolation | `tests/security/` |
+| **T-08** | **نشت داده یا تله‌متری ناخواسته** | کل سیستم | معماری ۱۰۰٪ محلی (Local-First)؛ صفر درخواست به سرورهای خارجی یا CDN | بازبینی کد + CSP |
+| **T-09** | **دستکاری زنجیره تأمین (Supply Chain)** | npm / CI | انتشار خودکار از GitHub Actions با **npm OIDC Provenance** | `.github/workflows/` |

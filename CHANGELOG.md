@@ -9,6 +9,14 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-04
+
+### Fixed
+- CLI immediate exit bug (`megaman ui` staying alive with `SIGINT`/`SIGTERM` shutdown and symlink-safe entrypoint), Windows `EACCES`/`EADDRINUSE` automatic port fallback with dynamic Host/Origin security sync, Windows CRLF/UTF-8 BOM frontmatter parsing in WebUI Preview, sidebar Markdown escape cleanup, and Connections tab `[object Object]` & duplicate/self-match RAG neighbors.
+
+### Changed
+- Obsidian-grade WebUI overhaul (Properties card, Preview/Split/Edit switcher, Global/Local 2D Knowledge Graph with label de-overlapping, dark scrollbars, clean wikilink/ghost chips), updated README SVG banner to `v0.2.1`, and refreshed `THREAT_MODEL.md`, `SECURITY.md`, and `SECURITY_ABUSE_CASES.md` for `v0.2.x`.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
@@ -78,4 +86,5 @@ Full release notes (auto-generated from commits) are available on
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
 
+[0.2.1]: https://github.com/amirreza4710/megaman/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0

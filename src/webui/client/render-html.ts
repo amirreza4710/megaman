@@ -14,14 +14,20 @@ export function renderWebUiHtml(): string {
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <span>MEGAMAN VAULT</span>
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>MEGAMAN VAULT</span>
+        </div>
+        <span id="stat-notes" class="stat-pill">0 Notes</span>
+        <span id="stat-links" class="stat-pill">0 Links</span>
+        <span id="stat-conflicts" class="stat-pill clickable" title="Jump to Inspector">0 Conflicts</span>
       </div>
       <div class="topbar-actions">
-        <span id="active-file-label">No file selected</span>
-        <button id="save-btn" class="btn btn-primary" title="Ctrl+S">Save</button>
+        <span id="active-file-label" class="breadcrumb">No file selected</span>
+        <button id="new-note-btn" class="btn">+ New Note</button>
         <button id="reindex-btn" class="btn">Reindex</button>
+        <button id="save-btn" class="btn btn-primary" title="Ctrl+S">Save</button>
       </div>
     </header>
     <main class="workspace">
@@ -30,12 +36,19 @@ export function renderWebUiHtml(): string {
         <div class="search-box">
           <input id="search-input" class="search-input" type="search" placeholder="Search notes &amp; rules..." dir="auto" />
         </div>
-        <div id="search-results" class="scroll-area" style="max-height:38%;border-bottom:1px solid var(--border)"></div>
+        <div id="search-results" class="scroll-area search-results"></div>
         <div id="file-tree" class="scroll-area"></div>
       </aside>
       <section class="pane center-pane">
-        <div class="pane-header"><span>Markdown Editor &amp; Live Preview</span><span class="badge">dir="auto"</span></div>
-        <div class="editor-split">
+        <div class="pane-header">
+          <span>Note View</span>
+          <div class="seg-group" id="view-mode-group">
+            <button class="seg-btn active" data-mode="preview">Preview</button>
+            <button class="seg-btn" data-mode="split">Split</button>
+            <button class="seg-btn" data-mode="edit">Edit</button>
+          </div>
+        </div>
+        <div id="editor-split" class="editor-split mode-preview">
           <textarea id="editor" class="editor-textarea" dir="auto" spellcheck="false" placeholder="Select or create a markdown note..."></textarea>
           <div id="preview" class="preview-pane" dir="auto"></div>
         </div>
@@ -48,10 +61,27 @@ export function renderWebUiHtml(): string {
         </div>
         <div id="tab-graph" class="tab-content active">
           <div class="graph-toolbar">
-            <span>2D Force Graph</span>
-            <button id="graph-mode-btn" class="btn">Global Graph</button>
+            <span>2D Knowledge Graph</span>
+            <div class="seg-group" id="graph-mode-group">
+              <button class="seg-btn active" data-graph-mode="global">Global</button>
+              <button class="seg-btn" data-graph-mode="local">Local</button>
+            </div>
           </div>
           <canvas id="graph-canvas"></canvas>
+          <div class="graph-overlay">
+            <div class="graph-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#f87171"></span>Critical Rule</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#a78bfa"></span>Rule</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Module</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#60a5fa"></span>Doc</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#6b7280"></span>Ghost</span>
+            </div>
+            <div class="graph-controls">
+              <button id="graph-zoom-in" class="btn" title="Zoom In">+</button>
+              <button id="graph-zoom-out" class="btn" title="Zoom Out">-</button>
+              <button id="graph-fit-btn" class="btn" title="Fit View">Fit View</button>
+            </div>
+          </div>
         </div>
         <div id="tab-connections" class="tab-content">
           <div id="connections-list" class="scroll-area"></div>

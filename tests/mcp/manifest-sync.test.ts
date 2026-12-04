@@ -14,7 +14,7 @@ describe("MCP Manifest & Runtime Tools Sync", () => {
     };
     const manifestNames = manifest.tools.map((t) => t.name).sort();
 
-    const server = new McpServer({ name: "test-megaman", version: "0.1.6" });
+    const server = new McpServer({ name: "test-megaman", version: "0.2.1" });
     registerTools(server);
 
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

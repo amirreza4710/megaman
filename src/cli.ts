@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { indexWorkspace } from "./rag/indexer.js";
 import { startSecureWebUiServer } from "./webui/server/index.js";
@@ -31,6 +33,13 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       const port = portIdx >= 0 && rest[portIdx + 1] ? Number(rest[portIdx + 1]) : 4710;
       const srv = await startSecureWebUiServer(cwd, port);
       out(`Megaman WebUI listening on http://127.0.0.1:${srv.port}`);
+
+      const shutdown = () => {
+        out("Shutting down Megaman WebUI...");
+        void srv.close().catch(() => {});
+      };
+      process.once("SIGINT", shutdown);
+      process.once("SIGTERM", shutdown);
       return 0;
     }
     if (cmd === "sync") {
@@ -93,6 +102,23 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  runCli(process.argv.slice(2)).then((code) => process.exit(code));
+function isDirectExecution(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  let resolved: string;
+  try {
+    resolved = fs.realpathSync(entry);
+  } catch {
+    resolved = path.resolve(entry);
+  }
+  return import.meta.url === pathToFileURL(resolved).href;
+}
+
+if (isDirectExecution()) {
+  runCli(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+    if (code !== 0) {
+      process.exit(code);
+    }
+  });
 }

@@ -1,6 +1,6 @@
 # SECURITY.md
 > سیاست امنیتی و رویه گزارش آسیب‌پذیری پروژه **Megaman MCP** (`@amirreza4710/megaman-mcp`)
-> نسخه: `0.2.1` | مالک: `amirreza4710`
+> نسخه: `0.2.2` | مالک: `amirreza4710`
 > تاریخ بازبینی: `2026-12-04` | بازبینی بعدی: `2027-03-04`
 > مرتبط: [`THREAT_MODEL.md`](./THREAT_MODEL.md) · [`SECURITY_ABUSE_CASES.md`](./SECURITY_ABUSE_CASES.md)
 

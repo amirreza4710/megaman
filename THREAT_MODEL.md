@@ -1,6 +1,6 @@
 # THREAT_MODEL.md
 > سند رسمی مدل تهدید پروژه **Megaman MCP** (`@amirreza4710/megaman-mcp`)
-> نسخه: `0.2.1` | رویکرد: STRIDE + OWASP LLM Top 10
+> نسخه: `0.2.2` | رویکرد: STRIDE + OWASP LLM Top 10
 > مالک سند: تیم امنیت Megaman (`amirreza4710/megaman`)
 > تاریخ بازبینی: `2026-12-04` | بازبینی بعدی: `2027-03-04`
 > مرتبط: [`SECURITY.md`](./SECURITY.md) · [`SECURITY_ABUSE_CASES.md`](./SECURITY_ABUSE_CASES.md)

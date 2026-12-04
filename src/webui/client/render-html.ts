@@ -1,5 +1,6 @@
 import { getAppScript } from "./app-script.js";
 import { getGraphScript } from "./graph-script.js";
+import { getMarkdownScript } from "./markdown-script.js";
 import { getWebUiStyles } from "./styles.js";
 
 export function renderWebUiHtml(): string {
@@ -97,6 +98,7 @@ export function renderWebUiHtml(): string {
       </aside>
     </main>
   </div>
+  <script>${getMarkdownScript()}</script>
   <script>${getGraphScript()}</script>
   <script>${getAppScript()}</script>
 </body>

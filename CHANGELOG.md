@@ -9,6 +9,11 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-04
+
+### Changed
+- Upgraded Obsidian WebUI Markdown preview renderer (`src/webui/client/markdown-script.ts`) with GFM tables (`<thead>`/`<tbody>`), standard/local/external link rendering with strict XSS protocol guard (`javascript:`/`data:`/`vbscript:` blocked), styled inline file/license badges for non-`.md` relative links, RTL Arabic/Persian blockquotes with inline formatting and logical padding, clean stripping of raw HTML layout wrappers (`<div>`/`<p>`/`<br>`) without weakening XSS escaping, and clean Connections tab labels (stripping wrapping backticks).
+
 ## [0.2.1] - 2026-12-04
 
 ### Fixed
@@ -86,5 +91,6 @@ Full release notes (auto-generated from commits) are available on
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
 
+[0.2.2]: https://github.com/amirreza4710/megaman/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/amirreza4710/megaman/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0

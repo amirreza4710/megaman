@@ -79,24 +79,18 @@ export function getAppScript(): string {
         return '<div class="props-card"><span class="props-title">Properties</span>' + chips.join("") + '</div>';
       }
 
+      window.megamanNoteExists = noteExists;
+
       function renderMarkdown(md) {
         const parsed = parseFrontmatter(md);
-        let html = escHtml(parsed.body);
-        html = html.replace(/\`\`\`([\\s\\S]*?)\`\`\`/g, (_, code) => "<pre><code>" + code + "</code></pre>");
-        html = html.replace(/\`([^\`]+)\`/g, "<code>$1</code>");
-        html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>");
-        html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>");
-        html = html.replace(/^# (.+)$/gm, "<h1>$1</h1>");
-        html = html.replace(/\\[\\[([^\\]]+)\\]\\]/g, (_, rawTarget) => {
-          const parts = rawTarget.split("|");
-          const target = parts[0].trim();
-          const label = (parts[1] || parts[0]).trim();
-          const exists = noteExists(target);
-          const cls = exists ? "wikilink" : "wikilink wikilink-ghost";
-          const prefix = exists ? "" : "+ ";
-          return '<span class="' + cls + '" data-wikilink="' + escHtml(target) + '">' + prefix + escHtml(label) + '</span>';
-        });
-        return renderPropertiesBar(parsed.props) + html.replace(/\\n/g, "<br>");
+        const bodyHtml = window.megamanRenderMarkdown
+          ? window.megamanRenderMarkdown(parsed.body)
+          : escHtml(parsed.body)
+              .replace(/^### (.+)$/gm, "<h3>$1</h3>")
+              .replace(/^## (.+)$/gm, "<h2>$1</h2>")
+              .replace(/^# (.+)$/gm, "<h1>$1</h1>")
+              .replace(/\\n/g, "<br>");
+        return renderPropertiesBar(parsed.props) + bodyHtml;
       }
 
       function categorizeFile(f) {
@@ -195,9 +189,10 @@ export function getAppScript(): string {
       function renderConnections(links, neighbors) {
         connEl.innerHTML = '<div class="section-title">Outbound Links</div>';
         for (const l of links) {
-          const label = typeof l === "string"
+          const rawLabel = typeof l === "string"
             ? l
             : String((l && (l.alias || l.title || l.target || l.filePath || l.path)) || "");
+          const label = rawLabel.replace(/^\`+|\`+$/g, "").trim();
           const target = typeof l === "string"
             ? l
             : String((l && (l.target || l.filePath || l.path || l.alias || l.title)) || "");

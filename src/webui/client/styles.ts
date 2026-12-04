@@ -178,5 +178,19 @@ export function getWebUiStyles(): string {
     .legend-item { display: inline-flex; align-items: center; gap: 4px; }
     .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
     .section-title { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 10px 4px 6px; }
+    .preview-pane .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; }
+    .preview-pane table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .preview-pane th, .preview-pane td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: start; }
+    .preview-pane th { background: rgba(255, 255, 255, 0.04); font-weight: 600; color: var(--heading-1); }
+    .preview-pane blockquote {
+      margin: 10px 0; padding: 8px 14px; border-inline-start: 3px solid var(--accent);
+      background: rgba(167, 139, 250, 0.08); border-radius: 4px; color: var(--text);
+    }
+    .preview-pane .file-badge {
+      display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 12px;
+      background: rgba(96, 165, 250, 0.14); border: 1px solid rgba(96, 165, 250, 0.3); color: #93c5fd;
+    }
+    .preview-pane .blocked-link { color: #f87171; text-decoration: line-through; cursor: not-allowed; }
+    .preview-pane .ext-link { color: #60a5fa; text-decoration: underline; }
   `;
 }

@@ -1,4 +1,4 @@
-# Megaman Central Core — Consolidated Architecture (`v0.2.1`)
+# Megaman Central Core — Consolidated Architecture (`v0.2.2`)
 
 - **MCP Runtime (`src/index.ts`, `src/tools/index.ts`)**: Exposes 9 tools (`read_megaman_doc`, `sync_megaman_branch`, `get_project_status`, `search_knowledge`, `get_related_notes`, `create_handoff`, `resume_latest_handoff`, `check_rule_drift`, `audit_rule_conflicts`) synced 1-to-1 with `mcp-manifest.json` and emitting events to `TelemetryEventBus` (`src/telemetry/event-bus.ts`).
 - **CLI (`src/cli.ts`, `bin: megaman`)**: Exposes `index`, `ui [--port 4710] [--no-open]`, `sync [--targets ...]`, `doctor`, `lint`, and `handoff [create|resume]`, with symlink-safe entrypoint and `SIGINT`/`SIGTERM` graceful shutdown.

@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+import { pathToFileURL } from "node:url";
+import { indexWorkspace } from "./rag/indexer.js";
+import { startSecureWebUiServer } from "./webui/server/index.js";
+import { syncRules } from "./sync/sync-engine.js";
+import { detectDrift } from "./sync/drift-detector.js";
+import { scanWorkspaceConflicts } from "./linter/conflict-scanner.js";
+import { collectGitState } from "./handoff/git-collector.js";
+import { loadLatestCheckpoint, saveCheckpoint } from "./handoff/checkpoint-store.js";
+import type { IdeTarget } from "./sync/types.js";
+
+export interface CliOptions {
+  cwd?: string;
+  stdout?: (msg: string) => void;
+}
+
+export async function runCli(argv: string[], optsOrCwd: string | CliOptions = process.cwd()): Promise<number> {
+  const cwd = typeof optsOrCwd === "string" ? optsOrCwd : optsOrCwd.cwd ?? process.cwd();
+  const out = typeof optsOrCwd === "string" ? console.log : optsOrCwd.stdout ?? console.log;
+  const [cmd, ...rest] = argv;
+  const prevCwd = process.cwd();
+  try {
+    if (cwd !== prevCwd) process.chdir(cwd);
+    if (cmd === "index") {
+      const res = await indexWorkspace(cwd);
+      out(`Indexed ${res.updated} updated, ${res.removed} removed.`);
+      return 0;
+    }
+    if (cmd === "ui") {
+      const portIdx = rest.indexOf("--port");
+      const port = portIdx >= 0 && rest[portIdx + 1] ? Number(rest[portIdx + 1]) : 4710;
+      const srv = await startSecureWebUiServer(cwd, port);
+      out(`Megaman WebUI listening on http://127.0.0.1:${srv.port}`);
+      return 0;
+    }
+    if (cmd === "sync") {
+      const targetsIdx = rest.indexOf("--targets");
+      const targets = targetsIdx >= 0 && rest[targetsIdx + 1]
+        ? (rest[targetsIdx + 1].split(",") as IdeTarget[])
+        : undefined;
+      const res = await syncRules({ targets });
+      out(`Synced ${res.results.length} target(s).`);
+      return 0;
+    }
+    if (cmd === "doctor") {
+      const drift = await detectDrift({});
+      const outOfSync = drift.results.filter((i) => i.status !== "synced");
+      if (outOfSync.length === 0) {
+        out("HEALTHY: all rule targets are in sync.");
+        return 0;
+      }
+      out(`DRIFT: ${outOfSync.length} out-of-sync file(s).`);
+      return 1;
+    }
+    if (cmd === "lint") {
+      const conflicts = scanWorkspaceConflicts(cwd);
+      if (conflicts.length === 0) {
+        out("CLEAN: 0 rule conflicts detected.");
+        return 0;
+      }
+      out(`CONFLICTS: ${conflicts.length} rule conflict(s) detected.`);
+      return 1;
+    }
+    if (cmd === "handoff") {
+      const sub = rest[0] ?? "resume";
+      if (sub === "create") {
+        const git = await collectGitState(cwd);
+        const summaryIdx = rest.indexOf("--summary");
+        const summary = summaryIdx >= 0 && rest[summaryIdx + 1] ? rest[summaryIdx + 1] : `CLI handoff on ${git.branch}`;
+        const saved = await saveCheckpoint(
+          {
+            summary,
+            nextSteps: [],
+            git,
+          },
+          cwd,
+        );
+        out(`Saved handoff ${saved.id} (${saved.filePath})`);
+        return 0;
+      }
+      const latest = await loadLatestCheckpoint(cwd);
+      if (!latest) {
+        out("No handoff checkpoints found.");
+        return 1;
+      }
+      out(`${latest.metadata.id} [${latest.metadata.branch}]: ${latest.metadata.summary}`);
+      return 0;
+    }
+    out("Usage: megaman <index|ui|sync|doctor|lint|handoff>");
+    return 0;
+  } finally {
+    if (process.cwd() !== prevCwd) process.chdir(prevCwd);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runCli(process.argv.slice(2)).then((code) => process.exit(code));
+}

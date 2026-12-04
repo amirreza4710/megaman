@@ -1,7 +1,7 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 **معمار سیستم و ارکستراتور کلان:** امیررضا احمدی‌نژاد («مهندس جان» / Megaman)  
-**تاریخ و ساعت ثبت سند:** ۲۹ نوامبر ۲۰۲۶ — ساعت ۰۱:۱۸  
-**وضعیت سیستمی:** ثبت رسمی **استاندارد سه‌لایه مهندسی کانتکست هارنس‌های بیرونی (`3-Layer Context Engineering Standard`: `Static Cached Prefix` + `Append-Only Session Log` + `Anti-Bloat`)** در اسناد هسته مگامن (`BOOT.md`، `AGENT_STYLE.md`)، قوانین سراسری (`GEMINI.md`، `.codex/AGENTS.md`، `.config/opencode/AGENTS.md`) و پلاگین `megaman`؛ همگام‌سازی محلی و ابری در پوشه **«مگامن»** گوگل درایو انجام شد
+**تاریخ و ساعت ثبت سند:** ۴ دسامبر ۲۰۲۶  
+**وضعیت سیستمی:** تکمیل و یکپارچه‌سازی **نسخه `v0.2.0` (Local-First Suite)** شامل RAG محلی + رابط وب Obsidian (`127.0.0.1` + SSE)، تحویل و بازیابی کانتکست مبتنی بر گیت (`Git Handoff`)، همگام‌سازی چند-IDE (`Multi-IDE Sync`)، لینتر تعارض قوانین (`Conflict Linter`)، ۹ ابزار MCP و CLI اختصاصی `megaman`.
 
 ---
 

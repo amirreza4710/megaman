@@ -10,6 +10,11 @@ import { assertNoPromptInjection } from "../security/promptScanner.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
 import { logger } from "../security/logger.js";
 import { SecurityError } from "../security/errors.js";
+import { TelemetryEventBus } from "../telemetry/event-bus.js";
+import { detectDrift } from "../sync/drift-detector.js";
+import { scanWorkspaceConflicts } from "../linter/conflict-scanner.js";
+import { registerRagTools } from "../mcp/tools/rag-tools.js";
+import { registerHandoffTools } from "../mcp/tools/handoff-tools.js";
 
 const MAX_INPUT = 4096;
 const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
@@ -35,6 +40,8 @@ function wrapErr(e: unknown): { isError: true; content: { type: "text"; text: st
 }
 
 export function registerTools(server: McpServer): void {
+  const telemetry = new TelemetryEventBus(process.cwd());
+
   // FR-01: read_megaman_doc
   server.tool(
     "read_megaman_doc",
@@ -85,6 +92,7 @@ export function registerTools(server: McpServer): void {
     async () => {
       try {
         const pkg = JSON.parse(await readFile(path.resolve(PACKAGE_ROOT, "package.json"), "utf8"));
+        telemetry.emit({ type: "tool_call", source: "mcp", message: "get_project_status" });
         return {
           content: [
             {
@@ -97,6 +105,56 @@ export function registerTools(server: McpServer): void {
             },
           ],
         };
+      } catch (e) {
+        return wrapErr(e);
+      }
+    },
+  );
+
+  // FR-04..05: RAG tools (search_knowledge, get_related_notes)
+  registerRagTools(server, process.cwd());
+
+  // FR-06..07: Handoff tools (create_handoff, resume_latest_handoff)
+  registerHandoffTools(server);
+
+  // FR-08: check_rule_drift
+  server.tool(
+    "check_rule_drift",
+    "Detect rule drift across synced IDE target files (.cursor, .windsurfrules, CLAUDE.md, etc.)",
+    {},
+    async () => {
+      try {
+        telemetry.emit({ type: "tool_call", source: "mcp", message: "check_rule_drift" });
+        const report = await detectDrift({});
+        return { content: [{ type: "text", text: JSON.stringify(report, null, 2) }] };
+      } catch (e) {
+        return wrapErr(e);
+      }
+    },
+  );
+
+  // FR-09: audit_rule_conflicts
+  server.tool(
+    "audit_rule_conflicts",
+    "Scan workspace Markdown rule files for opposing or conflicting directives",
+    {
+      similarityThreshold: z.number().min(0).max(1).optional(),
+    },
+    async ({ similarityThreshold }) => {
+      try {
+        telemetry.emit({ type: "lint_run", source: "mcp", message: "audit_rule_conflicts" });
+        const conflicts = scanWorkspaceConflicts(process.cwd(), {
+          ...(similarityThreshold !== undefined ? { similarityThreshold } : {}),
+        });
+        if (conflicts.length > 0) {
+          telemetry.emit({
+            type: "conflict_detected",
+            source: "mcp",
+            message: `Found ${conflicts.length} rule conflict(s)`,
+            metadata: { count: conflicts.length },
+          });
+        }
+        return { content: [{ type: "text", text: JSON.stringify({ conflicts }, null, 2) }] };
       } catch (e) {
         return wrapErr(e);
       }

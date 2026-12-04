@@ -28,6 +28,30 @@
     {
       "name": "get_project_status",
       "requires_approval": false
+    },
+    {
+      "name": "search_knowledge",
+      "requires_approval": false
+    },
+    {
+      "name": "get_related_notes",
+      "requires_approval": false
+    },
+    {
+      "name": "create_handoff",
+      "requires_approval": false
+    },
+    {
+      "name": "resume_latest_handoff",
+      "requires_approval": false
+    },
+    {
+      "name": "check_rule_drift",
+      "requires_approval": false
+    },
+    {
+      "name": "audit_rule_conflicts",
+      "requires_approval": false
     }
   ],
   "security": {

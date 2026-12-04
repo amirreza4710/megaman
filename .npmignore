@@ -6,5 +6,3 @@ vitest.config.ts
 *.md
 !README.md
 !.mcp.json.example
-server.json
-mcp-manifest.json

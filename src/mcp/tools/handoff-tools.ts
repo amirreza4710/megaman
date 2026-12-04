@@ -1,0 +1,118 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { collectGitState } from "../../handoff/git-collector.js";
+import {
+  loadLatestCheckpoint,
+  saveCheckpoint,
+  type LoadedCheckpoint,
+} from "../../handoff/checkpoint-store.js";
+import { assertNoPromptInjection } from "../../security/promptScanner.js";
+import { assertNotSecret } from "../../security/secretBlocker.js";
+import { SecurityError } from "../../security/errors.js";
+import { logger } from "../../security/logger.js";
+
+const MAX_RESUME_CHARS = 1200; // ~300 tokens, safely under 400 tokens
+
+export function estimateTokens(text: string): number {
+  return Math.ceil(text.length / 4);
+}
+
+export function formatResumeBrief(checkpoint: LoadedCheckpoint): string {
+  const { metadata } = checkpoint;
+  const lines = [
+    `Handoff: ${metadata.id}`,
+    `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch}`,
+    `Summary: ${metadata.summary}`,
+  ];
+
+  if (metadata.nextSteps.length > 0) {
+    lines.push("Next:");
+    for (const step of metadata.nextSteps.slice(0, 5)) {
+      lines.push(`- ${step}`);
+    }
+  }
+
+  if (metadata.wikilinks.length > 0) {
+    lines.push(`Refs: ${metadata.wikilinks.join(" ")}`);
+  }
+
+  const full = lines.join("\n");
+  if (full.length <= MAX_RESUME_CHARS) return full;
+  return `${full.slice(0, MAX_RESUME_CHARS - 16).trimEnd()}\n... (truncated)`;
+}
+
+function wrapToolError(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {
+  const code = e instanceof SecurityError ? e.code : "E_INTERNAL";
+  logger.warn("handoff_tool_failed", { code });
+  return { isError: true, content: [{ type: "text", text: code }] };
+}
+
+export function registerHandoffTools(
+  server: McpServer,
+  options?: { cwd?: string },
+): void {
+  const cwd = options?.cwd ?? process.cwd();
+
+  server.tool(
+    "create_handoff",
+    "Create a git-aware session handoff checkpoint in .megaman/sessions/",
+    {
+      summary: z.string().min(1).max(1000),
+      nextSteps: z.array(z.string().max(300)).max(10).optional(),
+      relatedDocs: z.array(z.string().max(100)).max(10).optional(),
+    },
+    async ({ summary, nextSteps, relatedDocs }) => {
+      try {
+        assertNotSecret(summary);
+        assertNoPromptInjection(summary);
+        for (const step of nextSteps ?? []) {
+          assertNotSecret(step);
+          assertNoPromptInjection(step);
+        }
+
+        const git = await collectGitState(cwd);
+        const saved = await saveCheckpoint({ summary, nextSteps, relatedDocs, git }, cwd);
+
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                id: saved.id,
+                filePath: saved.filePath,
+                branch: saved.metadata.branch,
+                isGitRepo: saved.metadata.isGitRepo,
+                wikilinks: saved.metadata.wikilinks,
+              }),
+            },
+          ],
+        };
+      } catch (e) {
+        return wrapToolError(e);
+      }
+    },
+  );
+
+  server.tool(
+    "resume_latest_handoff",
+    "Load the latest handoff checkpoint as a compact brief under 400 tokens",
+    {},
+    async () => {
+      try {
+        const latest = await loadLatestCheckpoint(cwd);
+        if (!latest) {
+          return {
+            content: [{ type: "text", text: "No handoff checkpoints found in .megaman/sessions/." }],
+          };
+        }
+
+        const brief = formatResumeBrief(latest);
+        return {
+          content: [{ type: "text", text: brief }],
+        };
+      } catch (e) {
+        return wrapToolError(e);
+      }
+    },
+  );
+}

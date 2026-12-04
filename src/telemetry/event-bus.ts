@@ -1,0 +1,116 @@
+// src/telemetry/event-bus.ts
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import path from "node:path";
+
+export type TelemetryEventType =
+  | "tool_call"
+  | "tool_result"
+  | "conflict_detected"
+  | "lint_run"
+  | "security_alert"
+  | "system";
+
+export interface TelemetryEvent {
+  id: string;
+  timestamp: string;
+  type: TelemetryEventType;
+  source: string;
+  message: string;
+  metadata?: Record<string, unknown>;
+}
+
+export type TelemetryListener = (event: TelemetryEvent) => void;
+
+const MAX_EVENTS = 500;
+
+export class TelemetryEventBus {
+  private readonly filePath: string;
+  private readonly maxEvents: number;
+  private readonly listeners = new Set<TelemetryListener>();
+
+  constructor(workspaceDir: string = process.cwd(), maxEvents: number = MAX_EVENTS) {
+    this.filePath = path.resolve(workspaceDir, ".megaman", "activity.jsonl");
+    this.maxEvents = maxEvents;
+  }
+
+  private ensureDir(): void {
+    const dir = path.dirname(this.filePath);
+    if (!existsSync(dir)) {
+      mkdirSync(dir, { recursive: true });
+    }
+  }
+
+  emit(
+    input: Omit<TelemetryEvent, "id" | "timestamp"> & {
+      id?: string;
+      timestamp?: string;
+    },
+  ): TelemetryEvent {
+    const event: TelemetryEvent = {
+      id: input.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: input.timestamp ?? new Date().toISOString(),
+      type: input.type,
+      source: input.source,
+      message: input.message,
+      ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
+    };
+
+    this.ensureDir();
+    appendFileSync(this.filePath, `${JSON.stringify(event)}\n`, "utf8");
+    this.trimToMax();
+
+    for (const listener of this.listeners) {
+      try {
+        listener(event);
+      } catch {
+        // Isolate listener failures from event emission
+      }
+    }
+
+    return event;
+  }
+
+  private trimToMax(): void {
+    if (!existsSync(this.filePath)) return;
+    const raw = readFileSync(this.filePath, "utf8");
+    const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    if (lines.length <= this.maxEvents) return;
+    const kept = lines.slice(lines.length - this.maxEvents);
+    writeFileSync(this.filePath, `${kept.join("\n")}\n`, "utf8");
+  }
+
+  getRecent(limit: number = this.maxEvents): TelemetryEvent[] {
+    if (!existsSync(this.filePath)) return [];
+    const raw = readFileSync(this.filePath, "utf8");
+    const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    const slice = lines.slice(Math.max(0, lines.length - limit));
+    const events: TelemetryEvent[] = [];
+    for (const line of slice) {
+      try {
+        events.push(JSON.parse(line) as TelemetryEvent);
+      } catch {
+        // Skip malformed JSONL lines
+      }
+    }
+    return events;
+  }
+
+  subscribe(listener: TelemetryListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  clear(): void {
+    if (existsSync(this.filePath)) {
+      writeFileSync(this.filePath, "", "utf8");
+    }
+  }
+
+  getFilePath(): string {
+    return this.filePath;
+  }
+}
+
+export const defaultEventBus = new TelemetryEventBus();

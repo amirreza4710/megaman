@@ -11,3 +11,7 @@ gcp-oauth.keys.json
 # Node & Build
 node_modules/
 dist/
+.megaman/state/
+.megaman/vectors/
+.megaman/cache/
+.megaman/activity.jsonl

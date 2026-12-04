@@ -4,7 +4,8 @@
   "description": "Megaman Central Core as an MCP Server (SSDLC-hardened)",
   "type": "module",
   "bin": {
-    "megaman-mcp": "dist/index.js"
+    "megaman-mcp": "dist/index.js",
+    "megaman": "dist/cli.js"
   },
   "files": [
     "dist",

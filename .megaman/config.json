@@ -1,0 +1,29 @@
+﻿{
+  "version": 1,
+  "sources": [
+    ".megaman/rules/**/*.md",
+    ".megaman/modules/**/*.md",
+    ".megaman/decisions/**/*.md",
+    ".megaman/sessions/**/*.md",
+    "BOOT.md",
+    "AGENT_STYLE.md",
+    "MEGA_RECORDS.md",
+    "HANDOVER_SYSTEM_TRANSFER.md",
+    "THREAT_MODEL.md",
+    "docs/**/*.md"
+  ],
+  "embedding": {
+    "provider": "transformers-local",
+    "model": "Xenova/multilingual-e5-small",
+    "fallback": "bm25-lexical"
+  },
+  "chunking": {
+    "maxTokens": 320,
+    "minTokens": 45,
+    "overlapTokens": 48
+  },
+  "webui": {
+    "host": "127.0.0.1",
+    "port": 4710
+  }
+}

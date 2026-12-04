@@ -1,0 +1,235 @@
+// src/rag/vectorStore.ts
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
+import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
+import type {
+  GraphEdge,
+  GraphNode,
+  IndexStats,
+  KnowledgeGraph,
+  RelatedNote,
+  SearchResult,
+  VectorIndexData,
+} from "./types.js";
+
+const INDEX_VERSION = 1;
+
+export function toPosix(p: string): string {
+  return p.replace(/\\/g, "/");
+}
+
+export class VectorStore {
+  public readonly storeDir: string;
+  public readonly indexFile: string;
+  private data: VectorIndexData = {
+    version: INDEX_VERSION,
+    dimension: EMBEDDING_DIM,
+    files: {},
+    entries: [],
+  };
+
+  constructor(public readonly rootDir: string) {
+    this.storeDir = path.join(rootDir, ".megaman", "vectors");
+    this.indexFile = path.join(this.storeDir, "index.json");
+  }
+
+  async load(): Promise<boolean> {
+    if (!existsSync(this.indexFile)) return false;
+    try {
+      const raw = await readFile(this.indexFile, "utf8");
+      const parsed = JSON.parse(raw) as VectorIndexData;
+      if (parsed && parsed.version === INDEX_VERSION && Array.isArray(parsed.entries)) {
+        this.data = parsed;
+        return true;
+      }
+    } catch {
+      // Corrupt or unreadable index; caller can rebuild
+    }
+    return false;
+  }
+
+  async save(): Promise<void> {
+    await mkdir(this.storeDir, { recursive: true });
+    await writeFile(this.indexFile, JSON.stringify(this.data), "utf8");
+  }
+
+  hasFileHash(relPath: string, hash: string): boolean {
+    const norm = toPosix(relPath);
+    return this.data.files[norm]?.hash === hash;
+  }
+
+  getIndexedFiles(): string[] {
+    return Object.keys(this.data.files).sort();
+  }
+
+  upsertFile(relPath: string, content: string, mtimeMs = Date.now()): boolean {
+    const norm = toPosix(relPath);
+    const hash = hashContent(content);
+    if (this.data.files[norm]?.hash === hash) {
+      return false;
+    }
+
+    // Remove previous entries for this file
+    this.data.entries = this.data.entries.filter((e) => e.chunk.filePath !== norm);
+
+    const chunks = chunkMarkdown(norm, content);
+    const chunkIds: string[] = [];
+    for (const chunk of chunks) {
+      chunkIds.push(chunk.id);
+      this.data.entries.push({
+        chunk,
+        vector: embedText(`${chunk.heading}\n${chunk.content}`),
+      });
+    }
+
+    this.data.files[norm] = {
+      filePath: norm,
+      hash,
+      mtimeMs,
+      chunkIds,
+      wikilinks: extractWikilinks(content),
+      tags: extractTags(content),
+    };
+    return true;
+  }
+
+  removeFile(relPath: string): boolean {
+    const norm = toPosix(relPath);
+    if (!this.data.files[norm]) return false;
+    delete this.data.files[norm];
+    this.data.entries = this.data.entries.filter((e) => e.chunk.filePath !== norm);
+    return true;
+  }
+
+  search(query: string, topK = 5): SearchResult[] {
+    if (!query.trim() || this.data.entries.length === 0) return [];
+    const qVec = embedText(query);
+    const qTerms = query.toLowerCase().split(/\s+/).filter((t) => t.length >= 2);
+
+    const scored = this.data.entries.map((entry) => {
+      let score = cosineSimilarity(qVec, entry.vector);
+      const hay = `${entry.chunk.heading}\n${entry.chunk.content}`.toLowerCase();
+      for (const term of qTerms) {
+        if (hay.includes(term)) score += 0.08;
+      }
+      return { entry, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, topK).map(({ entry, score }) => ({
+      filePath: entry.chunk.filePath,
+      heading: entry.chunk.heading,
+      content: entry.chunk.content,
+      score: Number(score.toFixed(4)),
+      wikilinks: entry.chunk.wikilinks,
+      startLine: entry.chunk.startLine,
+      endLine: entry.chunk.endLine,
+    }));
+  }
+
+  resolveWikilink(target: string): string | null {
+    const clean = toPosix(target.trim()).replace(/\.md$/i, "").toLowerCase();
+    for (const filePath of Object.keys(this.data.files)) {
+      const noExt = filePath.replace(/\.md$/i, "").toLowerCase();
+      const base = path.posix.basename(noExt);
+      if (noExt === clean || base === clean) {
+        return filePath;
+      }
+    }
+    return null;
+  }
+
+  getRelatedNotes(notePath: string, topSemantic = 5): RelatedNote[] {
+    const norm = toPosix(notePath);
+    const meta = this.data.files[norm];
+    const results: RelatedNote[] = [];
+    const seen = new Set<string>([norm]);
+
+    if (meta) {
+      for (const link of meta.wikilinks) {
+        const resolved = this.resolveWikilink(link) ?? link;
+        if (!seen.has(resolved)) {
+          seen.add(resolved);
+          results.push({ filePath: resolved, relation: "outgoing" });
+        }
+      }
+    }
+
+    for (const [otherPath, otherMeta] of Object.entries(this.data.files)) {
+      if (otherPath === norm) continue;
+      const linksHere = otherMeta.wikilinks.some((l) => this.resolveWikilink(l) === norm);
+      if (linksHere && !seen.has(otherPath)) {
+        seen.add(otherPath);
+        results.push({ filePath: otherPath, relation: "backlink" });
+      }
+    }
+
+    // Semantic neighbors using first chunk of the note
+    const noteEntry = this.data.entries.find((e) => e.chunk.filePath === norm);
+    if (noteEntry) {
+      const fileScores = new Map<string, number>();
+      for (const entry of this.data.entries) {
+        if (seen.has(entry.chunk.filePath)) continue;
+        const s = cosineSimilarity(noteEntry.vector, entry.vector);
+        const prev = fileScores.get(entry.chunk.filePath) ?? -1;
+        if (s > prev) fileScores.set(entry.chunk.filePath, s);
+      }
+      const semantic = [...fileScores.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, topSemantic);
+      for (const [fp, score] of semantic) {
+        results.push({ filePath: fp, relation: "semantic", score: Number(score.toFixed(4)) });
+      }
+    }
+
+    return results;
+  }
+
+  getGraph(): KnowledgeGraph {
+    const nodesMap = new Map<string, GraphNode>();
+    const edges: GraphEdge[] = [];
+    const edgeKeys = new Set<string>();
+
+    for (const [fp, meta] of Object.entries(this.data.files)) {
+      nodesMap.set(fp, {
+        id: fp,
+        label: path.posix.basename(fp, ".md"),
+        tags: meta.tags,
+        degree: 0,
+      });
+    }
+
+    for (const [fp, meta] of Object.entries(this.data.files)) {
+      for (const link of meta.wikilinks) {
+        const target = this.resolveWikilink(link);
+        if (!target || target === fp) continue;
+        const key = `${fp}->${target}`;
+        if (!edgeKeys.has(key)) {
+          edgeKeys.add(key);
+          edges.push({ source: fp, target, type: "wikilink" });
+          const srcNode = nodesMap.get(fp);
+          const tgtNode = nodesMap.get(target);
+          if (srcNode) srcNode.degree++;
+          if (tgtNode) tgtNode.degree++;
+        }
+      }
+    }
+
+    return { nodes: [...nodesMap.values()], edges };
+  }
+
+  getStats(): IndexStats {
+    const totalLinks = Object.values(this.data.files).reduce(
+      (sum, f) => sum + f.wikilinks.length,
+      0,
+    );
+    return {
+      totalFiles: Object.keys(this.data.files).length,
+      totalChunks: this.data.entries.length,
+      totalLinks,
+      storePath: this.storeDir,
+    };
+  }
+}

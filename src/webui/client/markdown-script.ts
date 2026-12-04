@@ -24,6 +24,48 @@ export function getMarkdownScript(): string {
           .replace(/<br\\s*\\/?>/gi, "\\n");
       }
 
+      function extractHtmlBadges(md, badges) {
+        const stashBadge = (html) => {
+          const id = "@@BADGE_" + badges.length + "@@";
+          badges.push(html);
+          return id;
+        };
+
+        const extractAttr = (attrs, name) => {
+          const re = new RegExp(name + "\\\\s*=\\\\s*(?:\\"([^\\"]*)\\"|'([^']*)')", "i");
+          const m = attrs.match(re);
+          return m ? (m[1] !== undefined ? m[1] : m[2] || "") : "";
+        };
+
+        let out = String(md || "").replace(
+          /<a\\b([^>]*)>\\s*<img\\b([^>]*)\\/?>\\s*<\\/a>/gi,
+          (full, aAttrs, imgAttrs) => {
+            const alt = extractAttr(imgAttrs, "alt").trim();
+            if (!alt) return full;
+            const href = extractAttr(aAttrs, "href").trim();
+            const safeLabel = escHtml(alt);
+            if (href && !isDangerousHref(href) && isExternalHref(href)) {
+              return stashBadge(
+                '<a class="md-badge" href="' +
+                  escHtml(href) +
+                  '" target="_blank" rel="noopener noreferrer">' +
+                  safeLabel +
+                  "</a>"
+              );
+            }
+            return stashBadge('<span class="md-badge">' + safeLabel + "</span>");
+          }
+        );
+
+        out = out.replace(/<img\\b([^>]*)\\/?>/gi, (full, imgAttrs) => {
+          const alt = extractAttr(imgAttrs, "alt").trim();
+          if (!alt) return full;
+          return stashBadge('<span class="md-badge">' + escHtml(alt) + "</span>");
+        });
+
+        return out;
+      }
+
       function formatInlineCodeAndEmphasis(text) {
         const tokens = [];
         const stash = (html) => {
@@ -110,7 +152,9 @@ export function getMarkdownScript(): string {
 
       function renderMarkdown(md) {
         const cleaned = stripHtmlLayoutWrappers(md);
-        const escaped = escHtml(cleaned);
+        const badges = [];
+        const withBadges = extractHtmlBadges(cleaned, badges);
+        const escaped = escHtml(withBadges);
         const codeBlocks = [];
         const withPlaceholders = escaped.replace(/\`\`\`([\\s\\S]*?)\`\`\`/g, (_, code) => {
           const id = "@@CODEBLOCK_" + codeBlocks.length + "@@";
@@ -202,7 +246,7 @@ export function getMarkdownScript(): string {
           i++;
         }
 
-        return out.join("");
+        return out.join("").replace(/@@BADGE_(\\d+)@@/g, (_, idx) => badges[Number(idx)] || "");
       }
 
       window.megamanEscHtml = escHtml;

@@ -82,4 +82,25 @@ describe("WebUI client Markdown preview renderer", () => {
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
   });
+
+  it("renders multiline GitHub README HTML badges as zero-CDN .md-badge pills", () => {
+    const md = [
+      '<a href="https://github.com/amirreza4710/megaman/actions/workflows/ci.yml">',
+      '  <img src="https://img.shields.io/github/actions/workflow/status/amirreza4710/megaman/ci.yml?branch=main"',
+      '       alt="CI Status" />',
+      "</a>",
+      '<img src="https://img.shields.io/badge/Zero-CDN-blue" alt="Zero CDN" />',
+      '<a href="javascript:alert(1)"><img src="https://img.shields.io/badge/xss-bad-red" alt="Blocked XSS" /></a>',
+    ].join("\n");
+
+    const html = render(md);
+    expect(html).toContain(
+      '<a class="md-badge" href="https://github.com/amirreza4710/megaman/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">CI Status</a>'
+    );
+    expect(html).toContain('<span class="md-badge">Zero CDN</span>');
+    expect(html).toContain('<span class="md-badge">Blocked XSS</span>');
+    expect(html).not.toContain("<img ");
+    expect(html).not.toContain("img.shields.io");
+    expect(html).not.toContain("javascript:");
+  });
 });

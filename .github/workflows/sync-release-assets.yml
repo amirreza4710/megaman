@@ -1,0 +1,39 @@
+name: Sync Release Metadata & Site Manifest
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Sync release metadata
+        run: node scripts/sync-release-metadata.mjs
+
+      - name: Commit & push if changed
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add server.json mcp-manifest.json assets/ docs/ THREAT_MODEL.md SECURITY.md SECURITY_ABUSE_CASES.md README.md README.en.md README.ar.md
+            git commit -m "chore(sync): auto-sync release metadata & site manifest"
+            git push origin main
+          else
+            echo "No metadata drift detected."
+          fi

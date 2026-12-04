@@ -867,6 +867,55 @@
       }
     }
   </style>
+  <style>
+    /* 3-Level Unified Explorer Hub & Live Release Timeline */
+    .tech-chip, code.ltr-inline { direction: ltr; unicode-bidi: isolate; display: inline-block; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code.ltr-inline { background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.18); color: #7dd3fc; padding: 1px 6px; border-radius: 5px; font-size: 0.84em; margin: 0 2px; }
+    .tech-chip { background: rgba(10, 132, 255, 0.12); border: 1px solid rgba(0, 240, 255, 0.28); color: #00f0ff; padding: 4px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; transition: all 0.15s ease; }
+    .tech-chip:hover { background: rgba(0, 240, 255, 0.18); border-color: #00f0ff; transform: translateY(-1px); }
+    .tech-chip-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .levels-section, .timeline-section { margin-block: 64px; }
+    .levels-header, .timeline-header { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+    .level-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
+    .level-tab { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; padding: 10px 18px; border-radius: 10px; cursor: pointer; font-size: 0.92rem; font-weight: 600; transition: all 0.18s ease; }
+    .level-tab.active, .level-tab:hover { background: rgba(0,240,255,0.14); border-color: #00f0ff; color: #00f0ff; box-shadow: 0 0 18px rgba(0,240,255,0.16); }
+    .level-stage { animation: levelFadeIn 0.22s ease; }
+    @keyframes levelFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .level-lead-panel { background: linear-gradient(135deg, rgba(16,24,40,0.92), rgba(11,15,25,0.96)); border: 1px solid rgba(0,240,255,0.2); border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; }
+    .level-headline { font-size: 1.25rem; font-weight: 700; color: #f8fafc; margin: 0 0 8px; }
+    .level-lead { color: #cbd5e1; margin: 0 0 14px; font-size: 0.96rem; line-height: 1.6; }
+    html[dir="rtl"] .level-lead, html[dir="rtl"] .level-card-body { line-height: 1.75; }
+    .level-takeaways { display: flex; flex-wrap: wrap; gap: 8px; }
+    .level-takeaway-pill { background: rgba(0,240,255,0.08); border: 1px solid rgba(0,240,255,0.22); color: #e2e8f0; padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 500; }
+    .levels-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    @media (min-width: 860px) { .levels-grid { grid-template-columns: repeat(3, 1fr); } }
+    .level-card { display: flex; flex-direction: column; justify-content: space-between; background: rgba(22,27,38,0.88); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; padding: 22px 24px; transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+    .level-card:hover { transform: translateY(-2px); border-color: rgba(0,240,255,0.35); box-shadow: 0 8px 24px rgba(0,0,0,0.28); }
+    .level-tag { display: inline-block; align-self: flex-start; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #00f0ff; background: rgba(0,240,255,0.1); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    .level-card-title { font-size: 1.05rem; margin: 4px 0 10px; color: #f8fafc; }
+    .level-card-body { font-size: 0.9rem; color: #94a3b8; line-height: 1.6; margin: 0; }
+    .level-card-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07); font-size: 0.78rem; color: #7dd3fc; font-weight: 600; }
+    .level-commands { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+    .level-cmd-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #0b0f19; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 12px; direction: ltr; }
+    .level-cmd-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; color: #e2e8f0; overflow-x: auto; }
+    .level-cmd-copy { background: rgba(10,132,255,0.15); border: 1px solid rgba(10,132,255,0.4); color: #60a5fa; border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; flex-shrink: 0; }
+    .timeline-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stat-pill { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+    .stat-version { border-color: #00f0ff; color: #00f0ff; background: rgba(0,240,255,0.1); }
+    .timeline-list { display: flex; flex-direction: column; gap: 12px; }
+    .release-card { background: rgba(22,27,38,0.85); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px 18px; }
+    .release-summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 700; color: #f8fafc; list-style: none; }
+    .release-ver { color: #00f0ff; font-family: ui-monospace, monospace; }
+    .release-date { color: #64748b; font-size: 0.84rem; font-weight: 500; }
+    .release-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .release-cat-group { display: flex; flex-direction: column; gap: 6px; }
+    .cat-pill { display: inline-block; width: fit-content; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase; }
+    .cat-added { background: rgba(16,185,129,0.15); color: #34d399; }
+    .cat-changed { background: rgba(10,132,255,0.15); color: #60a5fa; }
+    .cat-fixed { background: rgba(245,158,11,0.15); color: #fbbf24; }
+    .cat-security { background: rgba(239,68,68,0.15); color: #f87171; }
+    .release-bullets { margin: 0; padding-inline-start: 20px; color: #cbd5e1; font-size: 0.88rem; line-height: 1.55; }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -875,7 +924,7 @@
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
         <span data-i18n="brandName">Megaman Central Core</span>
-        <span class="brand-tag">v0.2.1</span>
+        <span class="brand-tag">v0.2.2</span>
       </div>
       <div class="lang-switch" role="group" aria-label="Language switcher">
         <button type="button" class="lang-btn active" data-lang="en">🇬🇧 English</button>
@@ -931,21 +980,8 @@
       </div>
     </section>
 
-    <!-- 3-Level Explanation Switcher -->
-    <section aria-labelledby="levels-heading">
-      <div class="section-head">
-        <div class="section-kicker" data-i18n="levelsKicker">Choose Your Depth</div>
-        <h2 id="levels-heading" data-i18n="levelsHeading">Explain It For Me</h2>
-      </div>
-      <div class="panel">
-        <div class="tab-row" role="tablist" aria-label="Explanation depth">
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-level="beginner" data-i18n="tabBeginner">🌱 Beginner (No coding needed)</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-level="intermediate" data-i18n="tabIntermediate">⚡ Intermediate (Daily AI user)</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-level="advanced" data-i18n="tabAdvanced">🛡️ Advanced (Architect / Security)</button>
-        </div>
-        <div class="level-content" id="level-panel" role="tabpanel" aria-live="polite"></div>
-      </div>
-    </section>
+    <!-- Unified 3-Level Explorer Hub -->
+    <section id="levels-showcase" class="levels-section" aria-label="Unified 3-Level Explorer Hub"></section>
 
     <!-- Interactive Sync Demo -->
     <section aria-labelledby="demo-heading">
@@ -1051,11 +1087,14 @@
       </div>
     </section>
 
+    <!-- Live Changelog & Release Timeline -->
+    <section id="live-changelog" class="timeline-section" aria-label="Live Release Timeline"></section>
+
     <!-- Footer -->
     <footer>
-      <div data-i18n="footerLicense">MIT Licensed · @amirreza4710/megaman-mcp v0.2.1</div>
+      <div data-i18n="footerLicense">MIT Licensed · @amirreza4710/megaman-mcp v0.2.2</div>
       <div class="footer-links">
-        <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer">npm (v0.2.1)</a>
+        <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer">npm (v0.2.2)</a>
         <a href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/amirreza4710/megaman/blob/main/THREAT_MODEL.md" target="_blank" rel="noopener noreferrer">THREAT_MODEL.md</a>
         <a href="https://github.com/amirreza4710/megaman/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
@@ -1112,11 +1151,11 @@
             },
             advanced: {
               title: '3-layer context engineering with SSDLC supply-chain hardening',
-              body: 'Megaman separates prompts into a static cached prefix, an append-only session memory log, and an isolated current objective—maximizing prompt cache hits while preventing context rot. Each project runs under strict Island Isolation, and every release ships with OIDC provenance, a CycloneDX SBOM, and 26 automated security abuse-case tests.',
+              body: 'Megaman separates prompts into a static cached prefix, an append-only session memory log, and an isolated current objective—maximizing prompt cache hits while preventing context rot. Each project runs under strict Island Isolation, and every release ships with OIDC provenance, a CycloneDX SBOM, and 68+ automated security & integration tests.',
               bullets: [
                 '3-Layer Context Engineering: Static Cached Prefix + Append-Only Log + Anti-Bloat Objective.',
                 'Island Isolation: strict repository/stack boundaries with zero cross-project leakage.',
-                'Hardened SSDLC: npm OIDC provenance, CycloneDX SBOM (sbom.cdx.json), and 26 abuse-case tests.'
+                'Hardened SSDLC: npm OIDC provenance, CycloneDX SBOM (sbom.cdx.json), and 68+ automated tests.'
               ]
             }
           },
@@ -1210,7 +1249,7 @@
           setupTabJson: '🧩 Manual JSON Config',
           promptHeader: 'Copy & paste into Cursor, Claude, Antigravity, or ChatGPT',
           agentPromptText: 'Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.',
-          footerLicense: 'MIT Licensed · @amirreza4710/megaman-mcp v0.2.1'
+          footerLicense: 'MIT Licensed · @amirreza4710/megaman-mcp v0.2.2'
         },
 
         fa: {
@@ -1259,11 +1298,11 @@
             },
             advanced: {
               title: 'مهندسی کانتکست سه‌لایه با سخت‌سازی امنیتی SSDLC',
-              body: 'مگامن پرامپت‌ها را به سه لایه جدا می‌کند: پیشوند ایستای قابل کش، حافظه ترتیبی افزایشی و هدف ایزوله فعلی؛ این ساختار نرخ اصابت کش (Cache Hit) را بالا می‌برد و از فرسایش کانتکست جلوگیری می‌کند. هر پروژه با قانون ایزولاسیون جزیره‌ای (Island Isolation) جدا می‌شود و هر نسخه با OIDC provenance، فایل CycloneDX SBOM و ۲۶ تست خودکار سوءاستفاده امنیتی عرضه می‌گردد.',
+              body: 'مگامن پرامپت‌ها را به سه لایه جدا می‌کند: پیشوند ایستای قابل کش، حافظه ترتیبی افزایشی و هدف ایزوله فعلی؛ این ساختار نرخ اصابت کش (Cache Hit) را بالا می‌برد و از فرسایش کانتکست جلوگیری می‌کند. هر پروژه با قانون ایزولاسیون جزیره‌ای (Island Isolation) جدا می‌شود و هر نسخه با OIDC provenance، فایل CycloneDX SBOM و ۶۸+ تست خودکار امنیتی و یکپارچگی عرضه می‌گردد.',
               bullets: [
                 'مهندسی کانتکست ۳ لایه: پیشوند کش‌شده + لاگ افزایشی + هدف بدون شلوغی.',
                 'ایزولاسیون جزیره‌ای: مرزبندی دقیق مخزن و استک بدون نشت بین پروژه‌ها.',
-                'امنیت زنجیره تأمین: امضای OIDC در npm، فایل sbom.cdx.json و ۲۶ تست امنیتی.'
+                'امنیت زنجیره تأمین: امضای OIDC در npm، فایل sbom.cdx.json و ۶۸+ تست خودکار.'
               ]
             }
           },
@@ -1357,7 +1396,7 @@
           setupTabJson: '🧩 کانفیگ دستی JSON',
           promptHeader: 'کپی کنید و به Cursor، Claude، Antigravity یا ChatGPT بدهید',
           agentPromptText: 'سرور MCP پکیج @amirreza4710/megaman-mcp را با دستور npx -y @amirreza4710/megaman-mcp برای این پروژه نصب و تنظیم کن، نسخه Node.js 22+ را چک کن و بعد از اتصال فایل BOOT.md را بخوان تا مطمئن شویم کار می‌کند.',
-          footerLicense: 'لایسنس MIT · @amirreza4710/megaman-mcp v0.2.1'
+          footerLicense: 'لایسنس MIT · @amirreza4710/megaman-mcp v0.2.2'
         },
 
         ar: {
@@ -1406,11 +1445,11 @@
             },
             advanced: {
               title: 'هندسة سياق من 3 طبقات مع تحصين أمني SSDLC',
-              body: 'يفصل ميغامان السياق إلى بادئة ثابتة قابلة للتخزين المؤقت، وسجل ذاكرة جلسة تراكمي، وهدف حالي معزول لرفع نسبة Cache Hit ومنع تدهور السياق. يعمل كل مشروع بعزل كامل (Island Isolation)، وتصدر النسخ بتوقيع OIDC وملف CycloneDX SBOM و26 اختباراً أمنياً آلياً.',
+              body: 'يفصل ميغامان السياق إلى بادئة ثابتة قابلة للتخزين المؤقت، وسجل ذاكرة جلسة تراكمي، وهدف حالي معزول لرفع نسبة Cache Hit ومنع تدهور السياق. يعمل كل مشروع بعزل كامل (Island Isolation)، وتصدر النسخ بتوقيع OIDC وملف CycloneDX SBOM و68+ اختباراً آلياً.',
               bullets: [
                 'هندسة سياق ثلاثية: بادئة مخزنة مؤقتاً + سجل تراكمي + هدف خالٍ من الحشو.',
                 'عزل المشاريع (Island Isolation): حدود صارمة للمستودع والتقنيات دون تداخل.',
-                'أمان سلسلة التوريد: توثيق OIDC على npm، وملف sbom.cdx.json، و26 اختبار إساءة استخدام.'
+                'أمان سلسلة التوريد: توثيق OIDC على npm، وملف sbom.cdx.json، و68+ اختباراً آلياً.'
               ]
             }
           },
@@ -1504,7 +1543,7 @@
           setupTabJson: '🧩 إعداد JSON يدوي',
           promptHeader: 'انسخ وألصق في Cursor أو Claude أو Antigravity أو ChatGPT',
           agentPromptText: 'قم بتثبيت وإعداد خادم MCP للحزمة @amirreza4710/megaman-mcp باستخدام الأمر npx -y @amirreza4710/megaman-mcp لهذا المشروع، وتأكد من توفر Node.js 22+، ثم اقرأ ملف BOOT.md للتحقق من نجاح الاتصال.',
-          footerLicense: 'رخصة MIT · @amirreza4710/megaman-mcp v0.2.1'
+          footerLicense: 'رخصة MIT · @amirreza4710/megaman-mcp v0.2.2'
         }
       };
 
@@ -1514,36 +1553,11 @@
       let currentScenarioIndex = 0;
       let currentTool = 'Cursor';
 
-      const levelPanel = document.getElementById('level-panel');
       const scenarioControls = document.getElementById('scenario-controls');
       const corePayload = document.getElementById('core-payload');
       const toolsRow = document.getElementById('tools-row');
       const compareWithout = document.getElementById('compare-without');
       const compareWith = document.getElementById('compare-with');
-
-      function renderLevel() {
-        const t = I18N[currentLang];
-        const data = t.levels[currentLevel];
-        levelPanel.innerHTML = '';
-
-        const h3 = document.createElement('h3');
-        h3.textContent = data.title;
-
-        const p = document.createElement('p');
-        p.textContent = data.body;
-
-        const ul = document.createElement('ul');
-        ul.className = 'level-bullets';
-        data.bullets.forEach((item) => {
-          const li = document.createElement('li');
-          li.textContent = item;
-          ul.appendChild(li);
-        });
-
-        levelPanel.appendChild(h3);
-        levelPanel.appendChild(p);
-        levelPanel.appendChild(ul);
-      }
 
       function renderDemo(flashCore) {
         const t = I18N[currentLang];
@@ -1614,25 +1628,12 @@
           btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
         });
 
-        renderLevel();
         renderDemo(false);
       }
 
       document.querySelectorAll('.lang-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           applyLanguage(btn.getAttribute('data-lang'));
-        });
-      });
-
-      document.querySelectorAll('.tab-btn[data-level]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          currentLevel = btn.getAttribute('data-level');
-          document.querySelectorAll('.tab-btn[data-level]').forEach((tab) => {
-            const active = tab === btn;
-            tab.classList.toggle('active', active);
-            tab.setAttribute('aria-selected', active ? 'true' : 'false');
-          });
-          renderLevel();
         });
       });
 
@@ -1720,5 +1721,7 @@
       }
     })();
   </script>
+  <script src="./content-levels.js"></script>
+  <script src="./release-ui.js"></script>
 </body>
 </html>

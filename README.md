@@ -23,13 +23,13 @@
 
 هسته مرکزی **مگامن** یک چارچوب متن‌باز (Open-Source Framework) برای ارکستراسیون چندایجنتی (Multi-Agent Orchestration)، همگام‌سازی یکپارچه بین ابزارها و هارنس‌های مختلف هوش مصنوعی (`Google Antigravity`، `OpenAI Codex`، `OpenCode`، `Claude Code`، `Cursor` و `ChatGPT`) و مدیریت هوشمند کانتکست و بهینه‌سازی مصرف توکن (Token Economy) است.
 
-## قابلیت‌های کلیدی نسخه `v0.2.0` (Local-First Suite)
+## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.2.2<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-- **RAG محلی + رابط وب Obsidian (`megaman ui`)**: جستجوی برداری محلی و رابط کاربری سه‌ستونه تیره روی `127.0.0.1` با به‌روزرسانی زنده SSE و محافظت در برابر DNS Rebinding و Path Traversal.
+- **RAG محلی + رابط وب Obsidian (`megaman ui`)**: جستجوی برداری محلی، گراف دانش دوبعدی (2D Knowledge Graph)، پشتیبانی کامل RTL/LTR، پورت خودکار با fallback و رابط کاربری سه‌ستونه تیره روی `127.0.0.1` بدون هیچ CDN خارجی، همراه با به‌روزرسانی زنده SSE و محافظت در برابر DNS Rebinding و Path Traversal.
 - **تحویل کانتکست مبتنی بر گیت (`Git Handoff`)**: ایجاد و بازیابی آنی وضعیت جلسه در بین ایجنت‌ها و شاخه‌ها (`create_handoff` / `resume_latest_handoff`).
 - **همگام‌سازی چند-IDE (`Multi-IDE Sync`)**: هم‌ترازی خودکار قوانین بین Cursor، Windsurf، Claude Code، Copilot و Antigravity (`megaman sync`).
 - **لینتر تعارض قوانین (`Conflict Linter`)**: کشف انحراف و تضاد بین فایل‌های قوانین (`check_rule_drift`، `audit_rule_conflicts` و `megaman lint`).
-- **۹ ابزار MCP و CLI یکپارچه (`megaman`)**: مجموعه کامل ابزارهای MCP همگام با `mcp-manifest.json` و دستورات `index`، `ui`، `sync`، `doctor`، `lint` و `handoff`.
+- **۹ ابزار MCP و CLI یکپارچه (`megaman-mcp` و `megaman`)**: مجموعه کامل ابزارهای MCP (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`) همگام با `mcp-manifest.json` و دستورات `index`، `ui`، `sync`، `doctor`، `lint` و `handoff`.
 
 ## ساختار ستون‌های اصلی (Core Pillars)
 

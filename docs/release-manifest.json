@@ -1,0 +1,179 @@
+{
+  "version": "0.2.2",
+  "generatedFrom": [
+    "package.json",
+    "mcp-manifest.json",
+    "CHANGELOG.md"
+  ],
+  "toolCount": 9,
+  "tools": [
+    {
+      "name": "read_megaman_doc",
+      "requires_approval": false
+    },
+    {
+      "name": "sync_megaman_branch",
+      "requires_approval": true
+    },
+    {
+      "name": "get_project_status",
+      "requires_approval": false
+    },
+    {
+      "name": "search_knowledge",
+      "requires_approval": false
+    },
+    {
+      "name": "get_related_notes",
+      "requires_approval": false
+    },
+    {
+      "name": "create_handoff",
+      "requires_approval": false
+    },
+    {
+      "name": "resume_latest_handoff",
+      "requires_approval": false
+    },
+    {
+      "name": "check_rule_drift",
+      "requires_approval": false
+    },
+    {
+      "name": "audit_rule_conflicts",
+      "requires_approval": false
+    }
+  ],
+  "cliCommands": [
+    "index",
+    "ui",
+    "sync",
+    "doctor",
+    "lint",
+    "handoff"
+  ],
+  "releases": [
+    {
+      "version": "0.2.2",
+      "date": "2026-12-04",
+      "sections": {
+        "Changed": [
+          "Upgraded Obsidian WebUI Markdown preview renderer (`src/webui/client/markdown-script.ts`) with GFM tables (`<thead>`/`<tbody>`), standard/local/external link rendering with strict XSS protocol guard (`javascript:`/`data:`/`vbscript:` blocked), styled inline file/license badges for non-`.md` relative links, RTL Arabic/Persian blockquotes with inline formatting and logical padding, clean stripping of raw HTML layout wrappers (`<div>`/`<p>`/`<br>`) without weakening XSS escaping, and clean Connections tab labels (stripping wrapping backticks)."
+        ]
+      }
+    },
+    {
+      "version": "0.2.1",
+      "date": "2026-12-04",
+      "sections": {
+        "Fixed": [
+          "CLI immediate exit bug (`megaman ui` staying alive with `SIGINT`/`SIGTERM` shutdown and symlink-safe entrypoint), Windows `EACCES`/`EADDRINUSE` automatic port fallback with dynamic Host/Origin security sync, Windows CRLF/UTF-8 BOM frontmatter parsing in WebUI Preview, sidebar Markdown escape cleanup, and Connections tab `[object Object]` & duplicate/self-match RAG neighbors."
+        ],
+        "Changed": [
+          "Obsidian-grade WebUI overhaul (Properties card, Preview/Split/Edit switcher, Global/Local 2D Knowledge Graph with label de-overlapping, dark scrollbars, clean wikilink/ghost chips), updated README SVG banner to `v0.2.1`, and refreshed `THREAT_MODEL.md`, `SECURITY.md`, and `SECURITY_ABUSE_CASES.md` for `v0.2.x`."
+        ]
+      }
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-04",
+      "sections": {
+        "Added": [
+          "**Local RAG & Obsidian WebUI (`megaman ui`)**: Local vector indexing (`.megaman/vectors/`), markdown graph resolution, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with live SSE updates (`/api/activity`, `/api/conflicts`).",
+          "**Git Handoff (`create_handoff` / `resume_latest_handoff`)**: Structured session handoff checkpoints backed by Git state collection.",
+          "**Multi-IDE Sync (`megaman sync` / `megaman doctor`)**: Rule synchronization and drift detection across Cursor, Windsurf, Claude Code, Copilot, and Antigravity.",
+          "**Conflict Linter (`megaman lint` / `check_rule_drift` / `audit_rule_conflicts`)**: Automated detection of rule drift and contradictions.",
+          "**9-Tool MCP Suite & `megaman` CLI**: Full 9-tool MCP runtime synced 1-to-1 with `mcp-manifest.json` and `TelemetryEventBus`, plus `index`, `ui`, `sync`, `doctor`, `lint`, and `handoff` CLI commands."
+        ],
+        "Changed": [
+          "Consolidated WebUI into modular `src/webui/server/*` and `src/webui/client/*` with zero React/TSX dependencies and single-step `tsc` build.",
+          "Aligned `.npmignore` with `package.json` `files` whitelist so `server.json` and `mcp-manifest.json` are included in the published tarball."
+        ],
+        "Security": [
+          "Hardened local WebUI HTTP server with `127.0.0.1` binding, DNS Rebinding Host/Origin guard, Path Traversal guard, and CSP headers."
+        ]
+      }
+    },
+    {
+      "version": "0.1.6",
+      "date": "2026-12-03",
+      "sections": {
+        "Fixed": [
+          "`read_megaman_doc` now resolves whitelisted documents from workspace root, `docs/`, or bundled package files (fixes `E_INTERNAL` when run via `npx` outside the repo)",
+          "`serverInfo` and `get_project_status` now read package name and version dynamically from the bundled `package.json`",
+          "Bundled `BOOT.md`, `MEGA_RECORDS.md`, `CHANGELOG.md`, and `MCP_MEGA_PROMPT.md` in the published npm tarball"
+        ]
+      }
+    },
+    {
+      "version": "0.1.5",
+      "date": "2026-12-02",
+      "sections": {
+        "Changed": [
+          "Migrated package scope to `@amirreza4710/megaman-mcp`",
+          "First release published via npm Trusted Publishing (OIDC) with provenance (`trust id: 523a6fa5-6eef-4670-ae64-622a4521dd2b`)"
+        ]
+      }
+    },
+    {
+      "version": "0.1.4",
+      "date": "2026-12-02",
+      "sections": {
+        "Changed": [
+          "Removed `registry-url` from `actions/setup-node` in `publish.yml` so npm OIDC Trusted Publishing runs without dummy `_authToken`",
+          "First release published via npm Trusted Publishing (OIDC) with provenance"
+        ]
+      }
+    },
+    {
+      "version": "0.1.3",
+      "date": "2026-12-02",
+      "sections": {
+        "Changed": [
+          "Upgraded `npm` to `latest` (`>=11.5.1`) in `publish.yml` for OIDC Trusted Publishing",
+          "First release published via npm Trusted Publishing (OIDC) with provenance"
+        ]
+      }
+    },
+    {
+      "version": "0.1.2",
+      "date": "2026-12-02",
+      "sections": {
+        "Changed": [
+          "Fixed bash quoting in `publish.yml` (`Extract version` step)",
+          "First release published via npm Trusted Publishing (OIDC) with provenance"
+        ]
+      }
+    },
+    {
+      "version": "0.1.1",
+      "date": "2026-12-02",
+      "sections": {
+        "Changed": [
+          "CI migrated to Node 22 (`vitest` 5 requires `>=22.12.0`)",
+          "`@types/node` updated to `^22.12.0`"
+        ]
+      }
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-02",
+      "sections": {
+        "Added": [
+          "Initial MCP Server release",
+          "Tools: `read_megaman_doc`, `sync_megaman_branch`, `get_project_status`",
+          "Resources: `megaman://docs/{docName}`",
+          "Installable via `npx -y megaman-mcp`"
+        ],
+        "Security": [
+          "SSDLC/SPLC phase 0-7 complete (release automation + CycloneDX SBOM)",
+          "Threat model (STRIDE + OWASP LLM) in `THREAT_MODEL.md`",
+          "26 abuse cases (AC-01..AC-26) with automated tests",
+          "CodeQL + `npm audit` + Gitleaks as hard CI gates",
+          "OIDC Trusted Publishing (no long-lived npm token)",
+          "Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)"
+        ]
+      }
+    }
+  ]
+}

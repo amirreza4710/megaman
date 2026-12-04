@@ -9,6 +9,15 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+### Added
+- Zero-CDN local `.md-badge` pill rendering for GitHub README HTML badges in WebUI preview (`extractHtmlBadges` in `src/webui/client/markdown-script.ts`).
+
+### Fixed
+- Refactored `.github/workflows/deploy-pages.yml` into the official 2-job (`build` + `deploy`) GitHub Pages pattern to eliminate `Multiple artifacts named "github-pages"` failures on re-runs.
+
+### Changed
+- Synced landing page (`docs/index.html`) version badges and documentation to `v0.2.2`.
+
 ## [0.2.2] - 2026-12-04
 
 ### Changed
@@ -91,6 +100,7 @@ Full release notes (auto-generated from commits) are available on
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
 
+[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.2.2...HEAD
 [0.2.2]: https://github.com/amirreza4710/megaman/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/amirreza4710/megaman/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0

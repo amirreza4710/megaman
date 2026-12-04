@@ -1,13 +1,13 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.amirreza4710/megaman-mcp",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "Megaman Central Core as an MCP Server (SSDLC-hardened)",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@amirreza4710/megaman-mcp",
-      "version": "0.1.6",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       }

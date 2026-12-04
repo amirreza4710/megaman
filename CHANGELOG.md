@@ -9,6 +9,22 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
+### Added
+- **Local RAG & Obsidian WebUI (`megaman ui`)**: Local vector indexing (`.megaman/vectors/`), markdown graph resolution, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with live SSE updates (`/api/activity`, `/api/conflicts`).
+- **Git Handoff (`create_handoff` / `resume_latest_handoff`)**: Structured session handoff checkpoints backed by Git state collection.
+- **Multi-IDE Sync (`megaman sync` / `megaman doctor`)**: Rule synchronization and drift detection across Cursor, Windsurf, Claude Code, Copilot, and Antigravity.
+- **Conflict Linter (`megaman lint` / `check_rule_drift` / `audit_rule_conflicts`)**: Automated detection of rule drift and contradictions.
+- **9-Tool MCP Suite & `megaman` CLI**: Full 9-tool MCP runtime synced 1-to-1 with `mcp-manifest.json` and `TelemetryEventBus`, plus `index`, `ui`, `sync`, `doctor`, `lint`, and `handoff` CLI commands.
+
+### Changed
+- Consolidated WebUI into modular `src/webui/server/*` and `src/webui/client/*` with zero React/TSX dependencies and single-step `tsc` build.
+- Aligned `.npmignore` with `package.json` `files` whitelist so `server.json` and `mcp-manifest.json` are included in the published tarball.
+
+### Security
+- Hardened local WebUI HTTP server with `127.0.0.1` binding, DNS Rebinding Host/Origin guard, Path Traversal guard, and CSP headers.
+
 ## [0.1.6] - 2026-12-03
 
 ### Fixed
@@ -61,3 +77,5 @@ Full release notes (auto-generated from commits) are available on
 - CodeQL + `npm audit` + Gitleaks as hard CI gates
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
+
+[0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0

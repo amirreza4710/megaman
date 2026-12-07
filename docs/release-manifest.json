@@ -59,6 +59,7 @@
       "sections": {
         "Fixed": [
           "Remove personal docs from npm package, remove `PACKAGE_ROOT` fallback in sync and doc-read, remove default handoff wikilinks.",
+          "Remove all traces of a private client project from public docs and examples.",
           "Refactored `.github/workflows/deploy-pages.yml` into the official 2-job (`build` + `deploy`) GitHub Pages pattern to eliminate `Multiple artifacts named \"github-pages\"` failures on re-runs."
         ],
         "Added": [

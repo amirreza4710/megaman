@@ -95,4 +95,16 @@ describe("Island isolation (P0 leak prevention)", () => {
     expect(packedPaths).not.toContain("MCP_MEGA_PROMPT.md");
     expect(packedPaths.some((p) => p.toLowerCase().includes("forooshyar"))).toBe(false);
   }, 30000);
+
+  it("Test 5 — public docs guard: HANDOVER_SYSTEM_TRANSFER.md, ISLAND_TEMPLATE.md, and AGENT_STYLE.md contain no Forooshyar traces", () => {
+    for (const docName of [
+      "HANDOVER_SYSTEM_TRANSFER.md",
+      "ISLAND_TEMPLATE.md",
+      "AGENT_STYLE.md",
+    ]) {
+      const content = readFileSync(path.resolve(process.cwd(), docName), "utf8");
+      expect(content.toLowerCase()).not.toContain("forooshyar");
+      expect(content).not.toContain("فروشیار");
+    }
+  });
 });

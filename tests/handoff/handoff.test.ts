@@ -97,7 +97,7 @@ describe("checkpoint-store", () => {
 
     expect(second.filePath).toContain(path.join(".megaman", "sessions"));
     expect(second.markdown).toContain("---\n");
-    expect(second.markdown).toContain("[[BOOT]]");
+    expect(second.markdown).not.toContain("[[BOOT]]");
     expect(second.markdown).toContain("[[AGENT_STYLE]]");
 
     const latest = await loadLatestCheckpoint(dir);

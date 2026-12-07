@@ -1,12 +1,9 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { ALL_ADAPTERS, getAdapter } from "./adapters/index.js";
 import { computeSha256, normalizeLineEndings } from "./hash.js";
 import type { IdeTarget, RuleAdapter, SyncItemResult, SyncReport } from "./types.js";
-
-const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 export function resolveCanonicalSource(cwd: string, sourcePath?: string): string {
   if (sourcePath) {
@@ -17,16 +14,13 @@ export function resolveCanonicalSource(cwd: string, sourcePath?: string): string
     return resolved;
   }
 
-  const candidates = [
-    path.resolve(cwd, "BOOT.md"),
-    path.resolve(PACKAGE_ROOT, "BOOT.md"),
-  ];
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) {
-      return candidate;
-    }
+  const candidate = path.resolve(cwd, "BOOT.md");
+  if (existsSync(candidate)) {
+    return candidate;
   }
-  throw new Error(`Canonical rule source BOOT.md not found in ${cwd} or package root`);
+  throw new Error(
+    `Canonical rule source BOOT.md not found in ${cwd}. Create a project BOOT.md from templates/BOOT.template.md, then run megaman sync.`,
+  );
 }
 
 export function selectAdapters(targets?: IdeTarget[]): readonly RuleAdapter[] {

@@ -1,6 +1,6 @@
 # SECURITY_ABUSE_CASES.md
 > موارد سوءاستفاده (Abuse Cases) و تست‌های امنیتی پروژه **Megaman MCP** (`v0.2.1`)
-> نسخه: `0.2.2` | مالک: تیم امنیت Megaman (`amirreza4710/megaman`)
+> نسخه: `0.2.3` | مالک: تیم امنیت Megaman (`amirreza4710/megaman`)
 > تاریخ بازبینی: `2026-12-04`
 > مرتبط: [`THREAT_MODEL.md`](./THREAT_MODEL.md) · [`SECURITY.md`](./SECURITY.md)
 

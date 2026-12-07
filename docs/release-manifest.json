@@ -1,5 +1,5 @@
 {
-  "version": "0.2.2",
+  "version": "0.2.3",
   "generatedFrom": [
     "package.json",
     "mcp-manifest.json",
@@ -53,6 +53,22 @@
     "handoff"
   ],
   "releases": [
+    {
+      "version": "0.2.3",
+      "date": "2026-12-08",
+      "sections": {
+        "Fixed": [
+          "Remove personal docs from npm package, remove `PACKAGE_ROOT` fallback in sync and doc-read, remove default handoff wikilinks.",
+          "Refactored `.github/workflows/deploy-pages.yml` into the official 2-job (`build` + `deploy`) GitHub Pages pattern to eliminate `Multiple artifacts named \"github-pages\"` failures on re-runs."
+        ],
+        "Added": [
+          "Zero-CDN local `.md-badge` pill rendering for GitHub README HTML badges in WebUI preview (`extractHtmlBadges` in `src/webui/client/markdown-script.ts`)."
+        ],
+        "Changed": [
+          "Synced landing page (`docs/index.html`) version badges and documentation to `v0.2.2`."
+        ]
+      }
+    },
     {
       "version": "0.2.2",
       "date": "2026-12-04",

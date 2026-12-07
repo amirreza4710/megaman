@@ -3,7 +3,7 @@ import path from "node:path";
 import type { GitState } from "./git-collector.js";
 
 const SESSIONS_REL_DIR = path.join(".megaman", "sessions");
-const DEFAULT_WIKILINKS = ["BOOT", "HANDOVER_SYSTEM_TRANSFER", "CHANGELOG"];
+const DEFAULT_WIKILINKS: string[] = [];
 
 export interface CheckpointInput {
   summary: string;

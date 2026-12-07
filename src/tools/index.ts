@@ -25,12 +25,11 @@ function resolveDocPath(docName: string): string {
   const candidates = [
     path.resolve(process.cwd(), docName),
     path.resolve(process.cwd(), "docs", docName),
-    path.resolve(PACKAGE_ROOT, docName),
   ];
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate;
   }
-  return candidates[2];
+  return candidates[0];
 }
 
 function wrapErr(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {

@@ -23,7 +23,7 @@
 
 النواة المركزية **ميغومان (مگامن)** هي إطار عمل مفتوح المصدر (Open-Source Framework) لتنسيق الوكلاء المتعددين (Multi-Agent Orchestration)، والمزامنة الموحدة بين مختلف أدوات وبيئات الذكاء الاصطناعي (`Google Antigravity`، `OpenAI Codex`، `OpenCode`، `Claude Code`، `Cursor`، و`ChatGPT`)، مع إدارة ذكية للسياق واقتصاد التوكنات (Token Economy).
 
-## أبرز ميزات الإصدار `<!-- MEGAMAN:VERSION -->v0.2.2<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## أبرز ميزات الإصدار `<!-- MEGAMAN:VERSION -->v0.2.3<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
 - **RAG محلي + واجهة ويب Obsidian (`megaman ui`)**: بحث متجهي محلي، رسم بياني للمعرفة ثنائي الأبعاد (2D Knowledge Graph)، دعم RTL/LTR، منفذ تلقائي (auto port fallback)، وواجهة داكنة ثلاثية الأجزاء على `127.0.0.1` بدون أي CDN خارجي، مع تحديثات SSE المباشرة وحماية ضد DNS Rebinding وPath Traversal.
 - **تسليم السياق عبر Git (`Git Handoff`)**: إنشاء واستئناف ملخصات الجلسات بين الوكلاء والفروع (`create_handoff` / `resume_latest_handoff`).

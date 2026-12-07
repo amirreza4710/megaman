@@ -9,6 +9,11 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-08
+
+### Fixed
+- Remove personal docs from npm package, remove `PACKAGE_ROOT` fallback in sync and doc-read, remove default handoff wikilinks.
+
 ### Added
 - Zero-CDN local `.md-badge` pill rendering for GitHub README HTML badges in WebUI preview (`extractHtmlBadges` in `src/webui/client/markdown-script.ts`).
 

@@ -13,6 +13,7 @@ Full release notes (auto-generated from commits) are available on
 
 ### Fixed
 - Remove personal docs from npm package, remove `PACKAGE_ROOT` fallback in sync and doc-read, remove default handoff wikilinks.
+- Remove all Forooshyar traces from public docs and examples.
 
 ### Added
 - Zero-CDN local `.md-badge` pill rendering for GitHub README HTML badges in WebUI preview (`extractHtmlBadges` in `src/webui/client/markdown-script.ts`).

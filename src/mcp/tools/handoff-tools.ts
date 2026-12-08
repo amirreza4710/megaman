@@ -19,7 +19,7 @@ export function estimateTokens(text: string): number {
 
 export function formatResumeBrief(
   checkpoint: LoadedCheckpoint,
-  currentGit?: { branch: string | null; recentCommits: string[] },
+  currentGit?: { branch: string | null; recentCommits: string[]; status?: string[] },
   now: Date = new Date(),
 ): string {
   const { metadata } = checkpoint;
@@ -42,9 +42,11 @@ export function formatResumeBrief(
     }
   }
 
+  const changedCount = currentGit?.status?.length ?? metadata.changedFilesCount ?? 0;
+
   lines.push(
     `Handoff: ${metadata.id}`,
-    `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch}`,
+    `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch} | Changed: ${changedCount} file(s)`,
     `Summary: ${metadata.summary}`,
   );
 
@@ -52,6 +54,20 @@ export function formatResumeBrief(
     lines.push("Next:");
     for (const step of metadata.nextSteps.slice(0, 5)) {
       lines.push(`- ${step}`);
+    }
+  }
+
+  if (metadata.failingTests && metadata.failingTests.length > 0) {
+    lines.push("Failing tests:");
+    for (const test of metadata.failingTests.slice(0, 5)) {
+      lines.push(`- ${test}`);
+    }
+  }
+
+  if (metadata.openTodos && metadata.openTodos.length > 0) {
+    lines.push("Open todos:");
+    for (const todo of metadata.openTodos.slice(0, 5)) {
+      lines.push(`- ${todo}`);
     }
   }
 
@@ -83,18 +99,23 @@ export function registerHandoffTools(
       summary: z.string().min(1).max(1000),
       nextSteps: z.array(z.string().max(300)).max(10).optional(),
       relatedDocs: z.array(z.string().max(100)).max(10).optional(),
+      failingTests: z.array(z.string().max(300)).max(20).optional(),
+      openTodos: z.array(z.string().max(300)).max(20).optional(),
     },
-    async ({ summary, nextSteps, relatedDocs }) => {
+    async ({ summary, nextSteps, relatedDocs, failingTests, openTodos }) => {
       try {
         assertNotSecret(summary);
         assertNoPromptInjection(summary);
-        for (const step of nextSteps ?? []) {
-          assertNotSecret(step);
-          assertNoPromptInjection(step);
+        for (const item of [...(nextSteps ?? []), ...(failingTests ?? []), ...(openTodos ?? [])]) {
+          assertNotSecret(item);
+          assertNoPromptInjection(item);
         }
 
         const git = await collectGitState(cwd);
-        const saved = await saveCheckpoint({ summary, nextSteps, relatedDocs, git }, cwd);
+        const saved = await saveCheckpoint(
+          { summary, nextSteps, relatedDocs, failingTests, openTodos, git },
+          cwd,
+        );
 
         return {
           content: [
@@ -129,7 +150,8 @@ export function registerHandoffTools(
           };
         }
 
-        const brief = formatResumeBrief(latest);
+        const currentGit = await collectGitState(cwd);
+        const brief = formatResumeBrief(latest, currentGit);
         return {
           content: [{ type: "text", text: brief }],
         };

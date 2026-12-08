@@ -20,6 +20,7 @@ export interface CheckpointMetadata {
   createdAt: string;
   branch: string;
   headSha?: string;
+  changedFilesCount?: number;
   isGitRepo: boolean;
   summary: string;
   nextSteps: string[];
@@ -64,7 +65,11 @@ export function serializeCheckpoint(input: CheckpointInput): {
   const id = buildCheckpointId(now);
   const createdAt = now.toISOString();
   const branch = input.git.branch ?? "none";
+  const headSha = input.git.recentCommits[0]?.split(/\s+/)[0]?.trim() || undefined;
+  const changedFilesCount = input.git.status.length;
   const nextSteps = (input.nextSteps ?? []).map((s) => s.trim()).filter(Boolean);
+  const failingTests = (input.failingTests ?? []).map((s) => s.trim()).filter(Boolean);
+  const openTodos = (input.openTodos ?? []).map((s) => s.trim()).filter(Boolean);
   const rawDocs = [...DEFAULT_WIKILINKS, ...(input.relatedDocs ?? [])];
   const wikilinks = Array.from(new Set(rawDocs.map(formatWikilink).filter((w) => w !== "[[]]")));
 
@@ -72,10 +77,14 @@ export function serializeCheckpoint(input: CheckpointInput): {
     id,
     createdAt,
     branch,
+    ...(headSha ? { headSha } : {}),
+    changedFilesCount,
     isGitRepo: input.git.isGitRepo,
     summary: input.summary.trim(),
     nextSteps,
     wikilinks,
+    ...(failingTests.length > 0 ? { failingTests } : {}),
+    ...(openTodos.length > 0 ? { openTodos } : {}),
   };
 
   const yamlLines = [
@@ -83,6 +92,8 @@ export function serializeCheckpoint(input: CheckpointInput): {
     `id: "${sanitizeYamlScalar(id)}"`,
     `createdAt: "${sanitizeYamlScalar(createdAt)}"`,
     `branch: "${sanitizeYamlScalar(branch)}"`,
+    ...(headSha ? [`headSha: "${sanitizeYamlScalar(headSha)}"`] : []),
+    `changedFilesCount: ${changedFilesCount}`,
     `isGitRepo: ${input.git.isGitRepo}`,
     `summary: "${sanitizeYamlScalar(metadata.summary)}"`,
   ];
@@ -99,6 +110,18 @@ export function serializeCheckpoint(input: CheckpointInput): {
   yamlLines.push("wikilinks:");
   for (const link of wikilinks) {
     yamlLines.push(`  - "${sanitizeYamlScalar(link)}"`);
+  }
+  if (failingTests.length > 0) {
+    yamlLines.push("failingTests:");
+    for (const test of failingTests) {
+      yamlLines.push(`  - "${sanitizeYamlScalar(test)}"`);
+    }
+  }
+  if (openTodos.length > 0) {
+    yamlLines.push("openTodos:");
+    for (const todo of openTodos) {
+      yamlLines.push(`  - "${sanitizeYamlScalar(todo)}"`);
+    }
   }
   yamlLines.push("---");
 
@@ -121,6 +144,14 @@ export function serializeCheckpoint(input: CheckpointInput): {
 
   if (input.git.diffStat) {
     bodyLines.push("", "### Diff Stat", "```", input.git.diffStat, "```");
+  }
+
+  if (failingTests.length > 0) {
+    bodyLines.push("", "## Failing Tests", ...failingTests.map((t) => `- ${t}`));
+  }
+
+  if (openTodos.length > 0) {
+    bodyLines.push("", "## Open Todos", ...openTodos.map((t) => `- ${t}`));
   }
 
   bodyLines.push("", "## Related", wikilinks.join(" "), "");
@@ -167,14 +198,26 @@ export function parseCheckpointMarkdown(raw: string, filePath: string): LoadedCh
       .filter(Boolean);
   };
 
+  const headSha = getScalar("headSha") || undefined;
+  const changedFilesRaw = getScalar("changedFilesCount");
+  const changedFilesCount = changedFilesRaw ? Number(changedFilesRaw) : undefined;
+  const failingTests = getList("failingTests");
+  const openTodos = getList("openTodos");
+
   const metadata: CheckpointMetadata = {
     id: getScalar("id") || path.basename(filePath, ".md"),
     createdAt: getScalar("createdAt"),
     branch: getScalar("branch") || "none",
+    ...(headSha ? { headSha } : {}),
+    ...(changedFilesCount !== undefined && !Number.isNaN(changedFilesCount)
+      ? { changedFilesCount }
+      : {}),
     isGitRepo: getScalar("isGitRepo") === "true",
     summary: getScalar("summary"),
     nextSteps: getList("nextSteps"),
     wikilinks: getList("wikilinks"),
+    ...(failingTests.length > 0 ? { failingTests } : {}),
+    ...(openTodos.length > 0 ? { openTodos } : {}),
   };
 
   return { filePath, metadata, body: body.trim() };

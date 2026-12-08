@@ -73,7 +73,8 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       return 0;
     }
     if (cmd === "doctor") {
-      if (rest.includes("--pre-exit")) {
+      if (rest.includes("--pre-exit") || rest.includes("--pre-commit")) {
+        const isPreCommit = rest.includes("--pre-commit");
         const git = await collectGitState(cwd);
         if (git.isGitRepo && git.status.length > 0) {
           const latest = await loadLatestCheckpoint(cwd);
@@ -81,8 +82,9 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
             latest !== null &&
             Date.now() - new Date(latest.metadata.createdAt).getTime() <= 24 * 60 * 60 * 1000;
           if (!hasRecentHandoff) {
+            const action = isPreCommit ? "committing" : "exiting";
             out(
-              `WARNING: ${git.status.length} changed file(s) and no handoff in the last 24h. Run \`megaman handoff create "<summary>"\` before exiting.`,
+              `WARNING: ${git.status.length} changed file(s) and no handoff in the last 24h. Run \`megaman handoff create --summary "<summary>"\` before ${action}.`,
             );
             return 1;
           }

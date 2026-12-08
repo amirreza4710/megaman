@@ -7,7 +7,7 @@ import { indexWorkspace } from "./rag/indexer.js";
 import { startSecureWebUiServer } from "./webui/server/index.js";
 import { syncRules } from "./sync/sync-engine.js";
 import { detectDrift } from "./sync/drift-detector.js";
-import { scanWorkspaceConflicts } from "./linter/conflict-scanner.js";
+import { formatConflictReport, scanWorkspaceConflicts } from "./linter/conflict-scanner.js";
 import { collectGitState } from "./handoff/git-collector.js";
 import { loadLatestCheckpoint, saveCheckpoint } from "./handoff/checkpoint-store.js";
 import type { IdeTarget } from "./sync/types.js";
@@ -157,6 +157,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
         return 0;
       }
       out(`CONFLICTS: ${conflicts.length} rule conflict(s) detected.`);
+      out(formatConflictReport(conflicts));
       return 1;
     }
     if (cmd === "handoff") {

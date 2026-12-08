@@ -17,13 +17,36 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-export function formatResumeBrief(checkpoint: LoadedCheckpoint): string {
+export function formatResumeBrief(
+  checkpoint: LoadedCheckpoint,
+  currentGit?: { branch: string | null; recentCommits: string[] },
+  now: Date = new Date(),
+): string {
   const { metadata } = checkpoint;
-  const lines = [
+  const lines: string[] = [];
+
+  if (currentGit) {
+    const currentBranch = currentGit.branch ?? "unknown";
+    const currentHead = currentGit.recentCommits[0]?.split(" ")[0];
+    const ageMs = metadata.createdAt ? now.getTime() - new Date(metadata.createdAt).getTime() : 0;
+    const ageDays = Math.max(0, Math.floor(ageMs / (24 * 60 * 60 * 1000)));
+    const diffs: string[] = [];
+    if (metadata.branch && currentBranch !== metadata.branch) {
+      diffs.push(`branch ${metadata.branch} -> ${currentBranch}`);
+    }
+    if (metadata.headSha && currentHead && currentHead !== metadata.headSha) {
+      diffs.push(`HEAD ${metadata.headSha} -> ${currentHead}`);
+    }
+    if (diffs.length > 0 || ageDays >= 1) {
+      lines.push(`STALE (${ageDays}d old${diffs.length > 0 ? `; ${diffs.join(", ")}` : ""})`);
+    }
+  }
+
+  lines.push(
     `Handoff: ${metadata.id}`,
     `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch}`,
     `Summary: ${metadata.summary}`,
-  ];
+  );
 
   if (metadata.nextSteps.length > 0) {
     lines.push("Next:");

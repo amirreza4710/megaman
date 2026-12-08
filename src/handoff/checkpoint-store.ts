@@ -9,6 +9,8 @@ export interface CheckpointInput {
   summary: string;
   nextSteps?: string[];
   relatedDocs?: string[];
+  failingTests?: string[];
+  openTodos?: string[];
   git: GitState;
   now?: Date;
 }
@@ -17,10 +19,13 @@ export interface CheckpointMetadata {
   id: string;
   createdAt: string;
   branch: string;
+  headSha?: string;
   isGitRepo: boolean;
   summary: string;
   nextSteps: string[];
   wikilinks: string[];
+  failingTests?: string[];
+  openTodos?: string[];
 }
 
 export interface SavedCheckpoint {

@@ -73,6 +73,23 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       return 0;
     }
     if (cmd === "doctor") {
+      if (rest.includes("--pre-exit")) {
+        const git = await collectGitState(cwd);
+        if (git.isGitRepo && git.status.length > 0) {
+          const latest = await loadLatestCheckpoint(cwd);
+          const hasRecentHandoff =
+            latest !== null &&
+            Date.now() - new Date(latest.metadata.createdAt).getTime() <= 24 * 60 * 60 * 1000;
+          if (!hasRecentHandoff) {
+            out(
+              `WARNING: ${git.status.length} changed file(s) and no handoff in the last 24h. Run \`megaman handoff create "<summary>"\` before exiting.`,
+            );
+            return 1;
+          }
+        }
+        out("HEALTHY: no uncommitted changes without a recent handoff.");
+        return 0;
+      }
       const drift = await detectDrift({});
       const outOfSync = drift.results.filter((i) => i.status !== "synced");
       if (outOfSync.length === 0) {

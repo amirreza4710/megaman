@@ -37,13 +37,25 @@ export async function detectDrift(options: DriftOptions = {}): Promise<DriftRepo
     const actualHash = extractSha256(content);
 
     if (!actualHash) {
-      results.push({
-        target: adapter.id,
-        path: adapter.relativePath,
-        status: "untracked",
-        expectedHash: canonicalHash,
-        actualHash: null,
-      });
+      const contentHash = computeSha256(content);
+      if (contentHash === canonicalHash) {
+        results.push({
+          target: adapter.id,
+          path: adapter.relativePath,
+          status: "synced",
+          expectedHash: canonicalHash,
+          actualHash: null,
+        });
+      } else {
+        results.push({
+          target: adapter.id,
+          path: adapter.relativePath,
+          status: "drifted",
+          expectedHash: canonicalHash,
+          actualHash: null,
+          note: "hash missing",
+        });
+      }
       continue;
     }
 

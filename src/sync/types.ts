@@ -30,6 +30,7 @@ export interface DriftItem {
   status: DriftStatus;
   expectedHash: string;
   actualHash: string | null;
+  note?: string;
 }
 
 export interface DriftReport {

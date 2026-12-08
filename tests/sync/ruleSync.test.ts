@@ -96,7 +96,7 @@ describe("Multi-IDE Rule Sync & Drift Guard", () => {
     expect(afterTamper.inSync).toBe(false);
     const byTarget = new Map(afterTamper.results.map((r) => [r.target, r.status]));
     expect(byTarget.get("windsurf")).toBe("drifted");
-    expect(byTarget.get("copilot")).toBe("untracked");
+    expect(byTarget.get("copilot")).toBe("drifted");
     expect(byTarget.get("cursor")).toBe("synced");
   });
 

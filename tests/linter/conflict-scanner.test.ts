@@ -1,6 +1,6 @@
 // tests/linter/conflict-scanner.test.ts
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -80,5 +80,106 @@ describe("conflict-scanner", () => {
     expect(jaccardSimilarity(["a", "b", "c"], ["a", "b", "c"])).toBe(1);
     expect(jaccardSimilarity(["a", "b"], ["c", "d"])).toBe(0);
     expect(jaccardSimilarity([], ["a"])).toBe(0);
+  });
+
+  it("scans nested rule files and ignores node_modules and generated targets", () => {
+    mkdirSync(path.join(tempDir, ".cursor", "rules"), { recursive: true });
+    mkdirSync(path.join(tempDir, "node_modules", "pkg"), { recursive: true });
+
+    writeFileSync(
+      path.join(tempDir, "BOOT.md"),
+      "- Always run unit tests before committing.\n",
+      "utf8",
+    );
+    writeFileSync(
+      path.join(tempDir, ".cursor", "rules", "custom.md"),
+      "- Never run unit tests before committing.\n",
+      "utf8",
+    );
+    // Generated target should be excluded to avoid double-reporting
+    writeFileSync(
+      path.join(tempDir, ".cursor", "rules", "megaman.mdc"),
+      "- Never run unit tests before committing.\n",
+      "utf8",
+    );
+    // node_modules should be ignored
+    writeFileSync(
+      path.join(tempDir, "node_modules", "pkg", "README.md"),
+      "- Never run unit tests before committing.\n",
+      "utf8",
+    );
+
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].ruleA.file).toBe(".cursor/rules/custom.md");
+    expect(conflicts[0].ruleB.file).toBe("BOOT.md");
+    expect(conflicts[0].recommendation?.keep).toBe("B");
+  });
+
+  it("detects Persian همیشه/هرگز conflicts and ignores unrelated Persian rules", () => {
+    const conflicts = scanRuleConflicts([
+      {
+        file: "BOOT.md",
+        content: "- همیشه پیش از کامیت تست های واحد را اجرا کنید.\n",
+      },
+      {
+        file: "AGENTS.md",
+        content: "- هرگز پیش از کامیت تست های واحد را اجرا نکنید.\n",
+      },
+    ]);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].opposingPair).toEqual(["همیشه", "هرگز"]);
+
+    const unrelated = scanRuleConflicts([
+      {
+        file: "BOOT.md",
+        content: "- همیشه کاربر را مهندس جان خطاب کنید.\n",
+      },
+      {
+        file: "AGENTS.md",
+        content: "- هرگز کلیدهای محرمانه دیتابیس را در مخزن ذخیره نکنید.\n",
+      },
+    ]);
+    expect(unrelated).toHaveLength(0);
+  });
+
+  it("detects paraphrased conflicts without false positives", () => {
+    const asyncConflict = scanRuleConflicts([
+      { file: "BOOT.md", content: "- Use async/await everywhere." },
+      { file: "AGENTS.md", content: "- Avoid async, use synchronous calls." },
+    ]);
+    expect(asyncConflict).toHaveLength(1);
+
+    const pnpmConflict = scanRuleConflicts([
+      { file: "BOOT.md", content: "- Always use pnpm." },
+      { file: "AGENTS.md", content: "- Never use pnpm, use npm." },
+    ]);
+    expect(pnpmConflict).toHaveLength(1);
+
+    const falsePositiveGuard = scanRuleConflicts([
+      { file: "BOOT.md", content: "- Always use TypeScript for backend services." },
+      { file: "AGENTS.md", content: "- Never use inline styles for React components." },
+    ]);
+    expect(falsePositiveGuard).toHaveLength(0);
+  });
+
+  it("provides recommendation (BOOT.md authority, else newest file) and fix guidance", () => {
+    const fileOld = path.join(tempDir, "OLD_RULES.md");
+    const fileNew = path.join(tempDir, "NEW_RULES.md");
+    writeFileSync(fileOld, "- Always enable strict mode in tsconfig.\n", "utf8");
+    writeFileSync(fileNew, "- Never enable strict mode in tsconfig.\n", "utf8");
+
+    const now = Date.now() / 1000;
+    utimesSync(fileOld, now - 1000, now - 1000);
+    utimesSync(fileNew, now, now);
+
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].recommendation?.keep).toBe("A");
+    expect(conflicts[0].recommendation?.reason).toContain("NEW_RULES.md");
+
+    const report = formatConflictReport(conflicts);
+    expect(report).toContain("Keep: NEW_RULES.md:1");
+    expect(report).toContain("Fix: Delete OLD_RULES.md:1, keep NEW_RULES.md:1.");
   });
 });

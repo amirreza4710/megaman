@@ -17,6 +17,48 @@ export interface CliOptions {
   stdout?: (msg: string) => void;
 }
 
+const PRE_COMMIT_HOOK_MARKER = "# megaman pre-commit guard";
+const PRE_COMMIT_HOOK_BODY = `#!/bin/sh\n${PRE_COMMIT_HOOK_MARKER} (installed by \`megaman doctor --install-pre-commit-hook\`)\n# Blocks commits with uncommitted changes and no handoff in the last 24h.\nnpx -y @amirreza4710/megaman-mcp doctor --pre-commit\n`;
+
+function resolveGitHooksDir(cwd: string): string | null {
+  const dotGit = path.join(cwd, ".git");
+  try {
+    const stat = fs.statSync(dotGit);
+    if (stat.isDirectory()) return path.join(dotGit, "hooks");
+    if (stat.isFile()) {
+      const match = fs.readFileSync(dotGit, "utf8").trim().match(/^gitdir:\s*(.+)$/);
+      if (match) return path.join(path.resolve(cwd, match[1].trim()), "hooks");
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function installPreCommitHook(cwd: string, out: (msg: string) => void): number {
+  const hooksDir = resolveGitHooksDir(cwd);
+  if (!hooksDir) {
+    out("ERROR: not a git repository. Run this inside a git repo.");
+    return 1;
+  }
+  const hookPath = path.join(hooksDir, "pre-commit");
+  if (fs.existsSync(hookPath)) {
+    if (fs.readFileSync(hookPath, "utf8").includes(PRE_COMMIT_HOOK_MARKER)) {
+      out(`Already installed: ${hookPath}`);
+      return 0;
+    }
+    out(
+      `ERROR: ${hookPath} already exists and was not created by megaman. Refusing to overwrite it. Add this line to it manually:\n  npx -y @amirreza4710/megaman-mcp doctor --pre-commit`,
+    );
+    return 1;
+  }
+  fs.mkdirSync(hooksDir, { recursive: true });
+  fs.writeFileSync(hookPath, PRE_COMMIT_HOOK_BODY, "utf8");
+  fs.chmodSync(hookPath, 0o755);
+  out(`Installed pre-commit hook: ${hookPath}`);
+  return 0;
+}
+
 export async function runCli(argv: string[], optsOrCwd: string | CliOptions = process.cwd()): Promise<number> {
   const cwd = typeof optsOrCwd === "string" ? optsOrCwd : optsOrCwd.cwd ?? process.cwd();
   const out = typeof optsOrCwd === "string" ? console.log : optsOrCwd.stdout ?? console.log;
@@ -73,6 +115,28 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       return 0;
     }
     if (cmd === "doctor") {
+      if (rest.includes("--install-pre-commit-hook")) {
+        return installPreCommitHook(cwd, out);
+      }
+      if (rest.includes("--pre-exit") || rest.includes("--pre-commit")) {
+        const isPreCommit = rest.includes("--pre-commit");
+        const git = await collectGitState(cwd);
+        if (git.isGitRepo && git.status.length > 0) {
+          const latest = await loadLatestCheckpoint(cwd);
+          const hasRecentHandoff =
+            latest !== null &&
+            Date.now() - new Date(latest.metadata.createdAt).getTime() <= 24 * 60 * 60 * 1000;
+          if (!hasRecentHandoff) {
+            const action = isPreCommit ? "committing" : "exiting";
+            out(
+              `WARNING: ${git.status.length} changed file(s) and no handoff in the last 24h. Run \`megaman handoff create --summary "<summary>"\` before ${action}.`,
+            );
+            return 1;
+          }
+        }
+        out("HEALTHY: no uncommitted changes without a recent handoff.");
+        return 0;
+      }
       const drift = await detectDrift({});
       const outOfSync = drift.results.filter((i) => i.status !== "synced");
       if (outOfSync.length === 0) {

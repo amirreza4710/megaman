@@ -17,18 +17,57 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-export function formatResumeBrief(checkpoint: LoadedCheckpoint): string {
+export function formatResumeBrief(
+  checkpoint: LoadedCheckpoint,
+  currentGit?: { branch: string | null; recentCommits: string[]; status?: string[] },
+  now: Date = new Date(),
+): string {
   const { metadata } = checkpoint;
-  const lines = [
+  const lines: string[] = [];
+
+  if (currentGit) {
+    const currentBranch = currentGit.branch ?? "unknown";
+    const currentHead = currentGit.recentCommits[0]?.split(" ")[0];
+    const ageMs = metadata.createdAt ? now.getTime() - new Date(metadata.createdAt).getTime() : 0;
+    const ageDays = Math.max(0, Math.floor(ageMs / (24 * 60 * 60 * 1000)));
+    const diffs: string[] = [];
+    if (metadata.branch && currentBranch !== metadata.branch) {
+      diffs.push(`branch ${metadata.branch} -> ${currentBranch}`);
+    }
+    if (metadata.headSha && currentHead && currentHead !== metadata.headSha) {
+      diffs.push(`HEAD ${metadata.headSha} -> ${currentHead}`);
+    }
+    if (diffs.length > 0 || ageDays >= 1) {
+      lines.push(`STALE (${ageDays}d old${diffs.length > 0 ? `; ${diffs.join(", ")}` : ""})`);
+    }
+  }
+
+  const changedCount = currentGit?.status?.length ?? metadata.changedFilesCount ?? 0;
+
+  lines.push(
     `Handoff: ${metadata.id}`,
-    `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch}`,
+    `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch} | Changed: ${changedCount} file(s)`,
     `Summary: ${metadata.summary}`,
-  ];
+  );
 
   if (metadata.nextSteps.length > 0) {
     lines.push("Next:");
     for (const step of metadata.nextSteps.slice(0, 5)) {
       lines.push(`- ${step}`);
+    }
+  }
+
+  if (metadata.failingTests && metadata.failingTests.length > 0) {
+    lines.push("Failing tests:");
+    for (const test of metadata.failingTests.slice(0, 5)) {
+      lines.push(`- ${test}`);
+    }
+  }
+
+  if (metadata.openTodos && metadata.openTodos.length > 0) {
+    lines.push("Open todos:");
+    for (const todo of metadata.openTodos.slice(0, 5)) {
+      lines.push(`- ${todo}`);
     }
   }
 
@@ -60,18 +99,23 @@ export function registerHandoffTools(
       summary: z.string().min(1).max(1000),
       nextSteps: z.array(z.string().max(300)).max(10).optional(),
       relatedDocs: z.array(z.string().max(100)).max(10).optional(),
+      failingTests: z.array(z.string().max(300)).max(20).optional(),
+      openTodos: z.array(z.string().max(300)).max(20).optional(),
     },
-    async ({ summary, nextSteps, relatedDocs }) => {
+    async ({ summary, nextSteps, relatedDocs, failingTests, openTodos }) => {
       try {
         assertNotSecret(summary);
         assertNoPromptInjection(summary);
-        for (const step of nextSteps ?? []) {
-          assertNotSecret(step);
-          assertNoPromptInjection(step);
+        for (const item of [...(nextSteps ?? []), ...(failingTests ?? []), ...(openTodos ?? [])]) {
+          assertNotSecret(item);
+          assertNoPromptInjection(item);
         }
 
         const git = await collectGitState(cwd);
-        const saved = await saveCheckpoint({ summary, nextSteps, relatedDocs, git }, cwd);
+        const saved = await saveCheckpoint(
+          { summary, nextSteps, relatedDocs, failingTests, openTodos, git },
+          cwd,
+        );
 
         return {
           content: [
@@ -106,7 +150,8 @@ export function registerHandoffTools(
           };
         }
 
-        const brief = formatResumeBrief(latest);
+        const currentGit = await collectGitState(cwd);
+        const brief = formatResumeBrief(latest, currentGit);
         return {
           content: [{ type: "text", text: brief }],
         };

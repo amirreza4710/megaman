@@ -96,3 +96,21 @@ git clone https://github.com/amirreza4710/megaman.git
 cd megaman && npm install && npm run build
 ```
 Then configure: `"command": "node"`, `"args": ["/path/to/megaman/dist/index.js"]`
+
+
+## Auto-Handoff & Git Hooks (`doctor --pre-exit` / `--pre-commit`)
+
+- **Create a checkpoint**: `megaman handoff create --summary "<summary>"` (or via MCP `create_handoff` with optional `nextSteps`, `relatedDocs`, `failingTests`, and `openTodos`).
+- **Resume safely**: `resume_latest_handoff` collects live git state (`collectGitState`) and flags `STALE` if the checkpoint is >= 1 day old or if the branch/`headSha` has moved, while keeping the brief under 1200 characters including changed-files count, failing tests, and open todos.
+- **Pre-exit & pre-commit guards**:
+  - `megaman doctor --pre-exit` exits `1` if tracked files changed and no handoff exists in the last 24h, reminding you to run `megaman handoff create --summary "<summary>"`.
+  - `megaman doctor --pre-commit` is the same guard, meant to run from a git hook: it exits `1` (blocking the commit) when tracked files changed and no handoff exists in the last 24h.
+  - `megaman doctor --install-pre-commit-hook` installs that guard as `.git/hooks/pre-commit` for you (it runs the published package via `npx -y @amirreza4710/megaman-mcp doctor --pre-commit`, so the guard works once megaman 0.2.4+ is published). It never overwrites an existing hook: if one exists, it stops and tells you the line to add manually. Running it twice is a no-op.
+
+## Sellable Checklist
+
+**1. Interrupted Session Recovery (Pre-Exit & Pre-Commit Guard):** When a developer or agent ends a session or attempts a commit with uncommitted changes and no handoff in the last 24 hours, `megaman doctor --pre-exit` or `megaman doctor --pre-commit` exits with status `1` and instructs them to run `megaman handoff create --summary "<summary>"`, preventing silent context loss across sessions.
+
+**2. Stale-Aware Cross-Branch Resume:** When resuming work via `resume_latest_handoff`, Megaman compares the checkpoint's recorded `branch`, `headSha`, and `createdAt` against live `collectGitState(cwd)`, surfacing an explicit `STALE` warning along with changed-files count, `failingTests`, and `openTodos` within a strict 1200-character (~300-token) budget.
+
+**3. Fresh Incremental Knowledge Index:** When workspace Markdown notes or rules are updated on disk, incremental `indexWorkspace` re-indexes modified files without requiring a full rebuild, ensuring `search_knowledge` and `get_related_notes` immediately reflect the latest project state.

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { checkForUpdate, isVersionBlocked, runSelfUpdate, UPDATE_COMMAND } from "./cli/update-checker.js";
 import { indexWorkspace } from "./rag/indexer.js";
 import { startSecureWebUiServer } from "./webui/server/index.js";
 import { syncRules } from "./sync/sync-engine.js";
@@ -23,6 +24,26 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
   const prevCwd = process.cwd();
   try {
     if (cwd !== prevCwd) process.chdir(cwd);
+    if (cmd === "update") {
+      return runSelfUpdate(out);
+    }
+
+    if (process.env.MEGAMAN_SKIP_UPDATE_CHECK !== "1" && process.env.VITEST !== "true") {
+      try {
+        const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+        const pkgVersion = (JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { version?: string }).version ?? "0.0.0";
+        if (isVersionBlocked(pkgVersion)) {
+          out(`ERROR: Megaman ${pkgVersion} is deprecated and blocked. Run \`megaman update\` or: ${UPDATE_COMMAND}`);
+          return 1;
+        }
+        const updateInfo = await checkForUpdate(pkgVersion);
+        if (updateInfo) {
+          out(`Update available: ${updateInfo.currentVersion} -> ${updateInfo.latestVersion}. Run \`megaman update\`.`);
+        }
+      } catch {
+        // never block CLI on update check errors
+      }
+    }
     if (cmd === "index") {
       const res = await indexWorkspace(cwd);
       out(`Indexed ${res.updated} updated, ${res.removed} removed.`);

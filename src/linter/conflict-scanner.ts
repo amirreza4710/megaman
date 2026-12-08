@@ -1,1 +1,365 @@
-Ly8gc3JjL2xpbnRlci9jb25mbGljdC1zY2FubmVyLnRzCmltcG9ydCB7IGV4aXN0c1N5bmMsIHJlYWRGaWxlU3luYywgcmVhZGRpclN5bmMsIHN0YXRTeW5jIH0gZnJvbSAibm9kZTpmcyI7CmltcG9ydCBwYXRoIGZyb20gIm5vZGU6cGF0aCI7CmltcG9ydCB7IEFMTF9BREFQVEVSUyB9IGZyb20gIi4uL3N5bmMvYWRhcHRlcnMvaW5kZXguanMiOwoKZXhwb3J0IGludGVyZmFjZSBEaXJlY3RpdmVFbnRyeSB7CiAgZmlsZTogc3RyaW5nOwogIGxpbmU6IG51bWJlcjsKICB0ZXh0OiBzdHJpbmc7CiAgcG9sYXJpdHk6ICJwb3NpdGl2ZSIgfCAibmVnYXRpdmUiOwogIGtleXdvcmQ6IHN0cmluZzsKICBzdWJqZWN0VG9rZW5zOiBzdHJpbmdbXTsKfQoKZXhwb3J0IGludGVyZmFjZSBDb25mbGljdFJlY29tbWVuZGF0aW9uIHsKICBrZWVwOiAiQSIgfCAiQiI7CiAgcmVhc29uOiBzdHJpbmc7Cn0KCmV4cG9ydCBpbnRlcmZhY2UgUnVsZUNvbmZsaWN0IHsKICBpZDogc3RyaW5nOwogIHNldmVyaXR5OiAiaGlnaCIgfCAibWVkaXVtIjsKICBzaW1pbGFyaXR5OiBudW1iZXI7CiAgb3Bwb3NpbmdQYWlyOiBbc3RyaW5nLCBzdHJpbmddOwogIHJ1bGVBOiB7IGZpbGU6IHN0cmluZzsgbGluZTogbnVtYmVyOyB0ZXh0OiBzdHJpbmc7IGtleXdvcmQ6IHN0cmluZyB9OwogIHJ1bGVCOiB7IGZpbGU6IHN0cmluZzsgbGluZTogbnVtYmVyOyB0ZXh0OiBzdHJpbmc7IGtleXdvcmQ6IHN0cmluZyB9OwogIHJlY29tbWVuZGF0aW9uPzogQ29uZmxpY3RSZWNvbW1lbmRhdGlvbjsKfQoKZXhwb3J0IGludGVyZmFjZSBTY2FuT3B0aW9ucyB7CiAgc2ltaWxhcml0eVRocmVzaG9sZD86IG51bWJlcjsKICBmaWxlcz86IHN0cmluZ1tdOwogIGZpbGVNdGltZXM/OiBSZWNvcmQ8c3RyaW5nLCBudW1iZXI+Owp9Cgpjb25zdCBPUFBPU0lOR19QQUlSUzogUmVhZG9ubHlBcnJheTxbc3RyaW5nW10sIHN0cmluZ1tdXT4gPSBbCiAgW1siYWx3YXlzIl0sIFsibmV2ZXIiXV0sCiAgW1sibXVzdCJdLCBbIm11c3Qgbm90IiwgIm5ldmVyIl1dLAogIFtbInVzZSJdLCBbImF2b2lkIiwgImRvIG5vdCB1c2UiLCAiZG9uJ3QgdXNlIl1dLAogIFtbImVuYWJsZSJdLCBbImRpc2FibGUiXV0sCiAgW1siYWxsb3ciLCAicGVybWl0Il0sIFsiZm9yYmlkIiwgImRpc2FsbG93IiwgInByb2hpYml0Il1dLAogIFtbInJlcXVpcmUiXSwgWyJza2lwIiwgIm9taXQiXV0sCiAgW1siaW5jbHVkZSJdLCBbImV4Y2x1ZGUiXV0sCiAgW1sic3luYyIsICJzeW5jaHJvbm91cyJdLCBbImFzeW5jIiwgImFzeW5jaHJvbm91cyJdXSwKICAvLyBQZXJzaWFuIG9wcG9zaW5nIHBhaXJzCiAgW1si2YfZhduM2LTZhyJdLCBbItmH2LHar9iyIl1dLAogIFtbItio2KfbjNivIl0sIFsi2YbYqNin24zYryJdXSwKICBbWyLYp9iz2KrZgdin2K/ZhyDaqdmGIl0sIFsi2KfYs9iq2YHYp9iv2Ycg2YbaqdmGIiwgItmG2qnZhiJdXSwKICBbWyLZgdi52KfZhCDaqdmGIl0sIFsi2LrbjNix2YHYudin2YQg2qnZhiJdXSwKICBbWyLZhdis2KfYsiDYp9iz2KoiXSwgWyLZhdmF2YbZiNi5INin2LPYqiJdXSwKICBbWyLYp9mE2LLYp9mF24wg2KfYs9iqIl0sIFsi2YTYp9iy2YUg2YbbjNiz2KoiXV0sCiAgW1si2LTYp9mF2YQg2LTZiNivIl0sIFsi2K3YsNmBINi02YjYryJdXSwKICBbWyLZh9mF2q/Yp9mFIl0sIFsi2YbYp9mH2YXar9in2YUiXV0sCl07Cgpjb25zdCBTVE9QX1dPUkRTID0gbmV3IFNldChbCiAgImEiLCAiYW4iLCAidGhlIiwgImFuZCIsICJvciIsICJidXQiLCAiaW4iLCAib24iLCAiYXQiLCAidG8iLCAiZm9yIiwgIm9mIiwKICAid2l0aCIsICJieSIsICJmcm9tIiwgImlzIiwgImFyZSIsICJiZSIsICJzaG91bGQiLCAic2hhbGwiLCAid2lsbCIsICJjYW4iLAogICJkbyIsICJub3QiLCAiZG9uJ3QiLCAiaXQiLCAidGhpcyIsICJ0aGF0IiwgImFsbCIsICJhbnkiLCAiZXZlcnkiLCAid2hlbiIsCiAgImlmIiwgInRoZW4iLCAidGhhbiIsICJhcyIsICJpbnRvIiwgIm9udG8iLCAieW91ciIsICJvdXIiLCAidGhlaXIiLAogIC8vIFBlcnNpYW4gc3RvcCB3b3JkcyAocG9sYXJpdHkgd29yZHMgYXJlIGludGVudGlvbmFsbHkgZXhjbHVkZWQpCiAgItmIIiwgItuM2KciLCAi2K/YsSIsICLYqNmHIiwgItin2LIiLCAi2qnZhyIsICLYp9uM2YYiLCAi2KLZhiIsICLYp9iz2KoiLCAi2LHYpyIsICLYqNinIiwgItio2LHYp9uMIiwKICAi2KrYpyIsICLYqNixIiwgItmH2YUiLCAi24zaqSIsICLZh9in24wiLCAi2YfYpyIsICLZhduMIiwgIti02YjYryIsICLaqdmG2K8iLCAi2qnZhtuM2K8iLCAi2KjYp9i02K8iLCAi2K/Yp9ix2K8iLApdKTsKCmNvbnN0IENPTkNFUFRfU1lOT05ZTVM6IFJlY29yZDxzdHJpbmcsIHN0cmluZz4gPSB7CiAgYXN5bmM6ICJfX2NvbmNlcHRfYXN5bmNfc3luY19fIiwKICBhd2FpdDogIl9fY29uY2VwdF9hc3luY19zeW5jX18iLAogIGFzeW5jaHJvbm91czogIl9fY29uY2VwdF9hc3luY19zeW5jX18iLAogIHN5bmM6ICJfX2NvbmNlcHRfYXN5bmNfc3luY19fIiwKICBzeW5jaHJvbm91czogIl9fY29uY2VwdF9hc3luY19zeW5jX18iLAp9OwoKY29uc3QgQUxMX1BPTEFSSVRZX1dPUkRTID0gbmV3IFNldCgKICBPUFBPU0lOR19QQUlSUy5mbGF0TWFwKChbcG9zLCBuZWddKSA9PiBbLi4ucG9zLCAuLi5uZWddKS5mbGF0TWFwKChwaHJhc2UpID0+CiAgICBwaHJhc2Uuc3BsaXQoL1xzKy8pLAogICksCik7CgpmdW5jdGlvbiBub3JtYWxpemVUZXh0KHRleHQ6IHN0cmluZyk6IHN0cmluZyB7CiAgcmV0dXJuIHRleHQKICAgIC50b0xvd2VyQ2FzZSgpCiAgICAucmVwbGFjZSgvXHUwNjRBL2csICJcdTA2Q0MiKSAvLyBBcmFiaWMg2YogLT4gUGVyc2lhbiDbjAogICAgLnJlcGxhY2UoL1x1MDY0My9nLCAiXHUwNkE5IikgLy8gQXJhYmljINmDIC0+IFBlcnNpYW4g2qkKICAgIC5yZXBsYWNlKC9bXHUwNjQwXHUwNjRCLVx1MDY1Rlx1MDY3MF0vZywgIiIpIC8vIHN0cmlwIHRhdHdlZWwgJiBkaWFjcml0aWNzCiAgICAucmVwbGFjZSgvXHUyMDBDL2csICIgIikgLy8gbm9ybWFsaXplIFpXTkogdG8gc3BhY2UKICAgIC5yZXBsYWNlKC9bYCpffiM+XFtcXSgpXS9nLCAiICIpCiAgICAucmVwbGFjZSgvW15hLXowLTlcdTA2MDAtXHUwNkZGXHMnLV0vZywgIiAiKQogICAgLnJlcGxhY2UoL1xzKy9nLCAiICIpCiAgICAudHJpbSgpOwp9CgpmdW5jdGlvbiBleHRyYWN0U3ViamVjdFRva2Vucyhub3JtYWxpemVkOiBzdHJpbmcpOiBzdHJpbmdbXSB7CiAgcmV0dXJuIG5vcm1hbGl6ZWQKICAgIC5zcGxpdCgiICIpCiAgICAuZmlsdGVyKAogICAgICAodG9rKSA9PgogICAgICAgIHRvay5sZW5ndGggPiAxICYmCiAgICAgICAgIVNUT1BfV09SRFMuaGFzKHRvaykgJiYKICAgICAgICAoIUFMTF9QT0xBUklUWV9XT1JEUy5oYXModG9rKSB8fCB0b2sgaW4gQ09OQ0VQVF9TWU5PTllNUyksCiAgICApCiAgICAubWFwKCh0b2spID0+IENPTkNFUFRfU1lOT05ZTVNbdG9rXSA/PyB0b2spOwp9CgpmdW5jdGlvbiBtYXRjaFBvbGFyaXR5KAogIG5vcm1hbGl6ZWQ6IHN0cmluZywKKTogeyBwb2xhcml0eTogInBvc2l0aXZlIiB8ICJuZWdhdGl2ZSI7IGtleXdvcmQ6IHN0cmluZzsgZ3JvdXBJbmRleDogbnVtYmVyIH0gfCBudWxsIHsKICBmb3IgKGxldCBpID0gMDsgaSA8IE9QUE9TSU5HX1BBSVJTLmxlbmd0aDsgaSsrKSB7CiAgICBjb25zdCBbcG9zaXRpdmVzLCBuZWdhdGl2ZXNdID0gT1BQT1NJTkdfUEFJUlNbaV07CiAgICAvLyBDaGVjayBuZWdhdGl2ZSBwaHJhc2VzIGZpcnN0IHNvICJtdXN0IG5vdCIgbWF0Y2hlcyBiZWZvcmUgIm11c3QiCiAgICBmb3IgKGNvbnN0IG5lZyBvZiBuZWdhdGl2ZXMpIHsKICAgICAgY29uc3QgZXNjYXBlZCA9IG5lZy5yZXBsYWNlKC9bLiorP14ke30oKXxbXF1cXF0vZywgIlxcJCYiKS5yZXBsYWNlKC9ccysvZywgIlxccysiKTsKICAgICAgY29uc3QgcGF0dGVybiA9IG5ldyBSZWdFeHAoYCg/Ol58XFxzKSR7ZXNjYXBlZH0oPz1cXHN8JClgKTsKICAgICAgaWYgKHBhdHRlcm4udGVzdChub3JtYWxpemVkKSkgewogICAgICAgIHJldHVybiB7IHBvbGFyaXR5OiAibmVnYXRpdmUiLCBrZXl3b3JkOiBuZWcsIGdyb3VwSW5kZXg6IGkgfTsKICAgICAgfQogICAgfQogICAgZm9yIChjb25zdCBwb3Mgb2YgcG9zaXRpdmVzKSB7CiAgICAgIGNvbnN0IGVzY2FwZWQgPSBwb3MucmVwbGFjZSgvWy4qKz9eJHt9KCl8W1xdXFxdL2csICJcXCQmIikucmVwbGFjZSgvXHMrL2csICJcXHMrIik7CiAgICAgIGNvbnN0IHBhdHRlcm4gPSBuZXcgUmVnRXhwKGAoPzpefFxccykke2VzY2FwZWR9KD89XFxzfCQpYCk7CiAgICAgIGlmIChwYXR0ZXJuLnRlc3Qobm9ybWFsaXplZCkpIHsKICAgICAgICByZXR1cm4geyBwb2xhcml0eTogInBvc2l0aXZlIiwga2V5d29yZDogcG9zLCBncm91cEluZGV4OiBpIH07CiAgICAgIH0KICAgIH0KICB9CiAgcmV0dXJuIG51bGw7Cn0KCmV4cG9ydCBmdW5jdGlvbiBleHRyYWN0RGlyZWN0aXZlcyhmaWxlOiBzdHJpbmcsIGNvbnRlbnQ6IHN0cmluZyk6IERpcmVjdGl2ZUVudHJ5W10gewogIGNvbnN0IGxpbmVzID0gY29udGVudC5zcGxpdCgvXHI/XG4vKTsKICBjb25zdCBlbnRyaWVzOiBEaXJlY3RpdmVFbnRyeVtdID0gW107CgogIGZvciAobGV0IGlkeCA9IDA7IGlkeCA8IGxpbmVzLmxlbmd0aDsgaWR4KyspIHsKICAgIGNvbnN0IHJhd0xpbmUgPSBsaW5lc1tpZHhdLnRyaW0oKTsKICAgIGlmICghcmF3TGluZSB8fCByYXdMaW5lLnN0YXJ0c1dpdGgoImBgYCIpIHx8IHJhd0xpbmUuc3RhcnRzV2l0aCgiPCEtLSIpKSB7CiAgICAgIGNvbnRpbnVlOwogICAgfQoKICAgIGNvbnN0IG5vcm1hbGl6ZWQgPSBub3JtYWxpemVUZXh0KHJhd0xpbmUpOwogICAgaWYgKCFub3JtYWxpemVkKSBjb250aW51ZTsKCiAgICBjb25zdCBtYXRjaCA9IG1hdGNoUG9sYXJpdHkobm9ybWFsaXplZCk7CiAgICBpZiAoIW1hdGNoKSBjb250aW51ZTsKCiAgICBjb25zdCBzdWJqZWN0VG9rZW5zID0gZXh0cmFjdFN1YmplY3RUb2tlbnMobm9ybWFsaXplZCk7CiAgICBpZiAoc3ViamVjdFRva2Vucy5sZW5ndGggPCAxKSBjb250aW51ZTsKCiAgICBlbnRyaWVzLnB1c2goewogICAgICBmaWxlLAogICAgICBsaW5lOiBpZHggKyAxLAogICAgICB0ZXh0OiByYXdMaW5lLAogICAgICBwb2xhcml0eTogbWF0Y2gucG9sYXJpdHksCiAgICAgIGtleXdvcmQ6IG1hdGNoLmtleXdvcmQsCiAgICAgIHN1YmplY3RUb2tlbnMsCiAgICB9KTsKICB9CgogIHJldHVybiBlbnRyaWVzOwp9CgpleHBvcnQgZnVuY3Rpb24gamFjY2FyZFNpbWlsYXJpdHkodG9rZW5zQTogc3RyaW5nW10sIHRva2Vuc0I6IHN0cmluZ1tdKTogbnVtYmVyIHsKICBjb25zdCBzZXRBID0gbmV3IFNldCh0b2tlbnNBKTsKICBjb25zdCBzZXRCID0gbmV3IFNldCh0b2tlbnNCKTsKICBpZiAoc2V0QS5zaXplID09PSAwIHx8IHNldEIuc2l6ZSA9PT0gMCkgcmV0dXJuIDA7CgogIGxldCBpbnRlcnNlY3Rpb24gPSAwOwogIGZvciAoY29uc3QgdG9rIG9mIHNldEEpIHsKICAgIGlmIChzZXRCLmhhcyh0b2spKSBpbnRlcnNlY3Rpb24rKzsKICB9CiAgY29uc3QgdW5pb24gPSBzZXRBLnNpemUgKyBzZXRCLnNpemUgLSBpbnRlcnNlY3Rpb247CiAgcmV0dXJuIHVuaW9uID09PSAwID8gMCA6IGludGVyc2VjdGlvbiAvIHVuaW9uOwp9CgpmdW5jdGlvbiBidWlsZFJlY29tbWVuZGF0aW9uKAogIGZpbGVBOiBzdHJpbmcsCiAgZmlsZUI6IHN0cmluZywKICBmaWxlTXRpbWVzPzogUmVjb3JkPHN0cmluZywgbnVtYmVyPiwKKTogQ29uZmxpY3RSZWNvbW1lbmRhdGlvbiB7CiAgY29uc3QgYmFzZUEgPSBwYXRoLmJhc2VuYW1lKGZpbGVBKS50b1VwcGVyQ2FzZSgpOwogIGNvbnN0IGJhc2VCID0gcGF0aC5iYXNlbmFtZShmaWxlQikudG9VcHBlckNhc2UoKTsKCiAgaWYgKGJhc2VBID09PSAiQk9PVC5NRCIgJiYgYmFzZUIgIT09ICJCT09ULk1EIikgewogICAgcmV0dXJuIHsga2VlcDogIkEiLCByZWFzb246ICJCT09ULm1kIGlzIHRoZSBjYW5vbmljYWwgYXV0aG9yaXR5LiIgfTsKICB9CiAgaWYgKGJhc2VCID09PSAiQk9PVC5NRCIgJiYgYmFzZUEgIT09ICJCT09ULk1EIikgewogICAgcmV0dXJuIHsga2VlcDogIkIiLCByZWFzb246ICJCT09ULm1kIGlzIHRoZSBjYW5vbmljYWwgYXV0aG9yaXR5LiIgfTsKICB9CgogIGNvbnN0IG10aW1lQSA9IGZpbGVNdGltZXM/LltmaWxlQV07CiAgY29uc3QgbXRpbWVCID0gZmlsZU10aW1lcz8uW2ZpbGVCXTsKICBpZiAobXRpbWVBICE9PSB1bmRlZmluZWQgJiYgbXRpbWVCICE9PSB1bmRlZmluZWQgJiYgbXRpbWVBICE9PSBtdGltZUIpIHsKICAgIHJldHVybiBtdGltZUEgPiBtdGltZUIKICAgICAgPyB7IGtlZXA6ICJBIiwgcmVhc29uOiBgJHtmaWxlQX0gd2FzIG1vZGlmaWVkIG1vcmUgcmVjZW50bHkuYCB9CiAgICAgIDogeyBrZWVwOiAiQiIsIHJlYXNvbjogYCR7ZmlsZUJ9IHdhcyBtb2RpZmllZCBtb3JlIHJlY2VudGx5LmAgfTsKICB9CgogIHJldHVybiB7IGtlZXA6ICJBIiwgcmVhc29uOiBgJHtmaWxlQX0gaXMgbGlzdGVkIGZpcnN0IGFzIHByaW1hcnkuYCB9Owp9CgpmdW5jdGlvbiBzaGFyZXNDb25jZXB0VG9rZW4odG9rZW5zQTogc3RyaW5nW10sIHRva2Vuc0I6IHN0cmluZ1tdKTogYm9vbGVhbiB7CiAgY29uc3Qgc2V0QiA9IG5ldyBTZXQodG9rZW5zQik7CiAgcmV0dXJuIHRva2Vuc0Euc29tZSgodCkgPT4gdC5zdGFydHNXaXRoKCJfX2NvbmNlcHRfIikgJiYgc2V0Qi5oYXModCkpOwp9CgpleHBvcnQgZnVuY3Rpb24gc2NhblJ1bGVDb25mbGljdHMoCiAgZG9jdW1lbnRzOiBBcnJheTx7IGZpbGU6IHN0cmluZzsgY29udGVudDogc3RyaW5nIH0+LAogIG9wdGlvbnM6IFNjYW5PcHRpb25zID0ge30sCik6IFJ1bGVDb25mbGljdFtdIHsKICBjb25zdCB0aHJlc2hvbGQgPSBvcHRpb25zLnNpbWlsYXJpdHlUaHJlc2hvbGQgPz8gMC40NTsKICBjb25zdCBhbGxEaXJlY3RpdmVzOiBBcnJheTxEaXJlY3RpdmVFbnRyeSAmIHsgZ3JvdXBJbmRleDogbnVtYmVyIH0+ID0gW107CgogIGZvciAoY29uc3QgZG9jIG9mIGRvY3VtZW50cykgewogICAgY29uc3QgZGlyZWN0aXZlcyA9IGV4dHJhY3REaXJlY3RpdmVzKGRvYy5maWxlLCBkb2MuY29udGVudCk7CiAgICBmb3IgKGNvbnN0IGQgb2YgZGlyZWN0aXZlcykgewogICAgICBjb25zdCBub3JtYWxpemVkID0gbm9ybWFsaXplVGV4dChkLnRleHQpOwogICAgICBjb25zdCBtYXRjaCA9IG1hdGNoUG9sYXJpdHkobm9ybWFsaXplZCk7CiAgICAgIGlmIChtYXRjaCkgewogICAgICAgIGFsbERpcmVjdGl2ZXMucHVzaCh7IC4uLmQsIGdyb3VwSW5kZXg6IG1hdGNoLmdyb3VwSW5kZXggfSk7CiAgICAgIH0KICAgIH0KICB9CgogIGNvbnN0IGNvbmZsaWN0czogUnVsZUNvbmZsaWN0W10gPSBbXTsKICBmb3IgKGxldCBpID0gMDsgaSA8IGFsbERpcmVjdGl2ZXMubGVuZ3RoOyBpKyspIHsKICAgIGZvciAobGV0IGogPSBpICsgMTsgaiA8IGFsbERpcmVjdGl2ZXMubGVuZ3RoOyBqKyspIHsKICAgICAgY29uc3QgYSA9IGFsbERpcmVjdGl2ZXNbaV07CiAgICAgIGNvbnN0IGIgPSBhbGxEaXJlY3RpdmVzW2pdOwoKICAgICAgaWYgKGEuZ3JvdXBJbmRleCAhPT0gYi5ncm91cEluZGV4KSBjb250aW51ZTsKICAgICAgaWYgKGEucG9sYXJpdHkgPT09IGIucG9sYXJpdHkpIGNvbnRpbnVlOwoKICAgICAgY29uc3Qgc2ltaWxhcml0eSA9IGphY2NhcmRTaW1pbGFyaXR5KGEuc3ViamVjdFRva2VucywgYi5zdWJqZWN0VG9rZW5zKTsKICAgICAgLy8gQ29uY2VwdCBtYXRjaGVzIHVzZSB0aGVpciBvd24gMC4zIGZsb29yIGFuZCBkbyBOT1QgZGVwZW5kIG9uCiAgICAgIC8vIHdoZXRoZXIgdGhlIGNhbGxlciBwYXNzZWQgc2ltaWxhcml0eVRocmVzaG9sZCBleHBsaWNpdGx5OiB0aGUgc2FtZQogICAgICAvLyB0aHJlc2hvbGQgdmFsdWUgbXVzdCBiZWhhdmUgdGhlIHNhbWUgcGFzc2VkIG9yIG5vdC4gKFByZXZpb3VzbHkgdGhlCiAgICAgIC8vIGdhdGUgYHNpbWlsYXJpdHlUaHJlc2hvbGQgPT09IHVuZGVmaW5lZGAgc2lsZW50bHkgZGlzYWJsZWQgY29uY2VwdAogICAgICAvLyBtYXRjaGluZyBmb3IgYW55IGV4cGxpY2l0IHRocmVzaG9sZCwgc28gYW4gTUNQIGNhbGxlciBwYXNzaW5nIDAuNDUKICAgICAgLy8gbG9zdCBwYXJhcGhyYXNlIHBhaXJzIHRoYXQgdGhlIGRlZmF1bHQgcGF0aCBmb3VuZC4pCiAgICAgIGNvbnN0IGNvbmNlcHRNYXRjaCA9CiAgICAgICAgc2ltaWxhcml0eSA+PSAwLjMgJiYKICAgICAgICBzaGFyZXNDb25jZXB0VG9rZW4oYS5zdWJqZWN0VG9rZW5zLCBiLnN1YmplY3RUb2tlbnMpOwoKICAgICAgaWYgKHNpbWlsYXJpdHkgPCB0aHJlc2hvbGQgJiYgIWNvbmNlcHRNYXRjaCkgY29udGludWU7CgogICAgICBjb25mbGljdHMucHVzaCh7CiAgICAgICAgaWQ6IGBjb25mbGljdC0ke2NvbmZsaWN0cy5sZW5ndGggKyAxfWAsCiAgICAgICAgc2V2ZXJpdHk6IHNpbWlsYXJpdHkgPj0gMC43ID8gImhpZ2giIDogIm1lZGl1bSIsCiAgICAgICAgc2ltaWxhcml0eTogTnVtYmVyKHNpbWlsYXJpdHkudG9GaXhlZCgzKSksCiAgICAgICAgb3Bwb3NpbmdQYWlyOiBbYS5rZXl3b3JkLCBiLmtleXdvcmRdLAogICAgICAgIHJ1bGVBOiB7IGZpbGU6IGEuZmlsZSwgbGluZTogYS5saW5lLCB0ZXh0OiBhLnRleHQsIGtleXdvcmQ6IGEua2V5d29yZCB9LAogICAgICAgIHJ1bGVCOiB7IGZpbGU6IGIuZmlsZSwgbGluZTogYi5saW5lLCB0ZXh0OiBiLnRleHQsIGtleXdvcmQ6IGIua2V5d29yZCB9LAogICAgICAgIHJlY29tbWVuZGF0aW9uOiBidWlsZFJlY29tbWVuZGF0aW9uKGEuZmlsZSwgYi5maWxlLCBvcHRpb25zLmZpbGVNdGltZXMpLAogICAgICB9KTsKICAgIH0KICB9CgogIHJldHVybiBjb25mbGljdHMuc29ydCgoeCwgeSkgPT4geS5zaW1pbGFyaXR5IC0geC5zaW1pbGFyaXR5KTsKfQoKY29uc3QgSUdOT1JFRF9ESVJTID0gbmV3IFNldChbCiAgIi5naXQiLAogICJub2RlX21vZHVsZXMiLAogICIubWVnYW1hbiIsCiAgImRpc3QiLAogICJjb3ZlcmFnZSIsCiAgIi5uZXh0IiwKICAiYnVpbGQiLAogICJvdXQiLApdKTsKCi8vIEdlbmVyYXRlZCBhZGFwdGVyIHRhcmdldCBmaWxlcyBtaXJyb3IgQk9PVC5tZDsgZXhjbHVkZSB0aGVtIHNvIHRoZSBzYW1lCi8vIGNvbmZsaWN0IGlzIG5vdCBkb3VibGUtcmVwb3J0ZWQgYWNyb3NzIEJPT1QubWQgYW5kIGl0cyBzeW5jZWQgdGFyZ2V0cy4KLy8gRGVyaXZlZCBmcm9tIHRoZSBhZGFwdGVycyB0aGVtc2VsdmVzIHNvIHRoZSBsaXN0IGNhbm5vdCBkcmlmdCBvdXQgb2Ygc3luYwovLyB3aXRoIHRoZSByZWFsIHN5bmMgdGFyZ2V0cyAoYSBoYXJkY29kZWQgbGlzdCBwcmV2aW91c2x5IG1pc3NlZCBDTEFVREUubWQKLy8gYW5kIC5hZ2VudC9ydWxlcy9tZWdhbWFuLWNvcmUubWQgYW5kIGxpc3RlZCB0d28gbm9uLXRhcmdldHMpLgpjb25zdCBHRU5FUkFURURfQURBUFRFUl9UQVJHRVRTID0gbmV3IFNldCgKICBBTExfQURBUFRFUlMubWFwKChhZGFwdGVyKSA9PiBhZGFwdGVyLnJlbGF0aXZlUGF0aCksCik7CgpmdW5jdGlvbiBpc1J1bGVGaWxlKHJlbFBvc2l4UGF0aDogc3RyaW5nKTogYm9vbGVhbiB7CiAgaWYgKEdFTkVSQVRFRF9BREFQVEVSX1RBUkdFVFMuaGFzKHJlbFBvc2l4UGF0aCkpIHJldHVybiBmYWxzZTsKICBjb25zdCBiYXNlID0gcGF0aC5wb3NpeC5iYXNlbmFtZShyZWxQb3NpeFBhdGgpOwogIGlmIChyZWxQb3NpeFBhdGguZW5kc1dpdGgoIi5tZCIpIHx8IHJlbFBvc2l4UGF0aC5lbmRzV2l0aCgiLm1kYyIpKSByZXR1cm4gdHJ1ZTsKICBpZiAoYmFzZSA9PT0gIi5jdXJzb3JydWxlcyIpIHJldHVybiB0cnVlOwogIGlmIChyZWxQb3NpeFBhdGguc3RhcnRzV2l0aCgiLmN1cnNvci9ydWxlcy8iKSkgcmV0dXJuIHRydWU7CiAgcmV0dXJuIGZhbHNlOwp9CgpmdW5jdGlvbiBjb2xsZWN0UnVsZUZpbGVzKHdvcmtzcGFjZURpcjogc3RyaW5nLCBjdXJyZW50RGlyID0gd29ya3NwYWNlRGlyKTogc3RyaW5nW10gewogIGNvbnN0IHJlc3VsdHM6IHN0cmluZ1tdID0gW107CiAgbGV0IGVudHJpZXM7CiAgdHJ5IHsKICAgIGVudHJpZXMgPSByZWFkZGlyU3luYyhjdXJyZW50RGlyLCB7IHdpdGhGaWxlVHlwZXM6IHRydWUgfSk7CiAgfSBjYXRjaCB7CiAgICByZXR1cm4gcmVzdWx0czsKICB9CgogIGZvciAoY29uc3QgZW50cnkgb2YgZW50cmllcykgewogICAgaWYgKGVudHJ5LmlzRGlyZWN0b3J5KCkpIHsKICAgICAgaWYgKElHTk9SRURfRElSUy5oYXMoZW50cnkubmFtZSkpIGNvbnRpbnVlOwogICAgICByZXN1bHRzLnB1c2goLi4uY29sbGVjdFJ1bGVGaWxlcyh3b3Jrc3BhY2VEaXIsIHBhdGguam9pbihjdXJyZW50RGlyLCBlbnRyeS5uYW1lKSkpOwogICAgfSBlbHNlIGlmIChlbnRyeS5pc0ZpbGUoKSkgewogICAgICBjb25zdCBmdWxsUGF0aCA9IHBhdGguam9pbihjdXJyZW50RGlyLCBlbnRyeS5uYW1lKTsKICAgICAgY29uc3QgcmVsUG9zaXggPSBwYXRoLnJlbGF0aXZlKHdvcmtzcGFjZURpciwgZnVsbFBhdGgpLnNwbGl0KHBhdGguc2VwKS5qb2luKCIvIik7CiAgICAgIGlmIChpc1J1bGVGaWxlKHJlbFBvc2l4KSkgewogICAgICAgIHJlc3VsdHMucHVzaChyZWxQb3NpeCk7CiAgICAgIH0KICAgIH0KICB9CgogIHJldHVybiByZXN1bHRzLnNvcnQoKTsKfQoKZXhwb3J0IGZ1bmN0aW9uIHNjYW5Xb3Jrc3BhY2VDb25mbGljdHMoCiAgd29ya3NwYWNlRGlyOiBzdHJpbmcgPSBwcm9jZXNzLmN3ZCgpLAogIG9wdGlvbnM6IFNjYW5PcHRpb25zID0ge30sCik6IFJ1bGVDb25mbGljdFtdIHsKICBjb25zdCB0YXJnZXRGaWxlcyA9CiAgICBvcHRpb25zLmZpbGVzICYmIG9wdGlvbnMuZmlsZXMubGVuZ3RoID4gMAogICAgICA/IG9wdGlvbnMuZmlsZXMKICAgICAgOiBjb2xsZWN0UnVsZUZpbGVzKHdvcmtzcGFjZURpcik7CgogIGNvbnN0IGRvY3VtZW50czogQXJyYXk8eyBmaWxlOiBzdHJpbmc7IGNvbnRlbnQ6IHN0cmluZyB9PiA9IFtdOwogIGNvbnN0IGZpbGVNdGltZXM6IFJlY29yZDxzdHJpbmcsIG51bWJlcj4gPSB7IC4uLihvcHRpb25zLmZpbGVNdGltZXMgPz8ge30pIH07CgogIGZvciAoY29uc3QgcmVsUGF0aCBvZiB0YXJnZXRGaWxlcykgewogICAgY29uc3QgZnVsbFBhdGggPSBwYXRoLnJlc29sdmUod29ya3NwYWNlRGlyLCByZWxQYXRoKTsKICAgIGlmICghZXhpc3RzU3luYyhmdWxsUGF0aCkpIGNvbnRpbnVlOwogICAgZG9jdW1lbnRzLnB1c2goewogICAgICBmaWxlOiByZWxQYXRoLAogICAgICBjb250ZW50OiByZWFkRmlsZVN5bmMoZnVsbFBhdGgsICJ1dGY4IiksCiAgICB9KTsKICAgIGlmIChmaWxlTXRpbWVzW3JlbFBhdGhdID09PSB1bmRlZmluZWQpIHsKICAgICAgdHJ5IHsKICAgICAgICBmaWxlTXRpbWVzW3JlbFBhdGhdID0gc3RhdFN5bmMoZnVsbFBhdGgpLm10aW1lTXM7CiAgICAgIH0gY2F0Y2ggewogICAgICAgIC8vIGlnbm9yZSBzdGF0IGVycm9ycwogICAgICB9CiAgICB9CiAgfQoKICByZXR1cm4gc2NhblJ1bGVDb25mbGljdHMoZG9jdW1lbnRzLCB7IC4uLm9wdGlvbnMsIGZpbGVNdGltZXMgfSk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBmb3JtYXRDb25mbGljdFJlcG9ydChjb25mbGljdHM6IFJ1bGVDb25mbGljdFtdKTogc3RyaW5nIHsKICBpZiAoY29uZmxpY3RzLmxlbmd0aCA9PT0gMCkgewogICAgcmV0dXJuICJObyBydWxlIGNvbmZsaWN0cyBkZXRlY3RlZC4iOwogIH0KCiAgY29uc3QgbGluZXMgPSBbYERldGVjdGVkICR7Y29uZmxpY3RzLmxlbmd0aH0gcnVsZSBjb25mbGljdChzKTpgXTsKICBmb3IgKGNvbnN0IGMgb2YgY29uZmxpY3RzKSB7CiAgICBsaW5lcy5wdXNoKAogICAgICBgWyR7Yy5zZXZlcml0eS50b1VwcGVyQ2FzZSgpfV0gKCR7KGMuc2ltaWxhcml0eSAqIDEwMCkudG9GaXhlZCgwKX0lIHNpbWlsYXIgfCAiJHtjLm9wcG9zaW5nUGFpclswXX0iIHZzICIke2Mub3Bwb3NpbmdQYWlyWzFdfSIpYCwKICAgICk7CiAgICBsaW5lcy5wdXNoKGAgIEE6ICR7Yy5ydWxlQS5maWxlfToke2MucnVsZUEubGluZX0gLT4gJHtjLnJ1bGVBLnRleHR9YCk7CiAgICBsaW5lcy5wdXNoKGAgIEI6ICR7Yy5ydWxlQi5maWxlfToke2MucnVsZUIubGluZX0gLT4gJHtjLnJ1bGVCLnRleHR9YCk7CiAgICBpZiAoYy5yZWNvbW1lbmRhdGlvbikgewogICAgICBjb25zdCBrZWVwUnVsZSA9IGMucmVjb21tZW5kYXRpb24ua2VlcCA9PT0gIkEiID8gYy5ydWxlQSA6IGMucnVsZUI7CiAgICAgIGNvbnN0IGRyb3BSdWxlID0gYy5yZWNvbW1lbmRhdGlvbi5rZWVwID09PSAiQSIgPyBjLnJ1bGVCIDogYy5ydWxlQTsKICAgICAgbGluZXMucHVzaChgICBLZWVwOiAke2tlZXBSdWxlLmZpbGV9OiR7a2VlcFJ1bGUubGluZX0gKCR7Yy5yZWNvbW1lbmRhdGlvbi5yZWFzb259KWApOwogICAgICBsaW5lcy5wdXNoKGAgIEZpeDogRGVsZXRlICR7ZHJvcFJ1bGUuZmlsZX06JHtkcm9wUnVsZS5saW5lfSwga2VlcCAke2tlZXBSdWxlLmZpbGV9OiR7a2VlcFJ1bGUubGluZX0uYCk7CiAgICB9CiAgfQogIHJldHVybiBsaW5lcy5qb2luKCJcbiIpOwp9Cg==
+// src/linter/conflict-scanner.ts
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import path from "node:path";
+import { ALL_ADAPTERS } from "../sync/adapters/index.js";
+
+export interface DirectiveEntry {
+  file: string;
+  line: number;
+  text: string;
+  polarity: "positive" | "negative";
+  keyword: string;
+  subjectTokens: string[];
+}
+
+export interface ConflictRecommendation {
+  keep: "A" | "B";
+  reason: string;
+}
+
+export interface RuleConflict {
+  id: string;
+  severity: "high" | "medium";
+  similarity: number;
+  opposingPair: [string, string];
+  ruleA: { file: string; line: number; text: string; keyword: string };
+  ruleB: { file: string; line: number; text: string; keyword: string };
+  recommendation?: ConflictRecommendation;
+}
+
+export interface ScanOptions {
+  similarityThreshold?: number;
+  files?: string[];
+  fileMtimes?: Record<string, number>;
+}
+
+const OPPOSING_PAIRS: ReadonlyArray<[string[], string[]]> = [
+  [["always"], ["never"]],
+  [["must"], ["must not", "never"]],
+  [["use"], ["avoid", "do not use", "don't use"]],
+  [["enable"], ["disable"]],
+  [["allow", "permit"], ["forbid", "disallow", "prohibit"]],
+  [["require"], ["skip", "omit"]],
+  [["include"], ["exclude"]],
+  [["sync", "synchronous"], ["async", "asynchronous"]],
+  // Persian opposing pairs
+  [["همیشه"], ["هرگز"]],
+  [["باید"], ["نباید"]],
+  [["استفاده کن"], ["استفاده نکن", "نکن"]],
+  [["فعال کن"], ["غیرفعال کن"]],
+  [["مجاز است"], ["ممنوع است"]],
+  [["الزامی است"], ["لازم نیست"]],
+  [["شامل شود"], ["حذف شود"]],
+  [["همگام"], ["ناهمگام"]],
+];
+
+const STOP_WORDS = new Set([
+  "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for", "of",
+  "with", "by", "from", "is", "are", "be", "should", "shall", "will", "can",
+  "do", "not", "don't", "it", "this", "that", "all", "any", "every", "when",
+  "if", "then", "than", "as", "into", "onto", "your", "our", "their",
+  // Persian stop words (polarity words are intentionally excluded)
+  "و", "یا", "در", "به", "از", "که", "این", "آن", "است", "را", "با", "برای",
+  "تا", "بر", "هم", "یک", "های", "ها", "می", "شود", "کند", "کنید", "باشد", "دارد",
+]);
+
+const CONCEPT_SYNONYMS: Record<string, string> = {
+  async: "__concept_async_sync__",
+  await: "__concept_async_sync__",
+  asynchronous: "__concept_async_sync__",
+  sync: "__concept_async_sync__",
+  synchronous: "__concept_async_sync__",
+};
+
+const ALL_POLARITY_WORDS = new Set(
+  OPPOSING_PAIRS.flatMap(([pos, neg]) => [...pos, ...neg]).flatMap((phrase) =>
+    phrase.split(/\s+/),
+  ),
+);
+
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\u064A/g, "\u06CC") // Arabic ي -> Persian ی
+    .replace(/\u0643/g, "\u06A9") // Arabic ك -> Persian ک
+    .replace(/[\u0640\u064B-\u065F\u0670]/g, "") // strip tatweel & diacritics
+    .replace(/\u200C/g, " ") // normalize ZWNJ to space
+    .replace(/[`*_~#>\[\]()]/g, " ")
+    .replace(/[^a-z0-9\u0600-\u06FF\s'-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractSubjectTokens(normalized: string): string[] {
+  return normalized
+    .split(" ")
+    .filter(
+      (tok) =>
+        tok.length > 1 &&
+        !STOP_WORDS.has(tok) &&
+        (!ALL_POLARITY_WORDS.has(tok) || tok in CONCEPT_SYNONYMS),
+    )
+    .map((tok) => CONCEPT_SYNONYMS[tok] ?? tok);
+}
+
+function matchPolarity(
+  normalized: string,
+): { polarity: "positive" | "negative"; keyword: string; groupIndex: number } | null {
+  for (let i = 0; i < OPPOSING_PAIRS.length; i++) {
+    const [positives, negatives] = OPPOSING_PAIRS[i];
+    // Check negative phrases first so "must not" matches before "must"
+    for (const neg of negatives) {
+      const escaped = neg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+      const pattern = new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`);
+      if (pattern.test(normalized)) {
+        return { polarity: "negative", keyword: neg, groupIndex: i };
+      }
+    }
+    for (const pos of positives) {
+      const escaped = pos.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+      const pattern = new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`);
+      if (pattern.test(normalized)) {
+        return { polarity: "positive", keyword: pos, groupIndex: i };
+      }
+    }
+  }
+  return null;
+}
+
+export function extractDirectives(file: string, content: string): DirectiveEntry[] {
+  const lines = content.split(/\r?\n/);
+  const entries: DirectiveEntry[] = [];
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const rawLine = lines[idx].trim();
+    if (!rawLine || rawLine.startsWith("```") || rawLine.startsWith("<!--")) {
+      continue;
+    }
+
+    const normalized = normalizeText(rawLine);
+    if (!normalized) continue;
+
+    const match = matchPolarity(normalized);
+    if (!match) continue;
+
+    const subjectTokens = extractSubjectTokens(normalized);
+    if (subjectTokens.length < 1) continue;
+
+    entries.push({
+      file,
+      line: idx + 1,
+      text: rawLine,
+      polarity: match.polarity,
+      keyword: match.keyword,
+      subjectTokens,
+    });
+  }
+
+  return entries;
+}
+
+export function jaccardSimilarity(tokensA: string[], tokensB: string[]): number {
+  const setA = new Set(tokensA);
+  const setB = new Set(tokensB);
+  if (setA.size === 0 || setB.size === 0) return 0;
+
+  let intersection = 0;
+  for (const tok of setA) {
+    if (setB.has(tok)) intersection++;
+  }
+  const union = setA.size + setB.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+function buildRecommendation(
+  fileA: string,
+  fileB: string,
+  fileMtimes?: Record<string, number>,
+): ConflictRecommendation {
+  const baseA = path.basename(fileA).toUpperCase();
+  const baseB = path.basename(fileB).toUpperCase();
+
+  if (baseA === "BOOT.MD" && baseB !== "BOOT.MD") {
+    return { keep: "A", reason: "BOOT.md is the canonical authority." };
+  }
+  if (baseB === "BOOT.MD" && baseA !== "BOOT.MD") {
+    return { keep: "B", reason: "BOOT.md is the canonical authority." };
+  }
+
+  const mtimeA = fileMtimes?.[fileA];
+  const mtimeB = fileMtimes?.[fileB];
+  if (mtimeA !== undefined && mtimeB !== undefined && mtimeA !== mtimeB) {
+    return mtimeA > mtimeB
+      ? { keep: "A", reason: `${fileA} was modified more recently.` }
+      : { keep: "B", reason: `${fileB} was modified more recently.` };
+  }
+
+  return { keep: "A", reason: `${fileA} is listed first as primary.` };
+}
+
+function sharesConceptToken(tokensA: string[], tokensB: string[]): boolean {
+  const setB = new Set(tokensB);
+  return tokensA.some((t) => t.startsWith("__concept_") && setB.has(t));
+}
+
+export function scanRuleConflicts(
+  documents: Array<{ file: string; content: string }>,
+  options: ScanOptions = {},
+): RuleConflict[] {
+  const threshold = options.similarityThreshold ?? 0.45;
+  const allDirectives: Array<DirectiveEntry & { groupIndex: number }> = [];
+
+  for (const doc of documents) {
+    const directives = extractDirectives(doc.file, doc.content);
+    for (const d of directives) {
+      const normalized = normalizeText(d.text);
+      const match = matchPolarity(normalized);
+      if (match) {
+        allDirectives.push({ ...d, groupIndex: match.groupIndex });
+      }
+    }
+  }
+
+  const conflicts: RuleConflict[] = [];
+  for (let i = 0; i < allDirectives.length; i++) {
+    for (let j = i + 1; j < allDirectives.length; j++) {
+      const a = allDirectives[i];
+      const b = allDirectives[j];
+
+      if (a.groupIndex !== b.groupIndex) continue;
+      if (a.polarity === b.polarity) continue;
+
+      const similarity = jaccardSimilarity(a.subjectTokens, b.subjectTokens);
+      // Concept matches use their own 0.3 floor and do NOT depend on
+      // whether the caller passed similarityThreshold explicitly: the same
+      // threshold value must behave the same passed or not. (Previously the
+      // gate `similarityThreshold === undefined` silently disabled concept
+      // matching for any explicit threshold, so an MCP caller passing 0.45
+      // lost paraphrase pairs that the default path found.)
+      const conceptMatch =
+        similarity >= 0.3 &&
+        sharesConceptToken(a.subjectTokens, b.subjectTokens);
+
+      if (similarity < threshold && !conceptMatch) continue;
+
+      conflicts.push({
+        id: `conflict-${conflicts.length + 1}`,
+        severity: similarity >= 0.7 ? "high" : "medium",
+        similarity: Number(similarity.toFixed(3)),
+        opposingPair: [a.keyword, b.keyword],
+        ruleA: { file: a.file, line: a.line, text: a.text, keyword: a.keyword },
+        ruleB: { file: b.file, line: b.line, text: b.text, keyword: b.keyword },
+        recommendation: buildRecommendation(a.file, b.file, options.fileMtimes),
+      });
+    }
+  }
+
+  return conflicts.sort((x, y) => y.similarity - x.similarity);
+}
+
+const IGNORED_DIRS = new Set([
+  ".git",
+  "node_modules",
+  ".megaman",
+  "dist",
+  "coverage",
+  ".next",
+  "build",
+  "out",
+]);
+
+// Generated adapter target files mirror BOOT.md; exclude them so the same
+// conflict is not double-reported across BOOT.md and its synced targets.
+// Derived from the adapters themselves so the list cannot drift out of sync
+// with the real sync targets (a hardcoded list previously missed CLAUDE.md
+// and .agent/rules/megaman-core.md and listed two non-targets).
+const GENERATED_ADAPTER_TARGETS = new Set(
+  ALL_ADAPTERS.map((adapter) => adapter.relativePath),
+);
+
+function isRuleFile(relPosixPath: string): boolean {
+  if (GENERATED_ADAPTER_TARGETS.has(relPosixPath)) return false;
+  const base = path.posix.basename(relPosixPath);
+  if (relPosixPath.endsWith(".md") || relPosixPath.endsWith(".mdc")) return true;
+  if (base === ".cursorrules") return true;
+  if (relPosixPath.startsWith(".cursor/rules/")) return true;
+  return false;
+}
+
+function collectRuleFiles(workspaceDir: string, currentDir = workspaceDir): string[] {
+  const results: string[] = [];
+  let entries;
+  try {
+    entries = readdirSync(currentDir, { withFileTypes: true });
+  } catch {
+    return results;
+  }
+
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      if (IGNORED_DIRS.has(entry.name)) continue;
+      results.push(...collectRuleFiles(workspaceDir, path.join(currentDir, entry.name)));
+    } else if (entry.isFile()) {
+      const fullPath = path.join(currentDir, entry.name);
+      const relPosix = path.relative(workspaceDir, fullPath).split(path.sep).join("/");
+      if (isRuleFile(relPosix)) {
+        results.push(relPosix);
+      }
+    }
+  }
+
+  return results.sort();
+}
+
+export function scanWorkspaceConflicts(
+  workspaceDir: string = process.cwd(),
+  options: ScanOptions = {},
+): RuleConflict[] {
+  const targetFiles =
+    options.files && options.files.length > 0
+      ? options.files
+      : collectRuleFiles(workspaceDir);
+
+  const documents: Array<{ file: string; content: string }> = [];
+  const fileMtimes: Record<string, number> = { ...(options.fileMtimes ?? {}) };
+
+  for (const relPath of targetFiles) {
+    const fullPath = path.resolve(workspaceDir, relPath);
+    if (!existsSync(fullPath)) continue;
+    documents.push({
+      file: relPath,
+      content: readFileSync(fullPath, "utf8"),
+    });
+    if (fileMtimes[relPath] === undefined) {
+      try {
+        fileMtimes[relPath] = statSync(fullPath).mtimeMs;
+      } catch {
+        // ignore stat errors
+      }
+    }
+  }
+
+  return scanRuleConflicts(documents, { ...options, fileMtimes });
+}
+
+export function formatConflictReport(conflicts: RuleConflict[]): string {
+  if (conflicts.length === 0) {
+    return "No rule conflicts detected.";
+  }
+
+  const lines = [`Detected ${conflicts.length} rule conflict(s):`];
+  for (const c of conflicts) {
+    lines.push(
+      `[${c.severity.toUpperCase()}] (${(c.similarity * 100).toFixed(0)}% similar | "${c.opposingPair[0]}" vs "${c.opposingPair[1]}")`,
+    );
+    lines.push(`  A: ${c.ruleA.file}:${c.ruleA.line} -> ${c.ruleA.text}`);
+    lines.push(`  B: ${c.ruleB.file}:${c.ruleB.line} -> ${c.ruleB.text}`);
+    if (c.recommendation) {
+      const keepRule = c.recommendation.keep === "A" ? c.ruleA : c.ruleB;
+      const dropRule = c.recommendation.keep === "A" ? c.ruleB : c.ruleA;
+      lines.push(`  Keep: ${keepRule.file}:${keepRule.line} (${c.recommendation.reason})`);
+      lines.push(`  Fix: Delete ${dropRule.file}:${dropRule.line}, keep ${keepRule.file}:${keepRule.line}.`);
+    }
+  }
+  return lines.join("\n");
+}

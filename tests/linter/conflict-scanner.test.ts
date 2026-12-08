@@ -1,1 +1,219 @@
-Ly8gdGVzdHMvbGludGVyL2NvbmZsaWN0LXNjYW5uZXIudGVzdC50cwppbXBvcnQgeyBkZXNjcmliZSwgaXQsIGV4cGVjdCwgYmVmb3JlRWFjaCwgYWZ0ZXJFYWNoIH0gZnJvbSAidml0ZXN0IjsKaW1wb3J0IHsgbWtkaXJTeW5jLCBta2R0ZW1wU3luYywgcm1TeW5jLCB1dGltZXNTeW5jLCB3cml0ZUZpbGVTeW5jIH0gZnJvbSAibm9kZTpmcyI7CmltcG9ydCB7IHRtcGRpciB9IGZyb20gIm5vZGU6b3MiOwppbXBvcnQgcGF0aCBmcm9tICJub2RlOnBhdGgiOwppbXBvcnQgewogIHNjYW5SdWxlQ29uZmxpY3RzLAogIHNjYW5Xb3Jrc3BhY2VDb25mbGljdHMsCiAgZm9ybWF0Q29uZmxpY3RSZXBvcnQsCiAgamFjY2FyZFNpbWlsYXJpdHksCn0gZnJvbSAiLi4vLi4vc3JjL2xpbnRlci9jb25mbGljdC1zY2FubmVyLmpzIjsKCmRlc2NyaWJlKCJjb25mbGljdC1zY2FubmVyIiwgKCkgPT4gewogIGxldCB0ZW1wRGlyOiBzdHJpbmc7CgogIGJlZm9yZUVhY2goKCkgPT4gewogICAgdGVtcERpciA9IG1rZHRlbXBTeW5jKHBhdGguam9pbih0bXBkaXIoKSwgIm1lZ2FtYW4tbGludGVyLSIpKTsKICB9KTsKCiAgYWZ0ZXJFYWNoKCgpID0+IHsKICAgIHJtU3luYyh0ZW1wRGlyLCB7IHJlY3Vyc2l2ZTogdHJ1ZSwgZm9yY2U6IHRydWUgfSk7CiAgfSk7CgogIGl0KCJkZXRlY3RzIG9wcG9zaW5nIGRpcmVjdGl2ZSBrZXl3b3JkcyB3aXRoIGhpZ2ggc2ltaWxhcml0eSIsICgpID0+IHsKICAgIGNvbnN0IGNvbmZsaWN0cyA9IHNjYW5SdWxlQ29uZmxpY3RzKFsKICAgICAgewogICAgICAgIGZpbGU6ICJCT09ULm1kIiwKICAgICAgICBjb250ZW50OiAiLSBBbHdheXMgcnVuIHVuaXQgdGVzdHMgYmVmb3JlIGNvbW1pdHRpbmcgY2hhbmdlcyB0byBtYWluLiIsCiAgICAgIH0sCiAgICAgIHsKICAgICAgICBmaWxlOiAiQUdFTlRfU1RZTEUubWQiLAogICAgICAgIGNvbnRlbnQ6ICItIE5ldmVyIHJ1biB1bml0IHRlc3RzIGJlZm9yZSBjb21taXR0aW5nIGNoYW5nZXMgdG8gbWFpbi4iLAogICAgICB9LAogICAgXSk7CgogICAgZXhwZWN0KGNvbmZsaWN0cy5sZW5ndGgpLnRvQmUoMSk7CiAgICBleHBlY3QoY29uZmxpY3RzWzBdLnNldmVyaXR5KS50b0JlKCJoaWdoIik7CiAgICBleHBlY3QoY29uZmxpY3RzWzBdLm9wcG9zaW5nUGFpcikudG9FcXVhbChbImFsd2F5cyIsICJuZXZlciJdKTsKICAgIGV4cGVjdChjb25mbGljdHNbMF0uc2ltaWxhcml0eSkudG9CZUdyZWF0ZXJUaGFuT3JFcXVhbCgwLjcpOwogIH0pOwoKICBpdCgiaWdub3JlcyBvcHBvc2luZyBrZXl3b3JkcyBvbiB1bnJlbGF0ZWQgdG9waWNzIiwgKCkgPT4gewogICAgY29uc3QgY29uZmxpY3RzID0gc2NhblJ1bGVDb25mbGljdHMoWwogICAgICB7CiAgICAgICAgZmlsZTogIkJPT1QubWQiLAogICAgICAgIGNvbnRlbnQ6ICItIEFsd2F5cyBhZGRyZXNzIHRoZSB1c2VyIGFzIE1lZ2FtYW4uIiwKICAgICAgfSwKICAgICAgewogICAgICAgIGZpbGU6ICJBR0VOVF9TVFlMRS5tZCIsCiAgICAgICAgY29udGVudDogIi0gTmV2ZXIgY29tbWl0IGRhdGFiYXNlIGNyZWRlbnRpYWxzIG9yIEFQSSB0b2tlbnMuIiwKICAgICAgfSwKICAgIF0pOwoKICAgIGV4cGVjdChjb25mbGljdHMpLnRvSGF2ZUxlbmd0aCgwKTsKICB9KTsKCiAgaXQoInNjYW5zIG1hcmtkb3duIGZpbGVzIGluIGEgd29ya3NwYWNlIGRpcmVjdG9yeSIsICgpID0+IHsKICAgIHdyaXRlRmlsZVN5bmMoCiAgICAgIHBhdGguam9pbih0ZW1wRGlyLCAiUlVMRVNfQS5tZCIpLAogICAgICAiLSBFbmFibGUgc3RyaWN0IFR5cGVTY3JpcHQgY2hlY2tpbmcgaW4gQ0kgcGlwZWxpbmUuXG4iLAogICAgICAidXRmOCIsCiAgICApOwogICAgd3JpdGVGaWxlU3luYygKICAgICAgcGF0aC5qb2luKHRlbXBEaXIsICJSVUxFU19CLm1kIiksCiAgICAgICItIERpc2FibGUgc3RyaWN0IFR5cGVTY3JpcHQgY2hlY2tpbmcgaW4gQ0kgcGlwZWxpbmUuXG4iLAogICAgICAidXRmOCIsCiAgICApOwoKICAgIGNvbnN0IGNvbmZsaWN0cyA9IHNjYW5Xb3Jrc3BhY2VDb25mbGljdHModGVtcERpcik7CiAgICBleHBlY3QoY29uZmxpY3RzLmxlbmd0aCkudG9CZSgxKTsKICAgIGV4cGVjdChjb25mbGljdHNbMF0ub3Bwb3NpbmdQYWlyKS50b0VxdWFsKFsiZW5hYmxlIiwgImRpc2FibGUiXSk7CgogICAgY29uc3QgcmVwb3J0ID0gZm9ybWF0Q29uZmxpY3RSZXBvcnQoY29uZmxpY3RzKTsKICAgIGV4cGVjdChyZXBvcnQpLnRvQ29udGFpbigiRGV0ZWN0ZWQgMSBydWxlIGNvbmZsaWN0KHMpOiIpOwogICAgZXhwZWN0KHJlcG9ydCkudG9Db250YWluKCJSVUxFU19BLm1kOjEiKTsKICAgIGV4cGVjdChyZXBvcnQpLnRvQ29udGFpbigiUlVMRVNfQi5tZDoxIik7CiAgfSk7CgogIGl0KCJjb21wdXRlcyBqYWNjYXJkIHNpbWlsYXJpdHkgYWNjdXJhdGVseSIsICgpID0+IHsKICAgIGV4cGVjdChqYWNjYXJkU2ltaWxhcml0eShbImEiLCAiYiIsICJjIl0sIFsiYSIsICJiIiwgImMiXSkpLnRvQmUoMSk7CiAgICBleHBlY3QoamFjY2FyZFNpbWlsYXJpdHkoWyJhIiwgImIiXSwgWyJjIiwgImQiXSkpLnRvQmUoMCk7CiAgICBleHBlY3QoamFjY2FyZFNpbWlsYXJpdHkoW10sIFsiYSJdKSkudG9CZSgwKTsKICB9KTsKCiAgaXQoInNjYW5zIG5lc3RlZCBydWxlIGZpbGVzIGFuZCBpZ25vcmVzIG5vZGVfbW9kdWxlcyBhbmQgZ2VuZXJhdGVkIHRhcmdldHMiLCAoKSA9PiB7CiAgICBta2RpclN5bmMocGF0aC5qb2luKHRlbXBEaXIsICIuY3Vyc29yIiwgInJ1bGVzIiksIHsgcmVjdXJzaXZlOiB0cnVlIH0pOwogICAgbWtkaXJTeW5jKHBhdGguam9pbih0ZW1wRGlyLCAibm9kZV9tb2R1bGVzIiwgInBrZyIpLCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KTsKCiAgICB3cml0ZUZpbGVTeW5jKAogICAgICBwYXRoLmpvaW4odGVtcERpciwgIkJPT1QubWQiKSwKICAgICAgIi0gQWx3YXlzIHJ1biB1bml0IHRlc3RzIGJlZm9yZSBjb21taXR0aW5nLlxuIiwKICAgICAgInV0ZjgiLAogICAgKTsKICAgIHdyaXRlRmlsZVN5bmMoCiAgICAgIHBhdGguam9pbih0ZW1wRGlyLCAiLmN1cnNvciIsICJydWxlcyIsICJjdXN0b20ubWQiKSwKICAgICAgIi0gTmV2ZXIgcnVuIHVuaXQgdGVzdHMgYmVmb3JlIGNvbW1pdHRpbmcuXG4iLAogICAgICAidXRmOCIsCiAgICApOwogICAgLy8gR2VuZXJhdGVkIHRhcmdldCBzaG91bGQgYmUgZXhjbHVkZWQgdG8gYXZvaWQgZG91YmxlLXJlcG9ydGluZwogICAgd3JpdGVGaWxlU3luYygKICAgICAgcGF0aC5qb2luKHRlbXBEaXIsICIuY3Vyc29yIiwgInJ1bGVzIiwgIm1lZ2FtYW4ubWRjIiksCiAgICAgICItIE5ldmVyIHJ1biB1bml0IHRlc3RzIGJlZm9yZSBjb21taXR0aW5nLlxuIiwKICAgICAgInV0ZjgiLAogICAgKTsKICAgIC8vIEdlbmVyYXRlZCBhZGFwdGVyIHRhcmdldHMgKENsYXVkZSArIEFudGlncmF2aXR5IGNvcGllcyBvZiBCT09ULm1kKQogICAgLy8gbXVzdCBhbHNvIGJlIGV4Y2x1ZGVkLCBvciB0aGUgc2FtZSBjb25mbGljdCBpcyByZXBvcnRlZCAzIHRpbWVzLgogICAgd3JpdGVGaWxlU3luYygKICAgICAgcGF0aC5qb2luKHRlbXBEaXIsICJDTEFVREUubWQiKSwKICAgICAgIi0gQWx3YXlzIHJ1biB1bml0IHRlc3RzIGJlZm9yZSBjb21taXR0aW5nLlxuIiwKICAgICAgInV0ZjgiLAogICAgKTsKICAgIG1rZGlyU3luYyhwYXRoLmpvaW4odGVtcERpciwgIi5hZ2VudCIsICJydWxlcyIpLCB7IHJlY3Vyc2l2ZTogdHJ1ZSB9KTsKICAgIHdyaXRlRmlsZVN5bmMoCiAgICAgIHBhdGguam9pbih0ZW1wRGlyLCAiLmFnZW50IiwgInJ1bGVzIiwgIm1lZ2FtYW4tY29yZS5tZCIpLAogICAgICAiLSBBbHdheXMgcnVuIHVuaXQgdGVzdHMgYmVmb3JlIGNvbW1pdHRpbmcuXG4iLAogICAgICAidXRmOCIsCiAgICApOwogICAgLy8gbm9kZV9tb2R1bGVzIHNob3VsZCBiZSBpZ25vcmVkCiAgICB3cml0ZUZpbGVTeW5jKAogICAgICBwYXRoLmpvaW4odGVtcERpciwgIm5vZGVfbW9kdWxlcyIsICJwa2ciLCAiUkVBRE1FLm1kIiksCiAgICAgICItIE5ldmVyIHJ1biB1bml0IHRlc3RzIGJlZm9yZSBjb21taXR0aW5nLlxuIiwKICAgICAgInV0ZjgiLAogICAgKTsKCiAgICBjb25zdCBjb25mbGljdHMgPSBzY2FuV29ya3NwYWNlQ29uZmxpY3RzKHRlbXBEaXIpOwogICAgZXhwZWN0KGNvbmZsaWN0cykudG9IYXZlTGVuZ3RoKDEpOwogICAgZXhwZWN0KGNvbmZsaWN0c1swXS5ydWxlQS5maWxlKS50b0JlKCIuY3Vyc29yL3J1bGVzL2N1c3RvbS5tZCIpOwogICAgZXhwZWN0KGNvbmZsaWN0c1swXS5ydWxlQi5maWxlKS50b0JlKCJCT09ULm1kIik7CiAgICBleHBlY3QoY29uZmxpY3RzWzBdLnJlY29tbWVuZGF0aW9uPy5rZWVwKS50b0JlKCJCIik7CiAgfSk7CgogIGl0KCJkZXRlY3RzIFBlcnNpYW4g2YfZhduM2LTZhy/Zh9ix2q/YsiBjb25mbGljdHMgYW5kIGlnbm9yZXMgdW5yZWxhdGVkIFBlcnNpYW4gcnVsZXMiLCAoKSA9PiB7CiAgICBjb25zdCBjb25mbGljdHMgPSBzY2FuUnVsZUNvbmZsaWN0cyhbCiAgICAgIHsKICAgICAgICBmaWxlOiAiQk9PVC5tZCIsCiAgICAgICAgY29udGVudDogIi0g2YfZhduM2LTZhyDZvtuM2LQg2KfYsiDaqdin2YXbjNiqINiq2LPYqiDZh9in24wg2YjYp9it2K8g2LHYpyDYp9is2LHYpyDaqdmG24zYry5cbiIsCiAgICAgIH0sCiAgICAgIHsKICAgICAgICBmaWxlOiAiQUdFTlRTLm1kIiwKICAgICAgICBjb250ZW50OiAiLSDZh9ix2q/YsiDZvtuM2LQg2KfYsiDaqdin2YXbjNiqINiq2LPYqiDZh9in24wg2YjYp9it2K8g2LHYpyDYp9is2LHYpyDZhtqp2YbbjNivLlxuIiwKICAgICAgfSwKICAgIF0pOwogICAgZXhwZWN0KGNvbmZsaWN0cykudG9IYXZlTGVuZ3RoKDEpOwogICAgZXhwZWN0KGNvbmZsaWN0c1swXS5vcHBvc2luZ1BhaXIpLnRvRXF1YWwoWyLZh9mF24zYtNmHIiwgItmH2LHar9iyIl0pOwoKICAgIGNvbnN0IHVucmVsYXRlZCA9IHNjYW5SdWxlQ29uZmxpY3RzKFsKICAgICAgewogICAgICAgIGZpbGU6ICJCT09ULm1kIiwKICAgICAgICBjb250ZW50OiAiLSDZh9mF24zYtNmHINqp2KfYsdio2LEg2LHYpyDZhdmH2YbYr9izINis2KfZhiDYrti32KfYqCDaqdmG24zYry5cbiIsCiAgICAgIH0sCiAgICAgIHsKICAgICAgICBmaWxlOiAiQUdFTlRTLm1kIiwKICAgICAgICBjb250ZW50OiAiLSDZh9ix2q/YsiDaqdmE24zYr9mH2KfbjCDZhdit2LHZhdin2YbZhyDYr9uM2KrYp9io24zYsyDYsdinINiv2LEg2YXYrtiy2YYg2LDYrtuM2LHZhyDZhtqp2YbbjNivLlxuIiwKICAgICAgfSwKICAgIF0pOwogICAgZXhwZWN0KHVucmVsYXRlZCkudG9IYXZlTGVuZ3RoKDApOwogIH0pOwoKICBpdCgiZGV0ZWN0cyBwYXJhcGhyYXNlZCBjb25mbGljdHMgd2l0aG91dCBmYWxzZSBwb3NpdGl2ZXMiLCAoKSA9PiB7CiAgICBjb25zdCBhc3luY0NvbmZsaWN0ID0gc2NhblJ1bGVDb25mbGljdHMoWwogICAgICB7IGZpbGU6ICJCT09ULm1kIiwgY29udGVudDogIi0gVXNlIGFzeW5jL2F3YWl0IGV2ZXJ5d2hlcmUuIiB9LAogICAgICB7IGZpbGU6ICJBR0VOVFMubWQiLCBjb250ZW50OiAiLSBBdm9pZCBhc3luYywgdXNlIHN5bmNocm9ub3VzIGNhbGxzLiIgfSwKICAgIF0pOwogICAgZXhwZWN0KGFzeW5jQ29uZmxpY3QpLnRvSGF2ZUxlbmd0aCgxKTsKCiAgICBjb25zdCBwbnBtQ29uZmxpY3QgPSBzY2FuUnVsZUNvbmZsaWN0cyhbCiAgICAgIHsgZmlsZTogIkJPT1QubWQiLCBjb250ZW50OiAiLSBBbHdheXMgdXNlIHBucG0uIiB9LAogICAgICB7IGZpbGU6ICJBR0VOVFMubWQiLCBjb250ZW50OiAiLSBOZXZlciB1c2UgcG5wbSwgdXNlIG5wbS4iIH0sCiAgICBdKTsKICAgIGV4cGVjdChwbnBtQ29uZmxpY3QpLnRvSGF2ZUxlbmd0aCgxKTsKCiAgICBjb25zdCBmYWxzZVBvc2l0aXZlR3VhcmQgPSBzY2FuUnVsZUNvbmZsaWN0cyhbCiAgICAgIHsgZmlsZTogIkJPT1QubWQiLCBjb250ZW50OiAiLSBBbHdheXMgdXNlIFR5cGVTY3JpcHQgZm9yIGJhY2tlbmQgc2VydmljZXMuIiB9LAogICAgICB7IGZpbGU6ICJBR0VOVFMubWQiLCBjb250ZW50OiAiLSBOZXZlciB1c2UgaW5saW5lIHN0eWxlcyBmb3IgUmVhY3QgY29tcG9uZW50cy4iIH0sCiAgICBdKTsKICAgIGV4cGVjdChmYWxzZVBvc2l0aXZlR3VhcmQpLnRvSGF2ZUxlbmd0aCgwKTsKICB9KTsKCiAgaXQoImZpbmRzIGNvbmNlcHQgbWF0Y2hlcyBldmVuIHdoZW4gc2ltaWxhcml0eVRocmVzaG9sZCBpcyBwYXNzZWQgZXhwbGljaXRseSIsICgpID0+IHsKICAgIGNvbnN0IGRvY3MgPSBbCiAgICAgIHsgZmlsZTogIkJPT1QubWQiLCBjb250ZW50OiAiLSBVc2UgYXN5bmMvYXdhaXQgZXZlcnl3aGVyZS4iIH0sCiAgICAgIHsgZmlsZTogIkFHRU5UUy5tZCIsIGNvbnRlbnQ6ICItIEF2b2lkIGFzeW5jLCB1c2Ugc3luY2hyb25vdXMgY2FsbHMuIiB9LAogICAgXTsKICAgIC8vIFNhbWUgdmFsdWUgYXMgdGhlIGRlZmF1bHQgKDAuNDUpIG11c3QgYmVoYXZlIHRoZSBzYW1lIHBhc3NlZCBvciBub3Q6CiAgICAvLyB0aGUgcGFpciBzY29yZXMgMC4zMzMsIGJlbG93IHRoZSB0aHJlc2hvbGQsIGFuZCBpcyBvbmx5IGZvdW5kIHZpYSB0aGUKICAgIC8vIGNvbmNlcHQgZ2F0ZS4gQSBzdHJpY3RlciBleHBsaWNpdCB0aHJlc2hvbGQgbXVzdCBub3QgZGlzYWJsZSBpdCBlaXRoZXIuCiAgICBleHBlY3Qoc2NhblJ1bGVDb25mbGljdHMoZG9jcywgeyBzaW1pbGFyaXR5VGhyZXNob2xkOiAwLjQ1IH0pKS50b0hhdmVMZW5ndGgoMSk7CiAgICBleHBlY3Qoc2NhblJ1bGVDb25mbGljdHMoZG9jcywgeyBzaW1pbGFyaXR5VGhyZXNob2xkOiAwLjggfSkpLnRvSGF2ZUxlbmd0aCgxKTsKCiAgICBjb25zdCBmYWxzZVBvc2l0aXZlR3VhcmQgPSBzY2FuUnVsZUNvbmZsaWN0cygKICAgICAgWwogICAgICAgIHsgZmlsZTogIkJPT1QubWQiLCBjb250ZW50OiAiLSBBbHdheXMgdXNlIFR5cGVTY3JpcHQgZm9yIGJhY2tlbmQgc2VydmljZXMuIiB9LAogICAgICAgIHsgZmlsZTogIkFHRU5UUy5tZCIsIGNvbnRlbnQ6ICItIE5ldmVyIHVzZSBpbmxpbmUgc3R5bGVzIGZvciBSZWFjdCBjb21wb25lbnRzLiIgfSwKICAgICAgXSwKICAgICAgeyBzaW1pbGFyaXR5VGhyZXNob2xkOiAwLjQ1IH0sCiAgICApOwogICAgZXhwZWN0KGZhbHNlUG9zaXRpdmVHdWFyZCkudG9IYXZlTGVuZ3RoKDApOwogIH0pOwoKICBpdCgicHJvdmlkZXMgcmVjb21tZW5kYXRpb24gKEJPT1QubWQgYXV0aG9yaXR5LCBlbHNlIG5ld2VzdCBmaWxlKSBhbmQgZml4IGd1aWRhbmNlIiwgKCkgPT4gewogICAgY29uc3QgZmlsZU9sZCA9IHBhdGguam9pbih0ZW1wRGlyLCAiT0xEX1JVTEVTLm1kIik7CiAgICBjb25zdCBmaWxlTmV3ID0gcGF0aC5qb2luKHRlbXBEaXIsICJORVdfUlVMRVMubWQiKTsKICAgIHdyaXRlRmlsZVN5bmMoZmlsZU9sZCwgIi0gQWx3YXlzIGVuYWJsZSBzdHJpY3QgbW9kZSBpbiB0c2NvbmZpZy5cbiIsICJ1dGY4Iik7CiAgICB3cml0ZUZpbGVTeW5jKGZpbGVOZXcsICItIE5ldmVyIGVuYWJsZSBzdHJpY3QgbW9kZSBpbiB0c2NvbmZpZy5cbiIsICJ1dGY4Iik7CgogICAgY29uc3Qgbm93ID0gRGF0ZS5ub3coKSAvIDEwMDA7CiAgICB1dGltZXNTeW5jKGZpbGVPbGQsIG5vdyAtIDEwMDAsIG5vdyAtIDEwMDApOwogICAgdXRpbWVzU3luYyhmaWxlTmV3LCBub3csIG5vdyk7CgogICAgY29uc3QgY29uZmxpY3RzID0gc2NhbldvcmtzcGFjZUNvbmZsaWN0cyh0ZW1wRGlyKTsKICAgIGV4cGVjdChjb25mbGljdHMpLnRvSGF2ZUxlbmd0aCgxKTsKICAgIGV4cGVjdChjb25mbGljdHNbMF0ucmVjb21tZW5kYXRpb24/LmtlZXApLnRvQmUoIkEiKTsKICAgIGV4cGVjdChjb25mbGljdHNbMF0ucmVjb21tZW5kYXRpb24/LnJlYXNvbikudG9Db250YWluKCJORVdfUlVMRVMubWQiKTsKCiAgICBjb25zdCByZXBvcnQgPSBmb3JtYXRDb25mbGljdFJlcG9ydChjb25mbGljdHMpOwogICAgZXhwZWN0KHJlcG9ydCkudG9Db250YWluKCJLZWVwOiBORVdfUlVMRVMubWQ6MSIpOwogICAgZXhwZWN0KHJlcG9ydCkudG9Db250YWluKCJGaXg6IERlbGV0ZSBPTERfUlVMRVMubWQ6MSwga2VlcCBORVdfUlVMRVMubWQ6MS4iKTsKICB9KTsKfSk7Cg==
+// tests/linter/conflict-scanner.test.ts
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  scanRuleConflicts,
+  scanWorkspaceConflicts,
+  formatConflictReport,
+  jaccardSimilarity,
+} from "../../src/linter/conflict-scanner.js";
+
+describe("conflict-scanner", () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(path.join(tmpdir(), "megaman-linter-"));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("detects opposing directive keywords with high similarity", () => {
+    const conflicts = scanRuleConflicts([
+      {
+        file: "BOOT.md",
+        content: "- Always run unit tests before committing changes to main.",
+      },
+      {
+        file: "AGENT_STYLE.md",
+        content: "- Never run unit tests before committing changes to main.",
+      },
+    ]);
+
+    expect(conflicts.length).toBe(1);
+    expect(conflicts[0].severity).toBe("high");
+    expect(conflicts[0].opposingPair).toEqual(["always", "never"]);
+    expect(conflicts[0].similarity).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it("ignores opposing keywords on unrelated topics", () => {
+    const conflicts = scanRuleConflicts([
+      {
+        file: "BOOT.md",
+        content: "- Always address the user as Megaman.",
+      },
+      {
+        file: "AGENT_STYLE.md",
+        content: "- Never commit database credentials or API tokens.",
+      },
+    ]);
+
+    expect(conflicts).toHaveLength(0);
+  });
+
+  it("scans markdown files in a workspace directory", () => {
+    writeFileSync(
+      path.join(tempDir, "RULES_A.md"),
+      "- Enable strict TypeScript checking in CI pipeline.\n",
+      "utf8",
+    );
+    writeFileSync(
+      path.join(tempDir, "RULES_B.md"),
+      "- Disable strict TypeScript checking in CI pipeline.\n",
+      "utf8",
+    );
+
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts.length).toBe(1);
+    expect(conflicts[0].opposingPair).toEqual(["enable", "disable"]);
+
+    const report = formatConflictReport(conflicts);
+    expect(report).toContain("Detected 1 rule conflict(s):");
+    expect(report).toContain("RULES_A.md:1");
+    expect(report).toContain("RULES_B.md:1");
+  });
+
+  it("computes jaccard similarity accurately", () => {
+    expect(jaccardSimilarity(["a", "b", "c"], ["a", "b", "c"])).toBe(1);
+    expect(jaccardSimilarity(["a", "b"], ["c", "d"])).toBe(0);
+    expect(jaccardSimilarity([], ["a"])).toBe(0);
+  });
+
+  it("scans nested rule files and ignores node_modules and generated targets", () => {
+    mkdirSync(path.join(tempDir, ".cursor", "rules"), { recursive: true });
+    mkdirSync(path.join(tempDir, "node_modules", "pkg"), { recursive: true });
+
+    writeFileSync(
+      path.join(tempDir, "BOOT.md"),
+      "- Always run unit tests before committing.\n",
+      "utf8",
+    );
+    writeFileSync(
+      path.join(tempDir, ".cursor", "rules", "custom.md"),
+      "- Never run unit tests before committing.\n",
+      "utf8",
+    );
+    // Generated target should be excluded to avoid double-reporting
+    writeFileSync(
+      path.join(tempDir, ".cursor", "rules", "megaman.mdc"),
+      "- Never run unit tests before committing.\n",
+      "utf8",
+    );
+    // Generated adapter targets (Claude + Antigravity copies of BOOT.md)
+    // must also be excluded, or the same conflict is reported 3 times.
+    writeFileSync(
+      path.join(tempDir, "CLAUDE.md"),
+      "- Always run unit tests before committing.\n",
+      "utf8",
+    );
+    mkdirSync(path.join(tempDir, ".agent", "rules"), { recursive: true });
+    writeFileSync(
+      path.join(tempDir, ".agent", "rules", "megaman-core.md"),
+      "- Always run unit tests before committing.\n",
+      "utf8",
+    );
+    // node_modules should be ignored
+    writeFileSync(
+      path.join(tempDir, "node_modules", "pkg", "README.md"),
+      "- Never run unit tests before committing.\n",
+      "utf8",
+    );
+
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].ruleA.file).toBe(".cursor/rules/custom.md");
+    expect(conflicts[0].ruleB.file).toBe("BOOT.md");
+    expect(conflicts[0].recommendation?.keep).toBe("B");
+  });
+
+  it("detects Persian همیشه/هرگز conflicts and ignores unrelated Persian rules", () => {
+    const conflicts = scanRuleConflicts([
+      {
+        file: "BOOT.md",
+        content: "- همیشه پیش از کامیت تست های واحد را اجرا کنید.\n",
+      },
+      {
+        file: "AGENTS.md",
+        content: "- هرگز پیش از کامیت تست های واحد را اجرا نکنید.\n",
+      },
+    ]);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].opposingPair).toEqual(["همیشه", "هرگز"]);
+
+    const unrelated = scanRuleConflicts([
+      {
+        file: "BOOT.md",
+        content: "- همیشه کاربر را مهندس جان خطاب کنید.\n",
+      },
+      {
+        file: "AGENTS.md",
+        content: "- هرگز کلیدهای محرمانه دیتابیس را در مخزن ذخیره نکنید.\n",
+      },
+    ]);
+    expect(unrelated).toHaveLength(0);
+  });
+
+  it("detects paraphrased conflicts without false positives", () => {
+    const asyncConflict = scanRuleConflicts([
+      { file: "BOOT.md", content: "- Use async/await everywhere." },
+      { file: "AGENTS.md", content: "- Avoid async, use synchronous calls." },
+    ]);
+    expect(asyncConflict).toHaveLength(1);
+
+    const pnpmConflict = scanRuleConflicts([
+      { file: "BOOT.md", content: "- Always use pnpm." },
+      { file: "AGENTS.md", content: "- Never use pnpm, use npm." },
+    ]);
+    expect(pnpmConflict).toHaveLength(1);
+
+    const falsePositiveGuard = scanRuleConflicts([
+      { file: "BOOT.md", content: "- Always use TypeScript for backend services." },
+      { file: "AGENTS.md", content: "- Never use inline styles for React components." },
+    ]);
+    expect(falsePositiveGuard).toHaveLength(0);
+  });
+
+  it("finds concept matches even when similarityThreshold is passed explicitly", () => {
+    const docs = [
+      { file: "BOOT.md", content: "- Use async/await everywhere." },
+      { file: "AGENTS.md", content: "- Avoid async, use synchronous calls." },
+    ];
+    // Same value as the default (0.45) must behave the same passed or not:
+    // the pair scores 0.333, below the threshold, and is only found via the
+    // concept gate. A stricter explicit threshold must not disable it either.
+    expect(scanRuleConflicts(docs, { similarityThreshold: 0.45 })).toHaveLength(1);
+    expect(scanRuleConflicts(docs, { similarityThreshold: 0.8 })).toHaveLength(1);
+
+    const falsePositiveGuard = scanRuleConflicts(
+      [
+        { file: "BOOT.md", content: "- Always use TypeScript for backend services." },
+        { file: "AGENTS.md", content: "- Never use inline styles for React components." },
+      ],
+      { similarityThreshold: 0.45 },
+    );
+    expect(falsePositiveGuard).toHaveLength(0);
+  });
+
+  it("provides recommendation (BOOT.md authority, else newest file) and fix guidance", () => {
+    const fileOld = path.join(tempDir, "OLD_RULES.md");
+    const fileNew = path.join(tempDir, "NEW_RULES.md");
+    writeFileSync(fileOld, "- Always enable strict mode in tsconfig.\n", "utf8");
+    writeFileSync(fileNew, "- Never enable strict mode in tsconfig.\n", "utf8");
+
+    const now = Date.now() / 1000;
+    utimesSync(fileOld, now - 1000, now - 1000);
+    utimesSync(fileNew, now, now);
+
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].recommendation?.keep).toBe("A");
+    expect(conflicts[0].recommendation?.reason).toContain("NEW_RULES.md");
+
+    const report = formatConflictReport(conflicts);
+    expect(report).toContain("Keep: NEW_RULES.md:1");
+    expect(report).toContain("Fix: Delete OLD_RULES.md:1, keep NEW_RULES.md:1.");
+  });
+});

@@ -21,6 +21,10 @@
     "node": ">=22"
   },
   "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
   "author": "Amirreza <amirreza4710@users.noreply.github.com>",
   "repository": {
     "type": "git",

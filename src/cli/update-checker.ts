@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 
@@ -7,6 +7,7 @@ export const MIN_SUPPORTED_VERSION = "0.2.3";
 export const PACKAGE_NAME = "@amirreza4710/megaman-mcp";
 export const UPDATE_COMMAND = `npm install -g ${PACKAGE_NAME}@latest --registry https://registry.npmjs.org/`;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const STRICT_SEMVER_RE = /^\d+\.\d+\.\d+$/;
 
 export interface UpdateCheckResult {
   currentVersion: string;
@@ -63,25 +64,34 @@ export async function checkForUpdate(
   const cachePath = getCachePath();
   let latestVersion: string | null = null;
 
-  if (!opts.skipCache && existsSync(cachePath)) {
+  if (!opts.skipCache) {
     try {
       const cached = JSON.parse(readFileSync(cachePath, "utf8")) as CachedCheck;
-      if (Date.now() - cached.checkedAt < CACHE_TTL_MS && typeof cached.latestVersion === "string") {
+      if (
+        Date.now() - cached.checkedAt < CACHE_TTL_MS &&
+        typeof cached.latestVersion === "string" &&
+        STRICT_SEMVER_RE.test(cached.latestVersion)
+      ) {
         latestVersion = cached.latestVersion;
       }
     } catch {
-      // ignore corrupt cache
+      // ignore missing or corrupt cache
     }
   }
 
   if (!latestVersion) {
-    latestVersion = await (opts.fetcher ? opts.fetcher() : fetchLatestVersion());
-    if (latestVersion && !opts.skipCache) {
-      try {
-        mkdirSync(path.dirname(cachePath), { recursive: true });
-        writeFileSync(cachePath, JSON.stringify({ checkedAt: Date.now(), latestVersion }), "utf8");
-      } catch {
-        // ignore cache write errors
+    const fetched = await (opts.fetcher ? opts.fetcher() : fetchLatestVersion());
+    if (fetched && STRICT_SEMVER_RE.test(fetched)) {
+      latestVersion = fetched;
+      if (!opts.skipCache) {
+        try {
+          mkdirSync(path.dirname(cachePath), { recursive: true });
+          const tmpPath = `${cachePath}.tmp-${process.pid}-${Date.now()}`;
+          writeFileSync(tmpPath, JSON.stringify({ checkedAt: Date.now(), latestVersion }), "utf8");
+          renameSync(tmpPath, cachePath);
+        } catch {
+          // ignore cache write errors
+        }
       }
     }
   }

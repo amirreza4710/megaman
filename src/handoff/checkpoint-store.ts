@@ -43,7 +43,7 @@ export interface LoadedCheckpoint {
 }
 
 function sanitizeYamlScalar(value: string): string {
-  return value.replace(/\r?\n/g, " ").replace(/"/g, '\\"').trim();
+  return value.replace(/\\/g, "\\\\").replace(/\r?\n/g, " ").replace(/"/g, '\\"').trim();
 }
 
 function formatWikilink(doc: string): string {
@@ -183,8 +183,12 @@ export function parseCheckpointMarkdown(raw: string, filePath: string): LoadedCh
 
   const [, frontmatter, body] = match;
   const getScalar = (key: string): string => {
-    const m = frontmatter.match(new RegExp(`^${key}:\\s*"?([^"\\r\\n]*)"?\\s*$`, "m"));
-    return m ? m[1].replace(/\\"/g, '"').trim() : "";
+    const quoted = frontmatter.match(new RegExp(`^${key}:\\s*"((?:\\\\.|[^"\\\\\\r\\n])*)"\\s*$`, "m"));
+    if (quoted) {
+      return quoted[1].replace(/\\"/g, '"').replace(/\\\\/g, "\\").trim();
+    }
+    const unquoted = frontmatter.match(new RegExp(`^${key}:\\s*([^\\r\\n]*?)\\s*$`, "m"));
+    return unquoted ? unquoted[1].trim() : "";
   };
 
   const getList = (key: string): string[] => {

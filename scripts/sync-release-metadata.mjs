@@ -26,7 +26,12 @@ function readText(relPath) {
 
 function writeOrCheck(relPath, nextContent, drifted) {
   const absPath = path.join(ROOT, relPath);
-  const prevContent = fs.existsSync(absPath) ? fs.readFileSync(absPath, "utf8") : "";
+  let prevContent = "";
+  try {
+    prevContent = fs.readFileSync(absPath, "utf8");
+  } catch (err) {
+    if (err?.code !== "ENOENT") throw err;
+  }
   if (prevContent.replace(/\r\n/g, "\n") !== nextContent.replace(/\r\n/g, "\n")) {
     drifted.push(relPath);
     if (!CHECK_MODE) {

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ALL_ADAPTERS, getAdapter } from "./adapters/index.js";
 import { computeSha256, normalizeLineEndings } from "./hash.js";
@@ -49,8 +49,14 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
 
   for (const adapter of adapters) {
     const targetPath = path.resolve(cwd, adapter.relativePath);
-    const exists = existsSync(targetPath);
-    const existingContent = exists ? await readFile(targetPath, "utf8") : null;
+    let existingContent: string | null = null;
+    try {
+      existingContent = await readFile(targetPath, "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
+        throw err;
+      }
+    }
 
     const nextContent = adapter.merge
       ? adapter.merge(existingContent, canonicalContent, canonicalHash)
@@ -80,12 +86,14 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
     }
 
     await mkdir(path.dirname(targetPath), { recursive: true });
-    await writeFile(targetPath, nextContent, "utf8");
+    const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
+    await writeFile(tmpPath, nextContent, "utf8");
+    await rename(tmpPath, targetPath);
 
     results.push({
       target: adapter.id,
       path: adapter.relativePath,
-      status: exists ? "updated" : "created",
+      status: existingContent !== null ? "updated" : "created",
       hash: canonicalHash,
     });
   }

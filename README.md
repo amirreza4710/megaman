@@ -23,7 +23,7 @@
 
 هسته مرکزی **مگامن** یک چارچوب متن‌باز (Open-Source Framework) برای ارکستراسیون چندایجنتی (Multi-Agent Orchestration)، همگام‌سازی یکپارچه بین ابزارها و هارنس‌های مختلف هوش مصنوعی (`Google Antigravity`، `OpenAI Codex`، `OpenCode`، `Claude Code`، `Cursor` و `ChatGPT`) و مدیریت هوشمند کانتکست و بهینه‌سازی مصرف توکن (Token Economy) است.
 
-## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.2.3<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.2.4<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
 - **RAG محلی + رابط وب Obsidian (`megaman ui`)**: جستجوی برداری محلی، گراف دانش دوبعدی (2D Knowledge Graph)، پشتیبانی کامل RTL/LTR، پورت خودکار با fallback و رابط کاربری سه‌ستونه تیره روی `127.0.0.1` بدون هیچ CDN خارجی، همراه با به‌روزرسانی زنده SSE و محافظت در برابر DNS Rebinding و Path Traversal.
 - **تحویل کانتکست مبتنی بر گیت (`Git Handoff`)**: ایجاد و بازیابی آنی وضعیت جلسه در بین ایجنت‌ها و شاخه‌ها (`create_handoff` / `resume_latest_handoff`).

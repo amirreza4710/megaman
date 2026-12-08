@@ -9,6 +9,18 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-08
+
+### Added
+- Native update checker (`megaman update` + `< 0.2.3` enforcement).
+- Auto-handoff trigger (`megaman doctor --pre-exit` / `--pre-commit`) and opt-in pre-commit hook installer (`--install-pre-commit-hook`).
+- Richer handoff brief (`failingTests`, `openTodos`, `changedFilesCount`, `headSha`) and honest `STALE` resume detection.
+- Incremental re-indexing in `search_knowledge` for modified `.md` files.
+
+### Fixed
+- Windows CRLF normalization in `scripts/sync-release-metadata.mjs` and `.gitattributes` (`eol=lf`).
+- Resolved CodeQL security & file-system race alerts (YAML backslash escaping, atomic writes, `ENOENT` handling, semver cache validation).
+
 ## [0.2.3] - 2026-12-08
 
 ### Fixed

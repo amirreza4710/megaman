@@ -21,7 +21,7 @@
 
 **Megaman Central Core** is an open-source framework for multi-agent orchestration, seamless synchronization across AI coding harnesses (`Google Antigravity`, `OpenAI Codex`, `OpenCode`, `Claude Code`, `Cursor`, and `ChatGPT`), 3-layer context engineering, and token economy optimization.
 
-## What's New in `<!-- MEGAMAN:VERSION -->v0.2.3<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## What's New in `<!-- MEGAMAN:VERSION -->v0.2.4<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
 - **Local RAG + Obsidian WebUI (`megaman ui`)**: Local vector search, 2D Knowledge Graph, RTL/LTR support, auto port fallback, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with zero external CDNs, live SSE updates, DNS Rebinding, and Path Traversal guards.
 - **Git Handoff**: Create and resume structured session handoffs across agents and branches (`create_handoff` / `resume_latest_handoff`).

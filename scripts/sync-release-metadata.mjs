@@ -27,7 +27,7 @@ function readText(relPath) {
 function writeOrCheck(relPath, nextContent, drifted) {
   const absPath = path.join(ROOT, relPath);
   const prevContent = fs.existsSync(absPath) ? fs.readFileSync(absPath, "utf8") : "";
-  if (prevContent !== nextContent) {
+  if (prevContent.replace(/\r\n/g, "\n") !== nextContent.replace(/\r\n/g, "\n")) {
     drifted.push(relPath);
     if (!CHECK_MODE) {
       fs.mkdirSync(path.dirname(absPath), { recursive: true });

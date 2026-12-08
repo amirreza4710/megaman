@@ -230,8 +230,13 @@ export function scanRuleConflicts(
       if (a.polarity === b.polarity) continue;
 
       const similarity = jaccardSimilarity(a.subjectTokens, b.subjectTokens);
+      // Concept matches use their own 0.3 floor and do NOT depend on
+      // whether the caller passed similarityThreshold explicitly: the same
+      // threshold value must behave the same passed or not. (Previously the
+      // gate `similarityThreshold === undefined` silently disabled concept
+      // matching for any explicit threshold, so an MCP caller passing 0.45
+      // lost paraphrase pairs that the default path found.)
       const conceptMatch =
-        options.similarityThreshold === undefined &&
         similarity >= 0.3 &&
         sharesConceptToken(a.subjectTokens, b.subjectTokens);
 

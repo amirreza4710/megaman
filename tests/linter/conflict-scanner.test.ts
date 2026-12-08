@@ -176,6 +176,27 @@ describe("conflict-scanner", () => {
     expect(falsePositiveGuard).toHaveLength(0);
   });
 
+  it("finds concept matches even when similarityThreshold is passed explicitly", () => {
+    const docs = [
+      { file: "BOOT.md", content: "- Use async/await everywhere." },
+      { file: "AGENTS.md", content: "- Avoid async, use synchronous calls." },
+    ];
+    // Same value as the default (0.45) must behave the same passed or not:
+    // the pair scores 0.333, below the threshold, and is only found via the
+    // concept gate. A stricter explicit threshold must not disable it either.
+    expect(scanRuleConflicts(docs, { similarityThreshold: 0.45 })).toHaveLength(1);
+    expect(scanRuleConflicts(docs, { similarityThreshold: 0.8 })).toHaveLength(1);
+
+    const falsePositiveGuard = scanRuleConflicts(
+      [
+        { file: "BOOT.md", content: "- Always use TypeScript for backend services." },
+        { file: "AGENTS.md", content: "- Never use inline styles for React components." },
+      ],
+      { similarityThreshold: 0.45 },
+    );
+    expect(falsePositiveGuard).toHaveLength(0);
+  });
+
   it("provides recommendation (BOOT.md authority, else newest file) and fix guidance", () => {
     const fileOld = path.join(tempDir, "OLD_RULES.md");
     const fileNew = path.join(tempDir, "NEW_RULES.md");

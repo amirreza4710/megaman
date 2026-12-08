@@ -183,7 +183,6 @@ describe("doctor --install-pre-commit-hook", () => {
     const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: repo, stdout: (m) => logs.push(m) });
     expect(code).toBe(0);
     const hookPath = path.join(repo, ".git", "hooks", "pre-commit");
-    expect(existsSync(hookPath)).toBe(true);
     expect(statSync(hookPath).mode & 0o111).toBeGreaterThan(0);
     const content = readFileSync(hookPath, "utf8");
     expect(content).toContain("# megaman pre-commit guard");
@@ -219,5 +218,26 @@ describe("doctor --install-pre-commit-hook", () => {
     const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: dir, stdout: (m) => logs.push(m) });
     expect(code).toBe(1);
     expect(logs.join("\n")).toContain("not a git repository");
+  });
+
+  it("round-trips checkpoint summary with backslash, quote, and newline", async () => {
+    const { saveCheckpoint, loadLatestCheckpoint } = await import("../../src/handoff/checkpoint-store.js");
+    const dir = makeTempDir("megaman-yaml-");
+    const summary = 'C:\\Users\\test\\"quoted"\\path\nsecond line';
+    await saveCheckpoint(
+      {
+        summary,
+        git: {
+          isGitRepo: false,
+          branch: null,
+          status: [],
+          recentCommits: [],
+        },
+      },
+      dir,
+    );
+    const loaded = await loadLatestCheckpoint(dir);
+    expect(loaded).not.toBeNull();
+    expect(loaded?.metadata.summary).toBe('C:\\Users\\test\\"quoted"\\path second line');
   });
 });

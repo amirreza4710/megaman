@@ -71,8 +71,13 @@ export class TelemetryEventBus {
   }
 
   private trimToMax(): void {
-    if (!existsSync(this.filePath)) return;
-    const raw = readFileSync(this.filePath, "utf8");
+    let raw: string;
+    try {
+      raw = readFileSync(this.filePath, "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return;
+      throw err;
+    }
     const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
     if (lines.length <= this.maxEvents) return;
     const kept = lines.slice(lines.length - this.maxEvents);
@@ -80,8 +85,13 @@ export class TelemetryEventBus {
   }
 
   getRecent(limit: number = this.maxEvents): TelemetryEvent[] {
-    if (!existsSync(this.filePath)) return [];
-    const raw = readFileSync(this.filePath, "utf8");
+    let raw: string;
+    try {
+      raw = readFileSync(this.filePath, "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return [];
+      throw err;
+    }
     const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
     const slice = lines.slice(Math.max(0, lines.length - limit));
     const events: TelemetryEvent[] = [];
@@ -103,8 +113,12 @@ export class TelemetryEventBus {
   }
 
   clear(): void {
-    if (existsSync(this.filePath)) {
+    try {
       writeFileSync(this.filePath, "", "utf8");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
+        throw err;
+      }
     }
   }
 

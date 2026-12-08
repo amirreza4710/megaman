@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import http, { type IncomingMessage, type ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import { MegamanIndexStore } from "../../rag/index-store.js";
 import { parseMarkdownNote } from "../../rag/markdown-parser.js";

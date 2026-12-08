@@ -23,16 +23,16 @@ const PRE_COMMIT_HOOK_BODY = `#!/bin/sh\n${PRE_COMMIT_HOOK_MARKER} (installed by
 function resolveGitHooksDir(cwd: string): string | null {
   const dotGit = path.join(cwd, ".git");
   try {
-    const stat = fs.statSync(dotGit);
-    if (stat.isDirectory()) return path.join(dotGit, "hooks");
-    if (stat.isFile()) {
-      const match = fs.readFileSync(dotGit, "utf8").trim().match(/^gitdir:\s*(.+)$/);
-      if (match) return path.join(path.resolve(cwd, match[1].trim()), "hooks");
+    const content = fs.readFileSync(dotGit, "utf8").trim();
+    const match = content.match(/^gitdir:\s*(.+)$/);
+    if (match) return path.join(path.resolve(cwd, match[1].trim()), "hooks");
+    return null;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === "EISDIR") {
+      return path.join(dotGit, "hooks");
     }
-  } catch {
     return null;
   }
-  return null;
 }
 
 function installPreCommitHook(cwd: string, out: (msg: string) => void): number {
@@ -42,18 +42,22 @@ function installPreCommitHook(cwd: string, out: (msg: string) => void): number {
     return 1;
   }
   const hookPath = path.join(hooksDir, "pre-commit");
-  if (fs.existsSync(hookPath)) {
-    if (fs.readFileSync(hookPath, "utf8").includes(PRE_COMMIT_HOOK_MARKER)) {
-      out(`Already installed: ${hookPath}`);
-      return 0;
-    }
-    out(
-      `ERROR: ${hookPath} already exists and was not created by megaman. Refusing to overwrite it. Add this line to it manually:\n  npx -y @amirreza4710/megaman-mcp doctor --pre-commit`,
-    );
-    return 1;
-  }
   fs.mkdirSync(hooksDir, { recursive: true });
-  fs.writeFileSync(hookPath, PRE_COMMIT_HOOK_BODY, "utf8");
+  try {
+    fs.writeFileSync(hookPath, PRE_COMMIT_HOOK_BODY, { encoding: "utf8", flag: "wx" });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException)?.code === "EEXIST") {
+      if (fs.readFileSync(hookPath, "utf8").includes(PRE_COMMIT_HOOK_MARKER)) {
+        out(`Already installed: ${hookPath}`);
+        return 0;
+      }
+      out(
+        `ERROR: ${hookPath} already exists and was not created by megaman. Refusing to overwrite it. Add this line to it manually:\n  npx -y @amirreza4710/megaman-mcp doctor --pre-commit`,
+      );
+      return 1;
+    }
+    throw err;
+  }
   fs.chmodSync(hookPath, 0o755);
   out(`Installed pre-commit hook: ${hookPath}`);
   return 0;

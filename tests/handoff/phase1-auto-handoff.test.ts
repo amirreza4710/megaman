@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -165,5 +165,59 @@ describe("Phase 1: Auto-handoff, Stale Resume, and Fresh Index", () => {
     await indexWorkspace(dir, store);
     const hits = store.search("ZEBRA_FRESH_TOKEN_99", 5);
     expect(JSON.stringify(hits)).toContain("ZEBRA_FRESH_TOKEN_99");
+  });
+});
+
+describe("doctor --install-pre-commit-hook", () => {
+  function makeGitRepo(): string {
+    const repo = makeTempDir("megaman-hook-");
+    execSync("git init", { cwd: repo, stdio: "ignore" });
+    execSync('git config user.email "test@example.com"', { cwd: repo, stdio: "ignore" });
+    execSync('git config user.name "Test"', { cwd: repo, stdio: "ignore" });
+    return repo;
+  }
+
+  it("installs an executable pre-commit hook with the megaman marker", async () => {
+    const repo = makeGitRepo();
+    const logs: string[] = [];
+    const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: repo, stdout: (m) => logs.push(m) });
+    expect(code).toBe(0);
+    const hookPath = path.join(repo, ".git", "hooks", "pre-commit");
+    expect(existsSync(hookPath)).toBe(true);
+    expect(statSync(hookPath).mode & 0o111).toBeGreaterThan(0);
+    const content = readFileSync(hookPath, "utf8");
+    expect(content).toContain("# megaman pre-commit guard");
+    expect(content).toContain("doctor --pre-commit");
+  });
+
+  it("second run is a no-op reporting already installed", async () => {
+    const repo = makeGitRepo();
+    const hookPath = path.join(repo, ".git", "hooks", "pre-commit");
+    await runCli(["doctor", "--install-pre-commit-hook"], { cwd: repo, stdout: () => {} });
+    const before = readFileSync(hookPath, "utf8");
+    const logs: string[] = [];
+    const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: repo, stdout: (m) => logs.push(m) });
+    expect(code).toBe(0);
+    expect(logs.join("\n")).toContain("Already installed");
+    expect(readFileSync(hookPath, "utf8")).toBe(before);
+  });
+
+  it("refuses to overwrite a foreign pre-commit hook", async () => {
+    const repo = makeGitRepo();
+    const hookPath = path.join(repo, ".git", "hooks", "pre-commit");
+    writeFileSync(hookPath, "#!/bin/sh\necho hi\n", "utf8");
+    const logs: string[] = [];
+    const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: repo, stdout: (m) => logs.push(m) });
+    expect(code).toBe(1);
+    expect(logs.join("\n")).toContain("Refusing to overwrite");
+    expect(readFileSync(hookPath, "utf8")).toBe("#!/bin/sh\necho hi\n");
+  });
+
+  it("fails outside a git repo", async () => {
+    const dir = makeTempDir("megaman-no-git-");
+    const logs: string[] = [];
+    const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: dir, stdout: (m) => logs.push(m) });
+    expect(code).toBe(1);
+    expect(logs.join("\n")).toContain("not a git repository");
   });
 });

@@ -9,6 +9,14 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-08
+
+### Added
+- Full conflict scan (Phase 2): recursive discovery of rule files (`.cursor/rules/`, `.claude/`, subfolders, `*.mdc`, `.cursorrules`), Persian rule detection (همیشه/هرگز, باید/نباید and 6 more pairs, with ی/ک and ZWNJ normalization), paraphrase detection via concept matching, per-conflict `recommendation` with `Keep:` / `Fix:` guidance printed by `megaman lint`, and hash-missing drift reported as `drifted` instead of `untracked`. Generated adapter targets are excluded from the scan (derived from the real adapters, so `CLAUDE.md` and `.agent/rules/megaman-core.md` are no longer triple-reported).
+
+### Fixed
+- Concept matches no longer depend on whether `similarityThreshold` was passed explicitly (follow-up to the Codex review note on PR #10): the same threshold value now behaves the same passed or not.
+
 ## [0.2.4] - 2026-12-08
 
 ### Added

@@ -1,6 +1,7 @@
 // src/linter/conflict-scanner.ts
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { ALL_ADAPTERS } from "../sync/adapters/index.js";
 
 export interface DirectiveEntry {
   file: string;
@@ -264,13 +265,12 @@ const IGNORED_DIRS = new Set([
 
 // Generated adapter target files mirror BOOT.md; exclude them so the same
 // conflict is not double-reported across BOOT.md and its synced targets.
-const GENERATED_ADAPTER_TARGETS = new Set([
-  ".cursor/rules/megaman.mdc",
-  ".claude/rules/megaman.md",
-  ".windsurfrules",
-  ".github/copilot-instructions.md",
-  ".gemini/GEMINI.md",
-]);
+// Derived from the adapters themselves so the list cannot drift out of sync
+// with the real sync targets (a hardcoded list previously missed CLAUDE.md
+// and .agent/rules/megaman-core.md and listed two non-targets).
+const GENERATED_ADAPTER_TARGETS = new Set(
+  ALL_ADAPTERS.map((adapter) => adapter.relativePath),
+);
 
 function isRuleFile(relPosixPath: string): boolean {
   if (GENERATED_ADAPTER_TARGETS.has(relPosixPath)) return false;

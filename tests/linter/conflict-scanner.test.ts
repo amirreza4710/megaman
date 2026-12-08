@@ -102,6 +102,19 @@ describe("conflict-scanner", () => {
       "- Never run unit tests before committing.\n",
       "utf8",
     );
+    // Generated adapter targets (Claude + Antigravity copies of BOOT.md)
+    // must also be excluded, or the same conflict is reported 3 times.
+    writeFileSync(
+      path.join(tempDir, "CLAUDE.md"),
+      "- Always run unit tests before committing.\n",
+      "utf8",
+    );
+    mkdirSync(path.join(tempDir, ".agent", "rules"), { recursive: true });
+    writeFileSync(
+      path.join(tempDir, ".agent", "rules", "megaman-core.md"),
+      "- Always run unit tests before committing.\n",
+      "utf8",
+    );
     // node_modules should be ignored
     writeFileSync(
       path.join(tempDir, "node_modules", "pkg", "README.md"),

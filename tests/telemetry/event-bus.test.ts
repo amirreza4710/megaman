@@ -1,6 +1,6 @@
 // tests/telemetry/event-bus.test.ts
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { TelemetryEventBus } from "../../src/telemetry/event-bus.js";
@@ -63,5 +63,74 @@ describe("TelemetryEventBus", () => {
 
     bus.clear();
     expect(bus.getRecent()).toHaveLength(0);
+  });
+
+  it("trims accurately across restarts when existing file already exceeds or approaches maxEvents", () => {
+    const logPath = path.join(tempDir, ".megaman", "activity.jsonl");
+    mkdirSync(path.dirname(logPath), { recursive: true });
+    const seedLines = Array.from({ length: 15 }, (_, idx) =>
+      JSON.stringify({
+        id: `seed-${idx + 1}`,
+        timestamp: "2026-01-01T00:00:00.000Z",
+        type: "system",
+        source: "seed",
+        message: `seed-${idx + 1}`,
+      }),
+    );
+    writeFileSync(logPath, `${seedLines.join("\n")}\n`, "utf8");
+
+    // Restart with a smaller maxEvents: first emit must trim the pre-existing overflow
+    const bus = new TelemetryEventBus(tempDir, 10);
+    bus.emit({ type: "system", source: "restart", message: "after-restart-1" });
+
+    const afterTrim = bus.getRecent(50);
+    expect(afterTrim).toHaveLength(10);
+    expect(afterTrim[0].message).toBe("seed-7");
+    expect(afterTrim[9].message).toBe("after-restart-1");
+
+    // Second restart with higher maxEvents: existing file is below cap, trims only once cap is exceeded
+    const bus2 = new TelemetryEventBus(tempDir, 12);
+    bus2.emit({ type: "system", source: "restart-2", message: "r2-1" }); // 11 lines
+    bus2.emit({ type: "system", source: "restart-2", message: "r2-2" }); // 12 lines
+    expect(bus2.getRecent(50)).toHaveLength(12);
+
+    bus2.emit({ type: "system", source: "restart-2", message: "r2-3" }); // 13 -> trimmed to 12
+    const recent2 = bus2.getRecent(50);
+    expect(recent2).toHaveLength(12);
+    expect(recent2[0].message).toBe("seed-8");
+    expect(recent2[11].message).toBe("r2-3");
+  });
+
+  it("avoids calling trimToMax on every emit below maxEvents and resets count on clear", () => {
+    const bus = new TelemetryEventBus(tempDir, 5);
+    const trimSpy = vi.spyOn(
+      bus as unknown as { trimToMax: () => void },
+      "trimToMax",
+    );
+
+    for (let i = 1; i <= 5; i++) {
+      bus.emit({ type: "system", source: "test", message: `msg-${i}` });
+    }
+    expect(trimSpy).not.toHaveBeenCalled();
+
+    // 6th emit exceeds maxEvents and triggers a trim
+    bus.emit({ type: "system", source: "test", message: "msg-6" });
+    expect(trimSpy).toHaveBeenCalledTimes(1);
+    expect(bus.getRecent(10).map((e) => e.message)).toEqual([
+      "msg-2",
+      "msg-3",
+      "msg-4",
+      "msg-5",
+      "msg-6",
+    ]);
+
+    // After clear(), line count resets to 0 so 5 more emits do not trigger trimToMax
+    bus.clear();
+    trimSpy.mockClear();
+    for (let i = 1; i <= 5; i++) {
+      bus.emit({ type: "system", source: "test", message: `fresh-${i}` });
+    }
+    expect(trimSpy).not.toHaveBeenCalled();
+    expect(bus.getRecent(10)).toHaveLength(5);
   });
 });

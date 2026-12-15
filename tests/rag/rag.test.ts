@@ -98,4 +98,55 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
       await srv.close();
     }
   });
+
+  it("resolves wikilinks accurately across upsertFile, removeFile, and load", async () => {
+    const store = new VectorStore(tmpDir);
+    store.upsertFile("docs/Guide.md", "# Guide\nLinks to [[Shared]] and [[docs/sub/Note]].");
+    store.upsertFile("dirA/shared.md", "# Shared A\nBack to [[Guide]].");
+    store.upsertFile("dirB/shared.md", "# Shared B\nAnother shared note.");
+
+    // Exact full-path and basename matches (case-insensitive, with or without .md, Windows separators)
+    expect(store.resolveWikilink("docs/guide")).toBe("docs/Guide.md");
+    expect(store.resolveWikilink("DOCS\\Guide.MD")).toBe("docs/Guide.md");
+    expect(store.resolveWikilink("guide")).toBe("docs/Guide.md");
+    expect(store.resolveWikilink("missing")).toBeNull();
+
+    // Basename collision resolves to first inserted file; full path resolves specifically
+    expect(store.resolveWikilink("shared")).toBe("dirA/shared.md");
+    expect(store.resolveWikilink("dirb/shared")).toBe("dirB/shared.md");
+
+    // Incremental upsert after index is already built
+    store.upsertFile("docs/sub/Note.md", "# Note\nLinks to [[dirB/shared]].");
+    expect(store.resolveWikilink("docs/sub/note")).toBe("docs/sub/Note.md");
+    expect(store.resolveWikilink("note")).toBe("docs/sub/Note.md");
+
+    // Removing the first colliding file promotes the remaining file for basename lookup
+    expect(store.removeFile("dirA/shared.md")).toBe(true);
+    expect(store.resolveWikilink("dira/shared")).toBeNull();
+    expect(store.resolveWikilink("shared")).toBe("dirB/shared.md");
+
+    const related = store.getRelatedNotes("docs/Guide.md");
+    expect(related.some((r) => r.filePath === "dirB/shared.md" && r.relation === "outgoing")).toBe(true);
+    expect(related.some((r) => r.filePath === "docs/sub/Note.md" && r.relation === "outgoing")).toBe(true);
+
+    const graph = store.getGraph();
+    expect(graph.edges).toEqual(
+      expect.arrayContaining([
+        { source: "docs/Guide.md", target: "dirB/shared.md", type: "wikilink" },
+        { source: "docs/Guide.md", target: "docs/sub/Note.md", type: "wikilink" },
+        { source: "docs/sub/Note.md", target: "dirB/shared.md", type: "wikilink" },
+      ]),
+    );
+
+    // Persisting and reloading into a fresh and an already-populated store keeps index in sync
+    await store.save();
+
+    const reloaded = new VectorStore(tmpDir);
+    reloaded.upsertFile("stale.md", "# Stale");
+    expect(reloaded.resolveWikilink("stale")).toBe("stale.md");
+    expect(await reloaded.load()).toBe(true);
+    expect(reloaded.resolveWikilink("stale")).toBeNull();
+    expect(reloaded.resolveWikilink("shared")).toBe("dirB/shared.md");
+    expect(reloaded.resolveWikilink("docs/guide")).toBe("docs/Guide.md");
+  });
 });

@@ -102,33 +102,65 @@ function extractSubjectTokens(normalized: string): string[] {
     .map((tok) => CONCEPT_SYNONYMS[tok] ?? tok);
 }
 
+interface CompiledPolarityPattern {
+  polarity: "positive" | "negative";
+  keyword: string;
+  groupIndex: number;
+  pattern: RegExp;
+}
+
+function compilePhrasePattern(phrase: string): RegExp {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`);
+}
+
+const COMPILED_POLARITY_PATTERNS: ReadonlyArray<CompiledPolarityPattern> =
+  OPPOSING_PAIRS.flatMap(([positives, negatives], groupIndex) => [
+    // Check negative phrases first so "must not" matches before "must"
+    ...negatives.map((keyword) => ({
+      polarity: "negative" as const,
+      keyword,
+      groupIndex,
+      pattern: compilePhrasePattern(keyword),
+    })),
+    ...positives.map((keyword) => ({
+      polarity: "positive" as const,
+      keyword,
+      groupIndex,
+      pattern: compilePhrasePattern(keyword),
+    })),
+  ]);
+
 function matchPolarity(
   normalized: string,
 ): { polarity: "positive" | "negative"; keyword: string; groupIndex: number } | null {
-  for (let i = 0; i < OPPOSING_PAIRS.length; i++) {
-    const [positives, negatives] = OPPOSING_PAIRS[i];
-    // Check negative phrases first so "must not" matches before "must"
-    for (const neg of negatives) {
-      const escaped = neg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-      const pattern = new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`);
-      if (pattern.test(normalized)) {
-        return { polarity: "negative", keyword: neg, groupIndex: i };
-      }
-    }
-    for (const pos of positives) {
-      const escaped = pos.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
-      const pattern = new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`);
-      if (pattern.test(normalized)) {
-        return { polarity: "positive", keyword: pos, groupIndex: i };
-      }
+  for (const compiled of COMPILED_POLARITY_PATTERNS) {
+    if (compiled.pattern.test(normalized)) {
+      return {
+        polarity: compiled.polarity,
+        keyword: compiled.keyword,
+        groupIndex: compiled.groupIndex,
+      };
     }
   }
   return null;
 }
 
-export function extractDirectives(file: string, content: string): DirectiveEntry[] {
+interface IndexedDirective extends DirectiveEntry {
+  groupIndex: number;
+  order: number;
+  subjectTokenSet: Set<string>;
+  conceptTokens: string[];
+}
+
+function extractIndexedDirectives(
+  file: string,
+  content: string,
+  startOrder: number,
+): IndexedDirective[] {
   const lines = content.split(/\r?\n/);
-  const entries: DirectiveEntry[] = [];
+  const entries: IndexedDirective[] = [];
+  let order = startOrder;
 
   for (let idx = 0; idx < lines.length; idx++) {
     const rawLine = lines[idx].trim();
@@ -145,6 +177,14 @@ export function extractDirectives(file: string, content: string): DirectiveEntry
     const subjectTokens = extractSubjectTokens(normalized);
     if (subjectTokens.length < 1) continue;
 
+    const subjectTokenSet = new Set(subjectTokens);
+    const conceptTokens: string[] = [];
+    for (const tok of subjectTokenSet) {
+      if (tok.startsWith("__concept_")) {
+        conceptTokens.push(tok);
+      }
+    }
+
     entries.push({
       file,
       line: idx + 1,
@@ -152,23 +192,46 @@ export function extractDirectives(file: string, content: string): DirectiveEntry
       polarity: match.polarity,
       keyword: match.keyword,
       subjectTokens,
+      groupIndex: match.groupIndex,
+      order: order++,
+      subjectTokenSet,
+      conceptTokens,
     });
   }
 
   return entries;
 }
 
-export function jaccardSimilarity(tokensA: string[], tokensB: string[]): number {
-  const setA = new Set(tokensA);
-  const setB = new Set(tokensB);
+export function extractDirectives(file: string, content: string): DirectiveEntry[] {
+  return extractIndexedDirectives(file, content, 0).map(
+    ({ file: f, line, text, polarity, keyword, subjectTokens }) => ({
+      file: f,
+      line,
+      text,
+      polarity,
+      keyword,
+      subjectTokens,
+    }),
+  );
+}
+
+function jaccardSimilaritySets(
+  setA: ReadonlySet<string>,
+  setB: ReadonlySet<string>,
+): number {
   if (setA.size === 0 || setB.size === 0) return 0;
 
+  const [smaller, larger] = setA.size <= setB.size ? [setA, setB] : [setB, setA];
   let intersection = 0;
-  for (const tok of setA) {
-    if (setB.has(tok)) intersection++;
+  for (const tok of smaller) {
+    if (larger.has(tok)) intersection++;
   }
   const union = setA.size + setB.size - intersection;
   return union === 0 ? 0 : intersection / union;
+}
+
+export function jaccardSimilarity(tokensA: string[], tokensB: string[]): number {
+  return jaccardSimilaritySets(new Set(tokensA), new Set(tokensB));
 }
 
 function buildRecommendation(
@@ -197,9 +260,12 @@ function buildRecommendation(
   return { keep: "A", reason: `${fileA} is listed first as primary.` };
 }
 
-function sharesConceptToken(tokensA: string[], tokensB: string[]): boolean {
-  const setB = new Set(tokensB);
-  return tokensA.some((t) => t.startsWith("__concept_") && setB.has(t));
+function sharesConceptTokenIndexed(a: IndexedDirective, b: IndexedDirective): boolean {
+  if (a.conceptTokens.length === 0 || b.conceptTokens.length === 0) return false;
+  for (const tok of a.conceptTokens) {
+    if (b.subjectTokenSet.has(tok)) return true;
+  }
+  return false;
 }
 
 export function scanRuleConflicts(
@@ -207,52 +273,73 @@ export function scanRuleConflicts(
   options: ScanOptions = {},
 ): RuleConflict[] {
   const threshold = options.similarityThreshold ?? 0.45;
-  const allDirectives: Array<DirectiveEntry & { groupIndex: number }> = [];
+  const groups = new Map<
+    number,
+    { positive: IndexedDirective[]; negative: IndexedDirective[] }
+  >();
+  let nextOrder = 0;
 
   for (const doc of documents) {
-    const directives = extractDirectives(doc.file, doc.content);
+    const directives = extractIndexedDirectives(doc.file, doc.content, nextOrder);
+    nextOrder += directives.length;
     for (const d of directives) {
-      const normalized = normalizeText(d.text);
-      const match = matchPolarity(normalized);
-      if (match) {
-        allDirectives.push({ ...d, groupIndex: match.groupIndex });
+      let bucket = groups.get(d.groupIndex);
+      if (!bucket) {
+        bucket = { positive: [], negative: [] };
+        groups.set(d.groupIndex, bucket);
+      }
+      if (d.polarity === "positive") {
+        bucket.positive.push(d);
+      } else {
+        bucket.negative.push(d);
       }
     }
   }
 
-  const conflicts: RuleConflict[] = [];
-  for (let i = 0; i < allDirectives.length; i++) {
-    for (let j = i + 1; j < allDirectives.length; j++) {
-      const a = allDirectives[i];
-      const b = allDirectives[j];
+  const matchedPairs: Array<{
+    a: IndexedDirective;
+    b: IndexedDirective;
+    similarity: number;
+  }> = [];
 
-      if (a.groupIndex !== b.groupIndex) continue;
-      if (a.polarity === b.polarity) continue;
+  for (const { positive, negative } of groups.values()) {
+    if (positive.length === 0 || negative.length === 0) continue;
 
-      const similarity = jaccardSimilarity(a.subjectTokens, b.subjectTokens);
-      // Concept matches use their own 0.3 floor and do NOT depend on
-      // whether the caller passed similarityThreshold explicitly: the same
-      // threshold value must behave the same passed or not. (Previously the
-      // gate `similarityThreshold === undefined` silently disabled concept
-      // matching for any explicit threshold, so an MCP caller passing 0.45
-      // lost paraphrase pairs that the default path found.)
-      const conceptMatch =
-        similarity >= 0.3 &&
-        sharesConceptToken(a.subjectTokens, b.subjectTokens);
+    for (const pos of positive) {
+      for (const neg of negative) {
+        const similarity = jaccardSimilaritySets(pos.subjectTokenSet, neg.subjectTokenSet);
+        // Concept matches use their own 0.3 floor and do NOT depend on
+        // whether the caller passed similarityThreshold explicitly: the same
+        // threshold value must behave the same passed or not. (Previously the
+        // gate `similarityThreshold === undefined` silently disabled concept
+        // matching for any explicit threshold, so an MCP caller passing 0.45
+        // lost paraphrase pairs that the default path found.)
+        const conceptMatch =
+          similarity >= 0.3 && sharesConceptTokenIndexed(pos, neg);
 
-      if (similarity < threshold && !conceptMatch) continue;
+        if (similarity < threshold && !conceptMatch) continue;
 
-      conflicts.push({
-        id: `conflict-${conflicts.length + 1}`,
-        severity: similarity >= 0.7 ? "high" : "medium",
-        similarity: Number(similarity.toFixed(3)),
-        opposingPair: [a.keyword, b.keyword],
-        ruleA: { file: a.file, line: a.line, text: a.text, keyword: a.keyword },
-        ruleB: { file: b.file, line: b.line, text: b.text, keyword: b.keyword },
-        recommendation: buildRecommendation(a.file, b.file, options.fileMtimes),
-      });
+        const [a, b] = pos.order < neg.order ? [pos, neg] : [neg, pos];
+        matchedPairs.push({ a, b, similarity });
+      }
     }
   }
+
+  // Restore original nested-loop discovery order so conflict IDs and
+  // equal-similarity tie-breaking remain identical.
+  matchedPairs.sort((x, y) =>
+    x.a.order !== y.a.order ? x.a.order - y.a.order : x.b.order - y.b.order,
+  );
+
+  const conflicts: RuleConflict[] = matchedPairs.map(({ a, b, similarity }, idx) => ({
+    id: `conflict-${idx + 1}`,
+    severity: similarity >= 0.7 ? "high" : "medium",
+    similarity: Number(similarity.toFixed(3)),
+    opposingPair: [a.keyword, b.keyword],
+    ruleA: { file: a.file, line: a.line, text: a.text, keyword: a.keyword },
+    ruleB: { file: b.file, line: b.line, text: b.text, keyword: b.keyword },
+    recommendation: buildRecommendation(a.file, b.file, options.fileMtimes),
+  }));
 
   return conflicts.sort((x, y) => y.similarity - x.similarity);
 }

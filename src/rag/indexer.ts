@@ -1,6 +1,6 @@
 // src/rag/indexer.ts
 import { watch, type FSWatcher } from "node:fs";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { open, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { SecurityError } from "../security/errors.js";
 import type { IndexStats } from "./types.js";
@@ -24,6 +24,27 @@ export const RAG_LIMITS = Object.freeze({
 });
 
 const indexLocks = new Map<string, Promise<unknown>>();
+
+async function readBoundedUtf8(filePath: string, maxBytes: number): Promise<string> {
+  const handle = await open(filePath, "r");
+  const chunks: Buffer[] = [];
+  let total = 0;
+  try {
+    while (total <= maxBytes) {
+      const buffer = Buffer.allocUnsafe(Math.min(64 * 1024, maxBytes + 1 - total));
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, null);
+      if (bytesRead === 0) break;
+      total += bytesRead;
+      chunks.push(buffer.subarray(0, bytesRead));
+    }
+  } finally {
+    await handle.close();
+  }
+  if (total > maxBytes) {
+    throw new SecurityError("E_RESOURCE_LIMIT", `${filePath} exceeds ${maxBytes} bytes`);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 export async function collectMarkdownFiles(rootDir: string): Promise<string[]> {
   const results: string[] = [];
@@ -70,16 +91,13 @@ async function indexWorkspaceUnlocked(
   for (const relPath of mdFiles) {
     const fullPath = path.join(rootDir, relPath);
     try {
-      const st = await stat(fullPath);
-      if (st.size > RAG_LIMITS.maxFileBytes) {
-        throw new SecurityError("E_RESOURCE_LIMIT", `${relPath} exceeds ${RAG_LIMITS.maxFileBytes} bytes`);
-      }
-      totalBytes += st.size;
+      const content = await readBoundedUtf8(fullPath, RAG_LIMITS.maxFileBytes);
+      const fileBytes = Buffer.byteLength(content, "utf8");
+      totalBytes += fileBytes;
       if (totalBytes > RAG_LIMITS.maxTotalBytes) {
         throw new SecurityError("E_RESOURCE_LIMIT", `RAG index exceeds ${RAG_LIMITS.maxTotalBytes} total bytes`);
       }
-      const content = await readFile(fullPath, "utf8");
-      if (store.upsertFile(relPath, content, st.mtimeMs)) {
+      if (store.upsertFile(relPath, content)) {
         updated++;
       }
     } catch (error) {
@@ -133,9 +151,8 @@ export function watchWorkspace(
         timers.delete(rel);
         const fullPath = path.join(rootDir, rel);
         try {
-          const [content, st] = await Promise.all([readFile(fullPath, "utf8"), stat(fullPath)]);
-          if (st.size > RAG_LIMITS.maxFileBytes) return;
-          if (store.upsertFile(rel, content, st.mtimeMs)) {
+          const content = await readBoundedUtf8(fullPath, RAG_LIMITS.maxFileBytes);
+          if (store.upsertFile(rel, content)) {
             await store.save();
             onUpdate?.(rel);
           }

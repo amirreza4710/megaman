@@ -7,15 +7,16 @@
 
 ---
 
-## 🎯 ۱. محدوده (Scope) — معماری واقعی `v0.2.1`
+## 🎯 ۱. محدوده (Scope) — معماری واقعی `v0.2.5`
 
 ### در محدوده (In Scope)
-این مدل تهدید **۳ سطح عملیاتی فعال** در نسخه `v0.2.1` را پوشش می‌دهد:
+این مدل تهدید **۳ سطح عملیاتی فعال** در نسخه `v0.2.5` را پوشش می‌دهد:
 
 1. **سرور stdio MCP با ۹ ابزار (9-Tool Stdio MCP Server):**
-   - ابزارهای هسته: `read_megaman_doc`، `search_docs`، `get_project_status`، `sync_megaman_branch`
-   - ابزارهای RAG محلی: `rag_index_docs`، `rag_search`
-   - ابزارهای همگام‌سازی و تحویل: `handoff_save`، `handoff_load`، `sync_ide_configs`
+   - ابزارهای هسته: `read_megaman_doc`، `get_project_status`، `sync_megaman_branch`
+   - ابزارهای RAG محلی: `search_knowledge`، `get_related_notes`
+   - ابزارهای همگام‌سازی و تحویل: `create_handoff`، `resume_latest_handoff`
+   - ابزارهای کنترل قوانین: `check_rule_drift`، `audit_rule_conflicts`
 2. **رابط وب محلی سخت‌سازی‌شده (Hardened Local WebUI — `megaman ui`):**
    - اتصال انحصاری به `127.0.0.1` (Loopback-only bind)
    - مکانیزم Fallback خودکار پورت در خطاهای `EACCES` و `EADDRINUSE`
@@ -59,3 +60,4 @@
 | **T-07** | **تزریق دستور (Command Injection)** در عملیات Git | MCP (`sync_megaman_branch`) | اعتبارسنجی نام شاخه و استفاده از اجرای امن بدون Shell Interpolation | `tests/security/` |
 | **T-08** | **نشت داده یا تله‌متری ناخواسته** | کل سیستم | معماری ۱۰۰٪ محلی (Local-First)؛ صفر درخواست به سرورهای خارجی یا CDN | بازبینی کد + CSP |
 | **T-09** | **دستکاری زنجیره تأمین (Supply Chain)** | npm / CI | انتشار خودکار از GitHub Actions با **npm OIDC Provenance** | `.github/workflows/` |
+| **T-10** | **Prompt Injection در نتایج RAG** | MCP (`search_knowledge`) | اسکن محتوای chunkهای بازگردانده‌شده با `assertNoPromptInjection`؛ محتوای مشکوک با `E_PROMPT_INJECTION` رد می‌شود | `tests/security/promptInjection.test.ts` |

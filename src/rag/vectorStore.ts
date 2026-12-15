@@ -1,6 +1,6 @@
 // src/rag/vectorStore.ts
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
 import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
@@ -52,7 +52,9 @@ export class VectorStore {
 
   async save(): Promise<void> {
     await mkdir(this.storeDir, { recursive: true });
-    await writeFile(this.indexFile, JSON.stringify(this.data), "utf8");
+    const tmpPath = `${this.indexFile}.tmp-${process.pid}-${Date.now()}`;
+    await writeFile(tmpPath, JSON.stringify(this.data), "utf8");
+    await rename(tmpPath, this.indexFile);
   }
 
   hasFileHash(relPath: string, hash: string): boolean {

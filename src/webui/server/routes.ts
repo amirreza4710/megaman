@@ -8,16 +8,114 @@ import { TelemetryEventBus } from "../../telemetry/event-bus.js";
 import { resolveSafeMarkdownPath } from "./security.js";
 import type { SseHub } from "./sse-hub.js";
 
-function sendJson(res: ServerResponse, status: number, data: unknown): void {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+export const MAX_JSON_BODY_BYTES = 1024 * 1024; // 1 MiB
+
+const ALLOWED_NOTE_TYPES = new Set(["doc", "rule", "module", "decision", "session"]);
+const YAML_SPECIAL_RE = /^[\s"'`!%&*?|>{}\[\],#@-]|[:#]|\s$/;
+
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
+function sendJson(res: ServerResponse, status: number, data: unknown, extraHeaders: Record<string, string> = {}): void {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...extraHeaders });
   res.end(JSON.stringify(data));
 }
 
-async function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = [];
-  for await (const ch of req) chunks.push(ch as Buffer);
-  const raw = Buffer.concat(chunks).toString("utf8");
-  return raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+function sanitizeFrontmatterText(value: string, fallback: string): string {
+  const cleaned = value
+    .replace(/[\r\n\u2028\u2029]+/g, " ")
+    .replace(/[\x00-\x1f\x7f-\x9f\ufeff]/g, "")
+    .trim();
+  return cleaned || fallback;
+}
+
+function formatYamlScalar(value: string): string {
+  if (YAML_SPECIAL_RE.test(value) || value.includes("\\") || value.includes('"')) {
+    return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  }
+  return value;
+}
+
+function readJsonBody(req: IncomingMessage, maxBytes: number = MAX_JSON_BODY_BYTES): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const contentLength = Number(req.headers["content-length"]);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      req.pause();
+      reject(new HttpError(413, "Payload Too Large"));
+      return;
+    }
+
+    const chunks: Buffer[] = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    const cleanup = () => {
+      req.removeListener("data", onData);
+      req.removeListener("end", onEnd);
+      req.removeListener("error", onError);
+      req.removeListener("aborted", onAborted);
+    };
+
+    const onData = (chunk: Buffer | string) => {
+      if (settled) return;
+      const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+      totalBytes += buf.byteLength;
+      if (totalBytes > maxBytes) {
+        settled = true;
+        chunks.length = 0;
+        cleanup();
+        req.pause();
+        reject(new HttpError(413, "Payload Too Large"));
+        return;
+      }
+      chunks.push(buf);
+    };
+
+    const onEnd = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      const raw = Buffer.concat(chunks, totalBytes).toString("utf8");
+      if (!raw.trim()) {
+        resolve({});
+        return;
+      }
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+          reject(new HttpError(400, "Invalid JSON body: expected an object"));
+          return;
+        }
+        resolve(parsed as Record<string, unknown>);
+      } catch {
+        reject(new HttpError(400, "Invalid JSON body"));
+      }
+    };
+
+    const onError = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      cleanup();
+      reject(err);
+    };
+
+    const onAborted = () => {
+      onError(new Error("Request aborted"));
+    };
+
+    req.on("data", onData);
+    req.on("end", onEnd);
+    req.on("error", onError);
+    req.on("aborted", onAborted);
+  });
 }
 
 function collectMarkdownFiles(workspaceRoot: string): Array<{ filePath: string; content: string }> {
@@ -45,6 +143,26 @@ export function createApiHandler(
   telemetry: TelemetryEventBus = new TelemetryEventBus(workspaceRoot),
 ) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
+    try {
+      return await handleRequest(req, res);
+    } catch (err) {
+      if (err instanceof HttpError) {
+        if (!res.headersSent && !res.writableEnded) {
+          const extraHeaders: Record<string, string> = err.status === 413 ? { Connection: "close" } : {};
+          res.writeHead(err.status, { "Content-Type": "application/json; charset=utf-8", ...extraHeaders });
+          res.end(JSON.stringify({ error: err.message }), () => {
+            if (err.status === 413) req.destroy();
+          });
+        } else if (!res.writableEnded) {
+          res.end();
+        }
+        return true;
+      }
+      throw err;
+    }
+  };
+
+  async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
     const pathname = url.pathname;
     const method = (req.method ?? "GET").toUpperCase();
@@ -134,15 +252,17 @@ export function createApiHandler(
     if (pathname === "/api/file/create" && method === "POST") {
       const body = await readJsonBody(req);
       const rel = String(body.path ?? "");
-      const title = String(body.title ?? path.basename(rel, ".md"));
-      const type = String(body.type ?? "doc");
       const safe = resolveSafeMarkdownPath(workspaceRoot, rel);
       if (!safe) {
         sendJson(res, 403, { error: "Forbidden path" });
         return true;
       }
-      const id = path.basename(rel, ".md");
-      const content = `---\nid: ${id}\ntitle: ${title}\ntype: ${type}\npriority: normal\nstatus: active\n---\n\n# ${title}\n\n`;
+      const id = sanitizeFrontmatterText(path.basename(rel, ".md"), "note");
+      const rawTitle = typeof body.title === "string" ? body.title : id;
+      const title = sanitizeFrontmatterText(rawTitle, id);
+      const rawType = typeof body.type === "string" ? body.type.trim().toLowerCase() : "";
+      const type = ALLOWED_NOTE_TYPES.has(rawType) ? rawType : "doc";
+      const content = `---\nid: ${formatYamlScalar(id)}\ntitle: ${formatYamlScalar(title)}\ntype: ${type}\npriority: normal\nstatus: active\n---\n\n# ${title}\n\n`;
       fs.mkdirSync(path.dirname(safe), { recursive: true });
       fs.writeFileSync(safe, content, "utf8");
       store.indexFiles(collectMarkdownFiles(workspaceRoot));
@@ -197,5 +317,5 @@ export function createApiHandler(
     }
 
     return false;
-  };
+  }
 }

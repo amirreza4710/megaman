@@ -1,5 +1,21 @@
-import { describe, expect, it } from "vitest";
-import { checkForUpdate, compareSemver, isVersionBlocked } from "../../src/cli/update-checker.js";
+import { describe, expect, it, vi } from "vitest";
+
+const { execFileSyncMock } = vi.hoisted(() => ({
+  execFileSyncMock: vi.fn(),
+}));
+
+vi.mock("node:child_process", () => ({
+  execFileSync: execFileSyncMock,
+}));
+
+import {
+  checkForUpdate,
+  compareSemver,
+  isVersionBlocked,
+  PACKAGE_NAME,
+  runSelfUpdate,
+  UPDATE_COMMAND,
+} from "../../src/cli/update-checker.js";
 
 describe("Native update checker", () => {
   it("compares semver strings accurately", () => {
@@ -42,5 +58,22 @@ describe("Native update checker", () => {
       fetcher: async () => "0.2.3",
     });
     expect(res).toBeNull();
+  });
+
+  it("runs self-update via execFileSync without shell execution and preserves UPDATE_COMMAND", () => {
+    execFileSyncMock.mockReset();
+    const messages: string[] = [];
+    const expectedBin = process.platform === "win32" ? "npm.cmd" : "npm";
+
+    const code = runSelfUpdate((msg) => messages.push(msg));
+    expect(code).toBe(0);
+    expect(UPDATE_COMMAND).toBe(`npm install -g ${PACKAGE_NAME}@latest --registry https://registry.npmjs.org/`);
+    expect(execFileSyncMock).toHaveBeenCalledTimes(1);
+    expect(execFileSyncMock).toHaveBeenCalledWith(
+      expectedBin,
+      ["install", "-g", `${PACKAGE_NAME}@latest`, "--registry", "https://registry.npmjs.org/"],
+      { stdio: "inherit" },
+    );
+    expect(messages.some((m) => m.includes(UPDATE_COMMAND))).toBe(true);
   });
 });

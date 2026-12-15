@@ -19,15 +19,16 @@
 
 # هسته مرکزی مگامن (Megaman Central Core)
 
-**درگاه ورود مستقل از پلتفرم (Agent-Agnostic Master Bootloader)، همگام‌سازی چند-هارنسی (Multi-Harness Sync) و مهندسی کانتکست سه‌لایه (3-Layer Context Engineering)**
+**سرور MCP و CLI محلی برای دانش Markdown، همگام‌سازی قوانین و handoff امن بین ابزارهای کدنویسی**
 
-هسته مرکزی **مگامن** یک چارچوب متن‌باز (Open-Source Framework) برای ارکستراسیون چندایجنتی (Multi-Agent Orchestration)، همگام‌سازی یکپارچه بین ابزارها و هارنس‌های مختلف هوش مصنوعی (`Google Antigravity`، `OpenAI Codex`، `OpenCode`، `Claude Code`، `Cursor` و `ChatGPT`) و مدیریت هوشمند کانتکست و بهینه‌سازی مصرف توکن (Token Economy) است.
+هسته مرکزی **مگامن** یک بستهٔ متن‌باز npm است که یک سرور MCP و CLI محلی برای ایندکس و جست‌وجوی Markdown، همگام‌سازی قوانین بین ابزارهای کدنویسی، lint تعارض‌ها و handoff مبتنی بر Git فراهم می‌کند. این پروژه orchestrator میزبانی‌شده یا جایگزین کلاینت MCP نیست و داده‌های workspace را به سرویس خارجی ارسال نمی‌کند.
 
 ## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.2.5<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
 - **RAG محلی + رابط وب Obsidian (`megaman ui`)**: جستجوی برداری محلی، گراف دانش دوبعدی (2D Knowledge Graph)، پشتیبانی کامل RTL/LTR، پورت خودکار با fallback و رابط کاربری سه‌ستونه تیره روی `127.0.0.1` بدون هیچ CDN خارجی، همراه با به‌روزرسانی زنده SSE و محافظت در برابر DNS Rebinding و Path Traversal.
 - **تحویل کانتکست مبتنی بر گیت (`Git Handoff`)**: ایجاد و بازیابی آنی وضعیت جلسه در بین ایجنت‌ها و شاخه‌ها (`create_handoff` / `resume_latest_handoff`).
 - **همگام‌سازی چند-IDE (`Multi-IDE Sync`)**: هم‌ترازی خودکار قوانین بین Cursor، Windsurf، Claude Code، Copilot و Antigravity (`megaman sync`).
+- **Approval شفاف برای sync**: ابزار تغییردهندهٔ `sync_megaman_branch` در manifest با `requires_approval: true` مشخص شده و باید پیش از فراخوانی توسط میزبان از کاربر تأیید شود.
 - **لینتر تعارض قوانین (`Conflict Linter`)**: کشف انحراف و تضاد بین فایل‌های قوانین (`check_rule_drift`، `audit_rule_conflicts` و `megaman lint`).
 - **۹ ابزار MCP و CLI یکپارچه (`megaman-mcp` و `megaman`)**: مجموعه کامل ابزارهای MCP (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`) همگام با `mcp-manifest.json` و دستورات `index`، `ui`، `sync`، `doctor`، `lint` و `handoff`.
 
@@ -73,6 +74,8 @@ Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y 
 npx -y @amirreza4710/megaman-mcp
 ```
 *(If your local npm registry mirror hasn't synced yet, use `npx -y --registry=https://registry.npmjs.org @amirreza4710/megaman-mcp`.)*
+
+`sync_megaman_branch` عملیات `git pull` انجام می‌دهد و فقط پس از approval صریح میزبان باید فراخوانی شود؛ `search_knowledge` در صورت تشخیص prompt injection با خطای ساخت‌یافته متوقف می‌شود.
 
 ### Claude Desktop
 Edit `claude_desktop_config.json`:

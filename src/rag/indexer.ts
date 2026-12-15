@@ -2,6 +2,7 @@
 import { watch, type FSWatcher } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { SecurityError } from "../security/errors.js";
 import type { IndexStats } from "./types.js";
 import { toPosix, VectorStore } from "./vectorStore.js";
 
@@ -15,6 +16,15 @@ const IGNORED_DIRS = new Set([
   "coverage",
 ]);
 
+/** Conservative local-first bounds; these prevent accidental workspace-wide DoS. */
+export const RAG_LIMITS = Object.freeze({
+  maxFiles: 10_000,
+  maxFileBytes: 1_048_576,
+  maxTotalBytes: 20 * 1_048_576,
+});
+
+const indexLocks = new Map<string, Promise<unknown>>();
+
 export async function collectMarkdownFiles(rootDir: string): Promise<string[]> {
   const results: string[] = [];
 
@@ -27,6 +37,9 @@ export async function collectMarkdownFiles(rootDir: string): Promise<string[]> {
         await walk(fullPath);
       } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
         results.push(toPosix(path.relative(rootDir, fullPath)));
+        if (results.length > RAG_LIMITS.maxFiles) {
+          throw new SecurityError("E_RESOURCE_LIMIT", `RAG index exceeds ${RAG_LIMITS.maxFiles} Markdown files`);
+        }
       }
     }
   }
@@ -35,7 +48,7 @@ export async function collectMarkdownFiles(rootDir: string): Promise<string[]> {
   return results.sort();
 }
 
-export async function indexWorkspace(
+async function indexWorkspaceUnlocked(
   rootDir: string,
   existingStore?: VectorStore,
 ): Promise<{ store: VectorStore; stats: IndexStats; updated: number; removed: number }> {
@@ -46,6 +59,7 @@ export async function indexWorkspace(
   const currentSet = new Set(mdFiles);
   let updated = 0;
   let removed = 0;
+  let totalBytes = 0;
 
   for (const indexed of store.getIndexedFiles()) {
     if (!currentSet.has(indexed)) {
@@ -56,11 +70,20 @@ export async function indexWorkspace(
   for (const relPath of mdFiles) {
     const fullPath = path.join(rootDir, relPath);
     try {
-      const [content, st] = await Promise.all([readFile(fullPath, "utf8"), stat(fullPath)]);
+      const st = await stat(fullPath);
+      if (st.size > RAG_LIMITS.maxFileBytes) {
+        throw new SecurityError("E_RESOURCE_LIMIT", `${relPath} exceeds ${RAG_LIMITS.maxFileBytes} bytes`);
+      }
+      totalBytes += st.size;
+      if (totalBytes > RAG_LIMITS.maxTotalBytes) {
+        throw new SecurityError("E_RESOURCE_LIMIT", `RAG index exceeds ${RAG_LIMITS.maxTotalBytes} total bytes`);
+      }
+      const content = await readFile(fullPath, "utf8");
       if (store.upsertFile(relPath, content, st.mtimeMs)) {
         updated++;
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof SecurityError) throw error;
       // Skip unreadable file
     }
   }
@@ -70,6 +93,22 @@ export async function indexWorkspace(
   }
 
   return { store, stats: store.getStats(), updated, removed };
+}
+
+/** Serialize index passes per workspace, preventing lost updates and corrupt snapshots. */
+export async function indexWorkspace(
+  rootDir: string,
+  existingStore?: VectorStore,
+): Promise<{ store: VectorStore; stats: IndexStats; updated: number; removed: number }> {
+  const key = path.resolve(rootDir);
+  const previous = indexLocks.get(key) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(() => indexWorkspaceUnlocked(rootDir, existingStore));
+  indexLocks.set(key, current);
+  try {
+    return await current;
+  } finally {
+    if (indexLocks.get(key) === current) indexLocks.delete(key);
+  }
 }
 
 export function watchWorkspace(
@@ -95,6 +134,7 @@ export function watchWorkspace(
         const fullPath = path.join(rootDir, rel);
         try {
           const [content, st] = await Promise.all([readFile(fullPath, "utf8"), stat(fullPath)]);
+          if (st.size > RAG_LIMITS.maxFileBytes) return;
           if (store.upsertFile(rel, content, st.mtimeMs)) {
             await store.save();
             onUpdate?.(rel);

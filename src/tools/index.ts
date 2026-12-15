@@ -9,7 +9,7 @@ import { validateDocName } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
 import { logger } from "../security/logger.js";
-import { SecurityError } from "../security/errors.js";
+import { SecurityError, toStructuredError } from "../security/errors.js";
 import { TelemetryEventBus } from "../telemetry/event-bus.js";
 import { detectDrift } from "../sync/drift-detector.js";
 import { scanWorkspaceConflicts } from "../linter/conflict-scanner.js";
@@ -35,7 +35,7 @@ function resolveDocPath(docName: string): string {
 function wrapErr(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {
   const code = e instanceof SecurityError ? e.code : "E_INTERNAL";
   logger.warn("tool_failed", { code });
-  return { isError: true, content: [{ type: "text", text: code }] };
+  return { isError: true, content: [{ type: "text", text: JSON.stringify(toStructuredError(e)) }] };
 }
 
 export function registerTools(server: McpServer): void {

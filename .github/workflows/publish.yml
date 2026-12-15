@@ -2,6 +2,7 @@ name: Publish to npm
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
 permissions:
   contents: read
   id-token: write
@@ -53,4 +54,3 @@ jobs:
       - name: Publish to npm (Trusted Publishing)
         if: steps.check.outputs.exists == 'false'
         run: npm publish --provenance --access public --registry=https://registry.npmjs.org
-

@@ -13,6 +13,7 @@ describe("MCP Manifest & Runtime Tools Sync", () => {
       tools: Array<{ name: string; requires_approval: boolean }>;
     };
     const manifestNames = manifest.tools.map((t) => t.name).sort();
+    expect(manifest.tools.find((t) => t.name === "sync_megaman_branch")?.requires_approval).toBe(true);
 
     const server = new McpServer({ name: "test-megaman", version: "0.2.1" });
     registerTools(server);

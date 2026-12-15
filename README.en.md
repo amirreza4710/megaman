@@ -61,7 +61,11 @@ Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y 
 npx -y @amirreza4710/megaman-mcp
 ```
 
-`sync_megaman_branch` performs `git pull` and must only be invoked after explicit host approval. `search_knowledge` fails closed with a structured error when prompt injection is detected in a result.
+### Approval contract for `sync_megaman_branch`
+
+This tool performs the mutating `git pull` operation and is marked `requires_approval: true` in `mcp-manifest.json`. For every invocation, the MCP host must show the user the exact branch and effect, then send the tool call only after explicit approval for that invocation. Prior, implicit, or permanent approval is not valid; a refusal or missing approval means no call is sent. Megaman never self-grants approval and still validates the branch against its whitelist without shell interpolation.
+
+`search_knowledge` fails closed with a structured error when prompt injection is detected in a result.
 
 ### Claude Desktop / Cursor / VS Code
 ```json

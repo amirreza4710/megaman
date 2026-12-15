@@ -75,7 +75,11 @@ npx -y @amirreza4710/megaman-mcp
 ```
 *(If your local npm registry mirror hasn't synced yet, use `npx -y --registry=https://registry.npmjs.org @amirreza4710/megaman-mcp`.)*
 
-`sync_megaman_branch` عملیات `git pull` انجام می‌دهد و فقط پس از approval صریح میزبان باید فراخوانی شود؛ `search_knowledge` در صورت تشخیص prompt injection با خطای ساخت‌یافته متوقف می‌شود.
+### قرارداد Approval برای `sync_megaman_branch`
+
+این ابزار عملیات تغییردهندهٔ `git pull` انجام می‌دهد و در `mcp-manifest.json` با `requires_approval: true` مشخص شده است. میزبان MCP باید برای هر فراخوانی، branch و اثر دقیق عملیات را به کاربر نشان دهد و فقط پس از تأیید صریح همان فراخوانی، tool call را ارسال کند. تأیید قبلی، ضمنی یا دائمی معتبر نیست؛ در صورت رد یا نبود تأیید، نباید فراخوانی انجام شود. Megaman approval را خودکار اعطا نمی‌کند و پس از دریافت فراخوانی نیز branch را whitelist و بدون shell interpolation اعتبارسنجی می‌کند.
+
+`search_knowledge` نیز در صورت تشخیص prompt injection با خطای ساخت‌یافته متوقف می‌شود.
 
 ### Claude Desktop
 Edit `claude_desktop_config.json`:

@@ -15,7 +15,13 @@
 
 ### Approval برای `sync_megaman_branch`
 
-ابزار `sync_megaman_branch` یک عملیات تغییردهندهٔ Git است و در `mcp-manifest.json` با `requires_approval: true` علامت‌گذاری شده است. کلاینت یا orchestrator میزبان باید پیش از هر فراخوانی، تأیید صریح کاربر را بگیرد و سپس همان فراخوانی را اجرا کند؛ Megaman این approval را جعل یا دور نمی‌زند. نام branch همچنان در سرور whitelist و بدون shell interpolation اعتبارسنجی می‌شود.
+ابزار `sync_megaman_branch` یک عملیات تغییردهندهٔ Git است و در `mcp-manifest.json` با `requires_approval: true` علامت‌گذاری شده است. قرارداد اجرایی آن چنین است:
+
+1. میزبان مقدار `requires_approval` را بخواند و قبل از هر فراخوانی، اقدام دقیق (اجرای `git pull` روی branch مشخص) را به کاربر نشان دهد.
+2. فقط پس از تأیید صریح همان invocation، همان `branchName` را به ابزار ارسال کند؛ approval دائمی یا ضمنی معتبر نیست.
+3. در صورت رد یا نبود تأیید، میزبان نباید tool call ارسال کند. Megaman approval را جعل، استنباط یا دور نمی‌زند و فیلد `approved` را به‌عنوان جایگزین پروتکل نمی‌پذیرد.
+
+نام branch همچنان در سرور whitelist و بدون shell interpolation اعتبارسنجی می‌شود؛ بنابراین approval میزبان جایگزین کنترل‌های امنیتی سرور نیست.
 
 ---
 

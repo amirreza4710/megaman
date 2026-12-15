@@ -63,7 +63,11 @@
 npx -y @amirreza4710/megaman-mcp
 ```
 
-تنفذ `sync_megaman_branch` الأمر `git pull` ولا يجوز استدعاؤها إلا بعد موافقة صريحة من المضيف؛ وتفشل `search_knowledge` بشكل مغلق مع خطأ منظم عند اكتشاف prompt injection.
+### عقد الموافقة لأداة `sync_megaman_branch`
+
+تنفذ هذه الأداة عملية التغيير `git pull`، وهي محددة بـ `requires_approval: true` في `mcp-manifest.json`. في كل استدعاء يجب على مضيف MCP عرض الفرع والتأثير الدقيقين للمستخدم، ثم إرسال الاستدعاء فقط بعد موافقة صريحة لذلك الاستدعاء. لا تُعد الموافقة السابقة أو الضمنية أو الدائمة صالحة؛ وعند الرفض أو غياب الموافقة لا يجوز إرسال الاستدعاء. لا تمنح Megaman الموافقة ذاتياً، كما تتحقق من branch عبر whitelist ومن دون shell interpolation.
+
+تفشل `search_knowledge` بشكل مغلق مع خطأ منظم عند اكتشاف prompt injection.
 
 ### Claude Desktop / Cursor / VS Code
 ```json

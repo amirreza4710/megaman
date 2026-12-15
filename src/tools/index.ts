@@ -62,7 +62,7 @@ export function registerTools(server: McpServer): void {
   // FR-02: sync_megaman_branch (requires approval)
   server.tool(
     "sync_megaman_branch",
-    "Run git pull on a whitelisted branch (requires user approval)",
+    "Run git pull on a whitelisted branch. The host MUST obtain explicit user approval for this invocation before calling the tool; approval is not inferred or self-granted by Megaman.",
     { branchName: z.string().max(MAX_INPUT) },
     async ({ branchName }) => {
       try {

@@ -27,6 +27,7 @@ export class TelemetryEventBus {
   private readonly filePath: string;
   private readonly maxEvents: number;
   private readonly listeners = new Set<TelemetryListener>();
+  private approxLineCount: number | null = null;
 
   constructor(workspaceDir: string = process.cwd(), maxEvents: number = MAX_EVENTS) {
     this.filePath = path.resolve(workspaceDir, ".megaman", "activity.jsonl");
@@ -56,8 +57,18 @@ export class TelemetryEventBus {
     };
 
     this.ensureDir();
+    if (this.approxLineCount === null && !existsSync(this.filePath)) {
+      this.approxLineCount = 0;
+    }
     appendFileSync(this.filePath, `${JSON.stringify(event)}\n`, "utf8");
-    this.trimToMax();
+    if (this.approxLineCount === null) {
+      this.trimToMax();
+    } else {
+      this.approxLineCount++;
+      if (this.approxLineCount > this.maxEvents) {
+        this.trimToMax();
+      }
+    }
 
     for (const listener of this.listeners) {
       try {
@@ -75,13 +86,20 @@ export class TelemetryEventBus {
     try {
       raw = readFileSync(this.filePath, "utf8");
     } catch (err) {
-      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return;
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        this.approxLineCount = 0;
+        return;
+      }
       throw err;
     }
     const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
-    if (lines.length <= this.maxEvents) return;
+    if (lines.length <= this.maxEvents) {
+      this.approxLineCount = lines.length;
+      return;
+    }
     const kept = lines.slice(lines.length - this.maxEvents);
     writeFileSync(this.filePath, `${kept.join("\n")}\n`, "utf8");
+    this.approxLineCount = kept.length;
   }
 
   getRecent(limit: number = this.maxEvents): TelemetryEvent[] {
@@ -113,6 +131,7 @@ export class TelemetryEventBus {
   }
 
   clear(): void {
+    this.approxLineCount = 0;
     try {
       writeFileSync(this.filePath, "", "utf8");
     } catch (err) {

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  extractDirectives,
   scanRuleConflicts,
   scanWorkspaceConflicts,
   formatConflictReport,
@@ -215,5 +216,64 @@ describe("conflict-scanner", () => {
     const report = formatConflictReport(conflicts);
     expect(report).toContain("Keep: NEW_RULES.md:1");
     expect(report).toContain("Fix: Delete OLD_RULES.md:1, keep NEW_RULES.md:1.");
+  });
+
+  it("preserves DirectiveEntry shape and negative-before-positive phrase precedence", () => {
+    const directives = extractDirectives(
+      "RULES.md",
+      [
+        "- You must not disable strict schema validation.",
+        "- You must enable strict schema validation.",
+        "- Do not use global mutable state.",
+      ].join("\n"),
+    );
+
+    expect(directives).toHaveLength(3);
+    expect(Object.keys(directives[0]).sort()).toEqual([
+      "file",
+      "keyword",
+      "line",
+      "polarity",
+      "subjectTokens",
+      "text",
+    ]);
+    expect(directives[0].polarity).toBe("negative");
+    expect(directives[0].keyword).toBe("must not");
+    expect(directives[1].polarity).toBe("positive");
+    expect(directives[1].keyword).toBe("must");
+    expect(directives[2].polarity).toBe("negative");
+    expect(directives[2].keyword).toBe("do not use");
+  });
+
+  it("preserves ruleA/ruleB order, conflict IDs, and tie-breaking across multiple groups", () => {
+    const conflicts = scanRuleConflicts([
+      {
+        file: "FIRST.md",
+        content: [
+          "- Never cache credentials in local storage.",
+          "- Disable telemetry uploads during offline runs.",
+        ].join("\n"),
+      },
+      {
+        file: "SECOND.md",
+        content: [
+          "- Always cache credentials in local storage.",
+          "- Enable telemetry uploads during offline runs.",
+        ].join("\n"),
+      },
+    ]);
+
+    expect(conflicts).toHaveLength(2);
+    expect(conflicts[0].id).toBe("conflict-1");
+    expect(conflicts[0].opposingPair).toEqual(["never", "always"]);
+    expect(conflicts[0].ruleA.file).toBe("FIRST.md");
+    expect(conflicts[0].ruleB.file).toBe("SECOND.md");
+    expect(conflicts[0].similarity).toBe(1);
+
+    expect(conflicts[1].id).toBe("conflict-2");
+    expect(conflicts[1].opposingPair).toEqual(["disable", "enable"]);
+    expect(conflicts[1].ruleA.file).toBe("FIRST.md");
+    expect(conflicts[1].ruleB.file).toBe("SECOND.md");
+    expect(conflicts[1].similarity).toBe(1);
   });
 });

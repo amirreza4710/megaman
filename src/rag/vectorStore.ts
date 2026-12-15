@@ -29,6 +29,7 @@ export class VectorStore {
     files: {},
     entries: [],
   };
+  private wikilinkIndex: Map<string, string> | null = null;
 
   constructor(public readonly rootDir: string) {
     this.storeDir = path.join(rootDir, ".megaman", "vectors");
@@ -42,6 +43,7 @@ export class VectorStore {
       const parsed = JSON.parse(raw) as VectorIndexData;
       if (parsed && parsed.version === INDEX_VERSION && Array.isArray(parsed.entries)) {
         this.data = parsed;
+        this.wikilinkIndex = null;
         return true;
       }
     } catch {
@@ -86,6 +88,7 @@ export class VectorStore {
       });
     }
 
+    const existed = this.data.files[norm] !== undefined;
     this.data.files[norm] = {
       filePath: norm,
       hash,
@@ -94,6 +97,9 @@ export class VectorStore {
       wikilinks: extractWikilinks(content),
       tags: extractTags(content),
     };
+    if (!existed && this.wikilinkIndex !== null) {
+      this.indexFileWikilinkKeys(this.wikilinkIndex, norm);
+    }
     return true;
   }
 
@@ -102,6 +108,7 @@ export class VectorStore {
     if (!this.data.files[norm]) return false;
     delete this.data.files[norm];
     this.data.entries = this.data.entries.filter((e) => e.chunk.filePath !== norm);
+    this.wikilinkIndex = null;
     return true;
   }
 
@@ -131,16 +138,31 @@ export class VectorStore {
     }));
   }
 
+  private indexFileWikilinkKeys(index: Map<string, string>, filePath: string): void {
+    const noExt = filePath.replace(/\.md$/i, "").toLowerCase();
+    const base = path.posix.basename(noExt);
+    if (!index.has(noExt)) {
+      index.set(noExt, filePath);
+    }
+    if (!index.has(base)) {
+      index.set(base, filePath);
+    }
+  }
+
+  private getWikilinkIndex(): Map<string, string> {
+    if (this.wikilinkIndex === null) {
+      const index = new Map<string, string>();
+      for (const filePath of Object.keys(this.data.files)) {
+        this.indexFileWikilinkKeys(index, filePath);
+      }
+      this.wikilinkIndex = index;
+    }
+    return this.wikilinkIndex;
+  }
+
   resolveWikilink(target: string): string | null {
     const clean = toPosix(target.trim()).replace(/\.md$/i, "").toLowerCase();
-    for (const filePath of Object.keys(this.data.files)) {
-      const noExt = filePath.replace(/\.md$/i, "").toLowerCase();
-      const base = path.posix.basename(noExt);
-      if (noExt === clean || base === clean) {
-        return filePath;
-      }
-    }
-    return null;
+    return this.getWikilinkIndex().get(clean) ?? null;
   }
 
   getRelatedNotes(notePath: string, topSemantic = 5): RelatedNote[] {

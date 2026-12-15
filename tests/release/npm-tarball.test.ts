@@ -14,8 +14,15 @@ describe("Published npm tarball smoke test", () => {
         cwd: ROOT,
         encoding: "utf8",
       });
-      const parsed = JSON.parse(packed) as Array<{ filename: string }> | { filename: string };
-      const entry = Array.isArray(parsed) ? parsed[0] : parsed;
+      const parsed = JSON.parse(packed) as
+        | Array<{ filename: string }>
+        | { filename: string }
+        | Record<string, { filename: string }>;
+      const entry = Array.isArray(parsed)
+        ? parsed[0]
+        : "filename" in parsed
+          ? parsed
+          : Object.values(parsed)[0];
       expect(entry.filename).toMatch(/\.tgz$/);
       const archive = path.join(ROOT, entry.filename);
       try {

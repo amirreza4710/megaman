@@ -17,15 +17,16 @@
 
 # Megaman Central Core
 
-**Agent-Agnostic Master Bootloader, Multi-Harness Sync & 3-Layer Context Engineering Architecture**
+**A local MCP server and CLI for Markdown knowledge, rule synchronization, and secure Git handoffs**
 
-**Megaman Central Core** is an open-source framework for multi-agent orchestration, seamless synchronization across AI coding harnesses (`Google Antigravity`, `OpenAI Codex`, `OpenCode`, `Claude Code`, `Cursor`, and `ChatGPT`), 3-layer context engineering, and token economy optimization.
+**Megaman Central Core** is an open-source npm package providing a local MCP server and CLI for Markdown indexing/search, cross-editor rule synchronization, conflict linting, and Git-based handoffs. It is not a hosted multi-agent orchestrator or an MCP client, and workspace data is not sent to external services.
 
 ## What's New in `<!-- MEGAMAN:VERSION -->v0.2.5<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
 - **Local RAG + Obsidian WebUI (`megaman ui`)**: Local vector search, 2D Knowledge Graph, RTL/LTR support, auto port fallback, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with zero external CDNs, live SSE updates, DNS Rebinding, and Path Traversal guards.
 - **Git Handoff**: Create and resume structured session handoffs across agents and branches (`create_handoff` / `resume_latest_handoff`).
 - **Multi-IDE Sync (`megaman sync`)**: Synchronize rules across Cursor, Windsurf, Claude Code, Copilot, and Antigravity.
+- **Explicit approval for sync**: The mutating `sync_megaman_branch` tool is marked `requires_approval: true` in the manifest and must be approved by the host before invocation.
 - **Conflict Linter (`megaman lint`)**: Detect rule drift and contradictions (`check_rule_drift`, `audit_rule_conflicts`).
 - **9 MCP Tools & `megaman` CLI (`megaman-mcp` + `megaman`)**: Full MCP toolset (`read_megaman_doc`, `sync_megaman_branch`, `get_project_status`, `search_knowledge`, `get_related_notes`, `create_handoff`, `resume_latest_handoff`, `check_rule_drift`, `audit_rule_conflicts`) synced with `mcp-manifest.json` plus `index`, `ui`, `sync`, `doctor`, `lint`, and `handoff` CLI commands.
 
@@ -59,6 +60,8 @@ Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y 
 ```bash
 npx -y @amirreza4710/megaman-mcp
 ```
+
+`sync_megaman_branch` performs `git pull` and must only be invoked after explicit host approval. `search_knowledge` fails closed with a structured error when prompt injection is detected in a result.
 
 ### Claude Desktop / Cursor / VS Code
 ```json

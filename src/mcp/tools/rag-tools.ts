@@ -3,9 +3,11 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { indexWorkspace } from "../../rag/indexer.js";
 import { VectorStore } from "../../rag/vectorStore.js";
-import { SecurityError } from "../../security/errors.js";
+import { SecurityError, toStructuredError } from "../../security/errors.js";
 import { logger } from "../../security/logger.js";
 import { assertNotSecret } from "../../security/secretBlocker.js";
+import { assertNoPromptInjection } from "../../security/promptScanner.js";
+import { validateNotePath } from "../../security/pathValidator.js";
 
 const MAX_INPUT = 4096;
 
@@ -19,7 +21,7 @@ async function ensureStore(rootDir: string): Promise<VectorStore> {
 function wrapErr(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {
   const code = e instanceof SecurityError ? e.code : "E_INTERNAL";
   logger.warn("rag_tool_failed", { code });
-  return { isError: true, content: [{ type: "text", text: code }] };
+  return { isError: true, content: [{ type: "text", text: JSON.stringify(toStructuredError(e)) }] };
 }
 
 export function registerRagTools(server: McpServer, rootDir = process.cwd()): void {
@@ -35,6 +37,9 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
         assertNotSecret(query);
         const store = await ensureStore(rootDir);
         const results = store.search(query, topK ?? 5);
+        for (const result of results) {
+          assertNoPromptInjection(result.content);
+        }
         return {
           content: [{ type: "text", text: JSON.stringify(results, null, 2) }],
         };
@@ -54,11 +59,9 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
     async ({ notePath, topSemantic }) => {
       try {
         assertNotSecret(notePath);
-        if (notePath.includes("..")) {
-          throw new SecurityError("E_PATH_FORBIDDEN", "Path traversal not allowed");
-        }
+        const normalizedNotePath = validateNotePath(notePath);
         const store = await ensureStore(rootDir);
-        const related = store.getRelatedNotes(notePath, topSemantic ?? 5);
+        const related = store.getRelatedNotes(normalizedNotePath, topSemantic ?? 5);
         return {
           content: [{ type: "text", text: JSON.stringify(related, null, 2) }],
         };

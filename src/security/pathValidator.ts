@@ -41,3 +41,22 @@ export function validateDocName(docName: unknown): string {
   }
   return docName;
 }
+
+export function validateNotePath(notePath: unknown): string {
+  if (typeof notePath !== "string" || notePath.length === 0) {
+    throw new SecurityError("E_INPUT_INVALID", "notePath must be a non-empty string");
+  }
+  if (notePath.length > 4096 || notePath.includes("\x00")) {
+    throw new SecurityError("E_INPUT_INVALID", "notePath is invalid");
+  }
+
+  const normalized = notePath.replace(/\\/g, "/");
+  const segments = normalized.split("/");
+  if (path.posix.isAbsolute(normalized) || path.win32.isAbsolute(notePath) || segments.includes("..")) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Path traversal not allowed");
+  }
+  if (!normalized.toLowerCase().endsWith(".md") || segments.some((segment) => segment.length === 0 || segment === ".")) {
+    throw new SecurityError("E_INPUT_INVALID", "notePath must be a relative Markdown path");
+  }
+  return normalized;
+}

@@ -19,15 +19,16 @@
 
 # النواة المركزية ميغومان (Megaman Central Core)
 
-**بوابة الإقلاع الموحدة المستقلة عن المنصة (Agent-Agnostic Master Bootloader)، والمزامنة متعددة البيئات (Multi-Harness Sync)، وهندسة السياق ثلاثية الطبقات (3-Layer Context Engineering)**
+**خادم MCP وCLI محليان لمعرفة Markdown ومزامنة القواعد وتسليمات Git الآمنة**
 
-النواة المركزية **ميغومان (مگامن)** هي إطار عمل مفتوح المصدر (Open-Source Framework) لتنسيق الوكلاء المتعددين (Multi-Agent Orchestration)، والمزامنة الموحدة بين مختلف أدوات وبيئات الذكاء الاصطناعي (`Google Antigravity`، `OpenAI Codex`، `OpenCode`، `Claude Code`، `Cursor`، و`ChatGPT`)، مع إدارة ذكية للسياق واقتصاد التوكنات (Token Economy).
+النواة المركزية **ميغومان (مگامن)** هي حزمة npm مفتوحة المصدر توفر خادم MCP وCLI محليين لفهرسة وبحث Markdown، ومزامنة القواعد، وفحص التعارضات، وتسليمات Git. ليست منصة تنسيق مستضافة أو بديلاً عن عميل MCP، ولا ترسل بيانات مساحة العمل إلى خدمات خارجية.
 
 ## أبرز ميزات الإصدار `<!-- MEGAMAN:VERSION -->v0.2.5<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
 - **RAG محلي + واجهة ويب Obsidian (`megaman ui`)**: بحث متجهي محلي، رسم بياني للمعرفة ثنائي الأبعاد (2D Knowledge Graph)، دعم RTL/LTR، منفذ تلقائي (auto port fallback)، وواجهة داكنة ثلاثية الأجزاء على `127.0.0.1` بدون أي CDN خارجي، مع تحديثات SSE المباشرة وحماية ضد DNS Rebinding وPath Traversal.
 - **تسليم السياق عبر Git (`Git Handoff`)**: إنشاء واستئناف ملخصات الجلسات بين الوكلاء والفروع (`create_handoff` / `resume_latest_handoff`).
 - **مزامنة البيئات المتعددة (`megaman sync`)**: مزامنة القواعد عبر Cursor وWindsurf وClaude Code وCopilot وAntigravity.
+- **موافقة صريحة للمزامنة**: الأداة المغيّرة `sync_megaman_branch` محددة بـ `requires_approval: true` ويجب أن يوافق المضيف عليها قبل الاستدعاء.
 - **مدقق تعارض القواعد (`megaman lint`)**: اكتشاف انحراف القواعد والتعارضات (`check_rule_drift`، `audit_rule_conflicts`).
 - **٩ أدوات MCP وواجهة سطر أوامر `megaman` (`megaman-mcp` و`megaman`)**: مجموعة أدوات MCP متكاملة (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`) متوافقة مع `mcp-manifest.json` وأوامر `index` و`ui` و`sync` و`doctor` و`lint` و`handoff`.
 
@@ -61,6 +62,8 @@
 ```bash
 npx -y @amirreza4710/megaman-mcp
 ```
+
+تنفذ `sync_megaman_branch` الأمر `git pull` ولا يجوز استدعاؤها إلا بعد موافقة صريحة من المضيف؛ وتفشل `search_knowledge` بشكل مغلق مع خطأ منظم عند اكتشاف prompt injection.
 
 ### Claude Desktop / Cursor / VS Code
 ```json

@@ -36,12 +36,7 @@ export function embedLexicalVector(text: string, dim = 384): number[] {
   return Array.from(vec);
 }
 
-export function cosineSimilarity(a: number[], b: number[]): number {
-  const len = Math.min(a.length, b.length);
-  let dot = 0;
-  for (let i = 0; i < len; i++) dot += a[i] * b[i];
-  return dot;
-}
+export { cosineSimilarity } from "./embeddings.js";
 
 export function computeBm25Score(queryTokens: string[], docTokens: string[], avgDocLen = 120): number {
   if (queryTokens.length === 0 || docTokens.length === 0) return 0;

@@ -1,4 +1,6 @@
 // src/security/errors.ts
+import { logger } from "./logger.js";
+
 export type SecurityErrorCode =
   | "E_INPUT_INVALID"
   | "E_PATH_FORBIDDEN"
@@ -44,5 +46,19 @@ export function toStructuredError(error: unknown): StructuredError {
       message: "The operation failed unexpectedly.",
       retryable: false,
     },
+  };
+}
+
+export type McpToolErrorResult = {
+  isError: true;
+  content: { type: "text"; text: string }[];
+};
+
+export function wrapMcpToolError(error: unknown, eventName = "tool_failed"): McpToolErrorResult {
+  const structured = toStructuredError(error);
+  logger.warn(eventName, { code: structured.error.code });
+  return {
+    isError: true,
+    content: [{ type: "text", text: JSON.stringify(structured) }],
   };
 }

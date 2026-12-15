@@ -8,8 +8,7 @@ import { fileURLToPath } from "node:url";
 import { validateDocName } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
-import { logger } from "../security/logger.js";
-import { SecurityError, toStructuredError } from "../security/errors.js";
+import { SecurityError, wrapMcpToolError } from "../security/errors.js";
 import { TelemetryEventBus } from "../telemetry/event-bus.js";
 import { detectDrift } from "../sync/drift-detector.js";
 import { scanWorkspaceConflicts } from "../linter/conflict-scanner.js";
@@ -32,12 +31,6 @@ function resolveDocPath(docName: string): string {
   return candidates[0];
 }
 
-function wrapErr(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {
-  const code = e instanceof SecurityError ? e.code : "E_INTERNAL";
-  logger.warn("tool_failed", { code });
-  return { isError: true, content: [{ type: "text", text: JSON.stringify(toStructuredError(e)) }] };
-}
-
 export function registerTools(server: McpServer): void {
   const telemetry = new TelemetryEventBus(process.cwd());
 
@@ -54,7 +47,7 @@ export function registerTools(server: McpServer): void {
         assertNoPromptInjection(content);
         return { content: [{ type: "text", text: content }] };
       } catch (e) {
-        return wrapErr(e);
+        return wrapMcpToolError(e, "tool_failed");
       }
     },
   );
@@ -78,7 +71,7 @@ export function registerTools(server: McpServer): void {
         const { stdout } = await exec("git", ["pull", "origin", branchName], { timeout: 30_000 });
         return { content: [{ type: "text", text: stdout || "ok" }] };
       } catch (e) {
-        return wrapErr(e);
+        return wrapMcpToolError(e, "tool_failed");
       }
     },
   );
@@ -105,7 +98,7 @@ export function registerTools(server: McpServer): void {
           ],
         };
       } catch (e) {
-        return wrapErr(e);
+        return wrapMcpToolError(e, "tool_failed");
       }
     },
   );
@@ -127,7 +120,7 @@ export function registerTools(server: McpServer): void {
         const report = await detectDrift({});
         return { content: [{ type: "text", text: JSON.stringify(report, null, 2) }] };
       } catch (e) {
-        return wrapErr(e);
+        return wrapMcpToolError(e, "tool_failed");
       }
     },
   );
@@ -155,7 +148,7 @@ export function registerTools(server: McpServer): void {
         }
         return { content: [{ type: "text", text: JSON.stringify({ conflicts }, null, 2) }] };
       } catch (e) {
-        return wrapErr(e);
+        return wrapMcpToolError(e, "tool_failed");
       }
     },
   );

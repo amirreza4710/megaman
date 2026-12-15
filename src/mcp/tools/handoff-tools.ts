@@ -8,8 +8,7 @@ import {
 } from "../../handoff/checkpoint-store.js";
 import { assertNoPromptInjection } from "../../security/promptScanner.js";
 import { assertNotSecret } from "../../security/secretBlocker.js";
-import { SecurityError } from "../../security/errors.js";
-import { logger } from "../../security/logger.js";
+import { wrapMcpToolError } from "../../security/errors.js";
 
 const MAX_RESUME_CHARS = 1200; // ~300 tokens, safely under 400 tokens
 
@@ -80,12 +79,6 @@ export function formatResumeBrief(
   return `${full.slice(0, MAX_RESUME_CHARS - 16).trimEnd()}\n... (truncated)`;
 }
 
-function wrapToolError(e: unknown): { isError: true; content: { type: "text"; text: string }[] } {
-  const code = e instanceof SecurityError ? e.code : "E_INTERNAL";
-  logger.warn("handoff_tool_failed", { code });
-  return { isError: true, content: [{ type: "text", text: code }] };
-}
-
 export function registerHandoffTools(
   server: McpServer,
   options?: { cwd?: string },
@@ -132,7 +125,7 @@ export function registerHandoffTools(
           ],
         };
       } catch (e) {
-        return wrapToolError(e);
+        return wrapMcpToolError(e, "handoff_tool_failed");
       }
     },
   );
@@ -156,7 +149,7 @@ export function registerHandoffTools(
           content: [{ type: "text", text: brief }],
         };
       } catch (e) {
-        return wrapToolError(e);
+        return wrapMcpToolError(e, "handoff_tool_failed");
       }
     },
   );

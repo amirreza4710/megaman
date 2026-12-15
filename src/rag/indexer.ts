@@ -1,6 +1,6 @@
 // src/rag/indexer.ts
 import { watch, type FSWatcher } from "node:fs";
-import { open, readdir, readFile } from "node:fs/promises";
+import { open, readdir } from "node:fs/promises";
 import path from "node:path";
 import { SecurityError } from "../security/errors.js";
 import type { IndexStats } from "./types.js";

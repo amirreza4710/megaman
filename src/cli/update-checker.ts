@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -116,8 +116,13 @@ export async function checkForUpdate(
 
 export function runSelfUpdate(out: (msg: string) => void = console.log): number {
   out(`Updating ${PACKAGE_NAME} via: ${UPDATE_COMMAND}`);
+  const npmBin = process.platform === "win32" ? "npm.cmd" : "npm";
   try {
-    execSync(UPDATE_COMMAND, { stdio: "inherit" });
+    execFileSync(
+      npmBin,
+      ["install", "-g", `${PACKAGE_NAME}@latest`, "--registry", "https://registry.npmjs.org/"],
+      { stdio: "inherit" },
+    );
     out("Megaman updated successfully.");
     return 0;
   } catch (err) {

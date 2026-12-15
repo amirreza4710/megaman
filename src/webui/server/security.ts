@@ -33,9 +33,51 @@ export function resolveSafeMarkdownPath(workspaceRoot: string, relativePath: str
   if (!candidate.startsWith(rootResolved + path.sep)) return null;
   if (path.extname(candidate).toLowerCase() !== ".md") return null;
 
-  if (fs.existsSync(candidate)) {
-    const real = fs.realpathSync(candidate);
-    if (!real.startsWith(rootResolved + path.sep)) return null;
+  let rootReal: string;
+  try {
+    rootReal = fs.realpathSync(rootResolved);
+  } catch {
+    return null;
   }
+  const rootPrefix = rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep;
+
+  let candidateExists = false;
+  try {
+    fs.lstatSync(candidate);
+    candidateExists = true;
+  } catch {
+    candidateExists = false;
+  }
+
+  if (candidateExists) {
+    try {
+      const real = fs.realpathSync(candidate);
+      if (!real.startsWith(rootPrefix)) return null;
+    } catch {
+      return null;
+    }
+    return candidate;
+  }
+
+  let ancestor = path.dirname(candidate);
+  while (!fs.existsSync(ancestor)) {
+    try {
+      fs.lstatSync(ancestor);
+      return null;
+    } catch {
+      // ancestor does not exist yet; continue walking up
+    }
+    const parent = path.dirname(ancestor);
+    if (parent === ancestor) return null;
+    ancestor = parent;
+  }
+
+  try {
+    const ancestorReal = fs.realpathSync(ancestor);
+    if (ancestorReal !== rootReal && !ancestorReal.startsWith(rootPrefix)) return null;
+  } catch {
+    return null;
+  }
+
   return candidate;
 }

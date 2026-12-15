@@ -91,20 +91,29 @@ export async function startSecureWebUiServer(workspaceRoot: string, port = 4710)
   const apiHandler = createApiHandler(workspaceRoot, store, sse, telemetry);
 
   const server = http.createServer(async (req, res) => {
-    applySecurityHeaders(res);
-    const addr = server.address();
-    const actualPort = typeof addr === "object" && addr ? addr.port : port;
-    if (!validateHostAndOrigin(req, actualPort)) {
-      res.writeHead(403, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: "Forbidden Host or Origin" }));
-      return;
+    try {
+      applySecurityHeaders(res);
+      const addr = server.address();
+      const actualPort = typeof addr === "object" && addr ? addr.port : port;
+      if (!validateHostAndOrigin(req, actualPort)) {
+        res.writeHead(403, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Forbidden Host or Origin" }));
+        return;
+      }
+
+      const handled = await apiHandler(req, res);
+      if (handled) return;
+
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(renderWebUiHtml());
+    } catch {
+      if (!res.headersSent && !res.writableEnded) {
+        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: "Internal Server Error" }));
+      } else if (!res.writableEnded) {
+        res.end();
+      }
     }
-
-    const handled = await apiHandler(req, res);
-    if (handled) return;
-
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(renderWebUiHtml());
   });
 
   const actualPort = await listenWithFallback(server, port);

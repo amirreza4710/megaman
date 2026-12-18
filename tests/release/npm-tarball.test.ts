@@ -7,15 +7,30 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
+function packWithNpm(): string {
+  const npmArgs = ["pack", "--json", "--ignore-scripts"];
+  if (process.platform === "win32") {
+    const npmExecPath = process.env.npm_execpath;
+    if (!npmExecPath) {
+      throw new Error("npm_execpath is required to run npm pack on Windows");
+    }
+    return execFileSync(process.execPath, [npmExecPath, ...npmArgs], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+  }
+
+  return execFileSync("npm", npmArgs, {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+}
+
 describe("Published npm tarball smoke test", () => {
   it("contains the runtime artifacts and starts the packaged CLI", async () => {
     const tempDir = await mkdtemp(path.join(os.tmpdir(), "megaman-tarball-"));
     try {
-      const npmBin = process.platform === "win32" ? "npm.cmd" : "npm";
-      const packed = execFileSync(npmBin, ["pack", "--json", "--ignore-scripts"], {
-        cwd: ROOT,
-        encoding: "utf8",
-      });
+      const packed = packWithNpm();
       const parsed = JSON.parse(packed) as
         | Array<{ filename: string }>
         | { filename: string }

@@ -47,7 +47,7 @@ function readJsonBody(req: IncomingMessage, maxBytes: number = MAX_JSON_BODY_BYT
   return new Promise((resolve, reject) => {
     const contentLength = Number(req.headers["content-length"]);
     if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-      req.pause();
+      req.resume();
       reject(new HttpError(413, "Payload Too Large"));
       return;
     }
@@ -71,7 +71,7 @@ function readJsonBody(req: IncomingMessage, maxBytes: number = MAX_JSON_BODY_BYT
         settled = true;
         chunks.length = 0;
         cleanup();
-        req.pause();
+        req.resume();
         reject(new HttpError(413, "Payload Too Large"));
         return;
       }

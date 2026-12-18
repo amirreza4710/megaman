@@ -19,6 +19,43 @@ export interface CliOptions {
 
 const PRE_COMMIT_HOOK_MARKER = "# megaman pre-commit guard";
 const PRE_COMMIT_HOOK_BODY = `#!/bin/sh\n${PRE_COMMIT_HOOK_MARKER} (installed by \`megaman doctor --install-pre-commit-hook\`)\n# Blocks commits with uncommitted changes and no handoff in the last 24h.\nnpx -y @amirreza4710/megaman-mcp doctor --pre-commit\n`;
+const HELP_TEXT = `Megaman — دستیار مدیریت قواعد و دانش پروژه
+
+Usage: megaman <command> [options]
+
+اگر تازه شروع کرده‌اید:
+  1. megaman index       ساخت یا به‌روزرسانی نمایهٔ دانش پروژه
+  2. megaman ui          باز کردن رابط گرافیکی محلی
+  3. megaman lint        پیدا کردن تعارض میان قواعد
+
+فرمان‌ها:
+  index                 نمایه‌سازی فایل‌های Markdown پروژه
+  ui                    اجرای رابط گرافیکی محلی روی 127.0.0.1:4710
+    --port <number>     انتخاب شمارهٔ پورت دیگر
+  sync                  همگام‌سازی قواعد میان ابزارهای ویرایشگر
+    --targets <list>    محدود کردن هدف‌ها؛ مثال: cursor,claude
+  doctor                بررسی هماهنگی قواعد پروژه
+    --pre-exit          بررسی handoff پیش از خروج
+    --pre-commit        بررسی handoff پیش از commit
+    --install-pre-commit-hook
+                        نصب نگهبان خودکار برای commitهای آینده
+  lint                  گزارش تعارض‌ها و پیشنهاد Keep/Fix
+  handoff               نمایش آخرین یادداشت تحویل کار
+    create --summary    ساخت یادداشت تحویل با خلاصهٔ دلخواه
+  update                بررسی و نصب نسخهٔ جدید Megaman
+
+نمونه‌های کاربردی:
+  megaman index
+  megaman ui --port 4711
+  megaman sync --targets cursor,claude
+  megaman lint
+  megaman handoff create --summary "ادامهٔ بررسی قواعد امنیتی"
+
+راهنما:
+  megaman --help        نمایش همین راهنما
+  megaman help          نمایش همین راهنما
+  megaman -h            نمایش همین راهنما
+`;
 
 function resolveGitHooksDir(cwd: string): string | null {
   const dotGit = path.join(cwd, ".git");
@@ -70,6 +107,10 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
   const prevCwd = process.cwd();
   try {
     if (cwd !== prevCwd) process.chdir(cwd);
+    if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") {
+      out(HELP_TEXT);
+      return 0;
+    }
     if (cmd === "update") {
       return runSelfUpdate(out);
     }
@@ -185,7 +226,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       out(`${latest.metadata.id} [${latest.metadata.branch}]: ${latest.metadata.summary}`);
       return 0;
     }
-    out("Usage: megaman <index|ui|sync|doctor|lint|handoff>");
+    out(HELP_TEXT);
     return 0;
   } finally {
     if (process.cwd() !== prevCwd) process.chdir(prevCwd);

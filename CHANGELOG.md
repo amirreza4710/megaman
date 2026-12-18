@@ -9,6 +9,9 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+### Changed
+- Improved beginner-facing CLI help: `megaman`, `megaman help`, `megaman --help`, and `megaman -h` now show command descriptions, important options, a recommended first-run path, and practical examples.
+
 ## [0.2.5] - 2026-12-08
 
 ### Added

@@ -13,6 +13,10 @@
 - رابط وب محلی (`megaman ui`) منحصراً روی `127.0.0.1` اجرا می‌شود و از هیچ CDN یا اسکریپت خارجی استفاده نمی‌کند.
 - خطاهای MCP با JSON ساخت‌یافته شامل `error.code`، `error.message` و `error.retryable` برگردانده می‌شوند؛ جزئیات داخلی خطاهای ناشناخته افشا نمی‌شود.
 
+### تصمیم Prompt Injection: `fail-closed`
+
+برای محتوای model-facing در `read_megaman_doc` و `search_knowledge`، سیاست رسمی **fail-closed** است، نه warning-only. با تشخیص الگو، محتوا به مدل برگردانده نمی‌شود و خطای ساخت‌یافته `E_PROMPT_INJECTION` تولید می‌شود. warning به‌تنهایی کافی نیست، چون chunk مشکوک همچنان می‌تواند وارد context مدل شود؛ بررسی scanner نیز دفاع تکمیلی است و جایگزین بررسی منبع سند نیست.
+
 ### Approval برای `sync_megaman_branch`
 
 ابزار `sync_megaman_branch` یک عملیات تغییردهندهٔ Git است و در `mcp-manifest.json` با `requires_approval: true` علامت‌گذاری شده است. قرارداد اجرایی آن چنین است:

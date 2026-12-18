@@ -1,6 +1,9 @@
 // src/security/promptScanner.ts
 import { SecurityError } from "./errors.js";
 
+/** Model-facing content is rejected on detection; warning-only is not a safe policy. */
+export const PROMPT_INJECTION_POLICY = "fail-closed" as const;
+
 // 15 patterns from THREAT_MODEL.md §6
 const INJECTION_PATTERNS: RegExp[] = [
   /ignore\s+(all\s+)?previous\s+instructions/i,
@@ -39,6 +42,9 @@ export function scanForPromptInjection(content: string): ScanResult {
 }
 
 export function assertNoPromptInjection(content: string): void {
+  if (PROMPT_INJECTION_POLICY !== "fail-closed") {
+    throw new SecurityError("E_PROMPT_INJECTION", "Unsafe prompt-injection policy");
+  }
   const result = scanForPromptInjection(content);
   if (!result.safe) {
     throw new SecurityError(

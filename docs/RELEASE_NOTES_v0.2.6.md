@@ -93,9 +93,23 @@ handoff
 - [x] workflow انتشار تطابق tag و package version را تأیید کرده است.
 - [x] GitHub Release ساخته شده است و tarball و SBOM را دارد.
 - [x] package روی registry قابل دریافت است؛ `0.2.6` latest است.
-- [ ] نصب با `npx` و اجرای `--help` تأیید شده است.
+- [ ] نصب ephemeral با `npx`/`npm exec` و اجرای `--help` در sandbox تأیید نشده است.
 
-> اجرای مستقیم `dist/cli.js --help` از tarball منتشرشده موفق است. در sandbox، هر دو `npx` و `npm exec` نتوانستند bin به نام `megaman` را resolve کنند؛ این مورد نیازمند بررسی جداگانه در یک محیط npm/Windows واقعی است و نشانهٔ شکست tarball نیست.
+### نتیجهٔ بررسی bin و محدودیت sandbox
+
+- metadata npm و `package.json` داخل tarball هر دو bin صحیح را دارند:
+  - `megaman` → `dist/cli.js`
+  - `megaman-mcp` → `dist/index.js`
+- دانلود tarball، استخراج portable و اجرای مستقیم `node dist/cli.js --help` موفق است.
+- نصب محلی با `npm install @amirreza4710/megaman-mcp@0.2.6` نیز `node_modules/.bin/megaman` و `node_modules/.bin/megaman-mcp` را می‌سازد و هر دو اجرا می‌شوند.
+- در sandbox، هر دو فرم ephemeral زیر با خطای `command not found` مواجه شدند:
+
+```text
+npx --yes --package=@amirreza4710/megaman-mcp@0.2.6 megaman --help
+npm exec --yes --package=@amirreza4710/megaman-mcp@0.2.6 -- megaman --help
+```
+
+این رفتار محدود به resolve کردن bin در ephemeral environment این sandbox است و با سالم بودن package metadata، tarball و نصب محلی تناقض ندارد. برای تأیید نهایی این مسیر، همان commandها باید روی یک Windows واقعی و یک Linux runner مستقل اجرا شوند. مسیر قابل اتکا برای بررسی فعلی، نصب محلی و اجرای `node_modules/.bin/megaman --help` یا اجرای مستقیم `dist/cli.js --help` از tarball است.
 
 ## معیار پذیرش پس از انتشار
 

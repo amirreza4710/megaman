@@ -36,6 +36,10 @@
 
 - نتیجهٔ concept matching دیگر به این وابسته نیست که `similarityThreshold` به‌صورت صریح ارسال شده باشد. مقدار threshold در هر دو حالت رفتار یکسان دارد.
 
+### منبع تولید و تطبیق
+
+بخش‌های `Added` و `Fixed` این سند با بخش نسخهٔ `0.2.5` در [`CHANGELOG.md`](../CHANGELOG.md) تطبیق داده شده‌اند. تعداد ابزارها، وضعیت approval و commandهای CLI از [`docs/release-manifest.json`](release-manifest.json) خوانده شده‌اند. برای نسخه‌های بعدی از [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md) استفاده کنید.
+
 ## قراردادهای MCP و CLI
 
 این release شامل **۹ ابزار MCP** است:
@@ -148,6 +152,8 @@ commitهای cross-platform مانند portable tarball extraction، matrix وی
 
 ## منابع داخلی
 
+- [RELEASE_NOTES_TEMPLATE.md](RELEASE_NOTES_TEMPLATE.md)
+- [NEXT_STEPS_CHECKLIST_v0.2.5.md](NEXT_STEPS_CHECKLIST_v0.2.5.md)
 - [`CHANGELOG.md`](../CHANGELOG.md)
 - [`package.json`](../package.json)
 - [`server.json`](../server.json)

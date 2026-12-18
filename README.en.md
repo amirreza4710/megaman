@@ -19,7 +19,7 @@
 
 **A local MCP server and CLI for Markdown knowledge, rule synchronization, and secure Git handoffs**
 
-**Megaman Central Core** is an open-source npm package providing a local MCP server and CLI for Markdown indexing/search, cross-editor rule synchronization, conflict linting, and Git-based handoffs. It is not a hosted multi-agent orchestrator or an MCP client, and workspace data is not sent to external services.
+**Megaman Central Core** is an open-source npm package and local-first developer core providing an MCP server and CLI for Markdown indexing/search, cross-editor rule synchronization, conflict linting, and Git-based handoffs. It can serve as a building block in larger workflows and orchestrations alongside MCP clients and hosted tools; its core does not depend on an external service and does not send workspace data away.
 
 ## What's New in `<!-- MEGAMAN:VERSION -->v0.2.5<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 

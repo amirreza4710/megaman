@@ -115,11 +115,15 @@ npm pack @amirreza4710/megaman-mcp@0.2.6
 برای smoke test مستقل tarball:
 
 ```powershell
+npm ci
 Remove-Item -Recurse -Force .\release-check -ErrorAction SilentlyContinue
 New-Item -ItemType Directory .\release-check | Out-Null
-tar -xzf .\amirreza4710-megaman-mcp-0.2.6.tgz -C .\release-check
+$tarball = (npm pack @amirreza4710/megaman-mcp@0.2.6 --json | ConvertFrom-Json)[0].filename
+node --input-type=module -e 'import { extract } from "tar"; await extract({ file: process.argv[1], cwd: "release-check" });' $tarball
 node .\release-check\package\dist\cli.js --help
 ```
+
+این روش به `tar.exe` یا GNU tar وابسته نیست و در Linux و Windows PowerShell از packageٔ `tar` نصب‌شده با `npm ci` استفاده می‌کند. اگر shell خروجی `npm pack` را تغییر دهد، مقدار `$tarball` باید فقط نام فایل tarball باشد، نه مسیر یا متن اضافی.
 
 معیار پذیرش نهایی:
 

@@ -9,11 +9,13 @@ permissions:
 jobs:
   publish:
     name: Publish (OIDC)
-    if: ${{ !contains(github.ref_name, '-') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
     runs-on: ubuntu-24.04
     environment: npm-publish
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@0a44ba7841725637a19e28fa30b79a866c81b0a6 # v4.0.4
         with:
           node-version: "22"
@@ -24,6 +26,16 @@ jobs:
         id: v
         run: |
           PKG_VER=$(node -p "require('./package.json').version")
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          if [ "$PKG_VER" != "$TAG_VER" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG_VER"
+            exit 1
+          fi
+          if ! grep -Fq "## [$PKG_VER]" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no release section for $PKG_VER"
+            exit 1
+          fi
+          echo "tag=$TAG_VER" >> "$GITHUB_OUTPUT"
           echo "version=$PKG_VER" >> "$GITHUB_OUTPUT"
       - name: Check if version already published (skip guard)
         id: check
@@ -42,6 +54,9 @@ jobs:
       - name: Install dependencies
         if: steps.check.outputs.exists == 'false'
         run: npm ci
+      - name: Check release metadata
+        if: steps.check.outputs.exists == 'false'
+        run: npm run sync:meta:check
       - name: Build
         if: steps.check.outputs.exists == 'false'
         run: npm run build
@@ -51,6 +66,28 @@ jobs:
       - name: Run npm audit (hard gate)
         if: steps.check.outputs.exists == 'false'
         run: npm audit --audit-level=high
+      - name: Create and inspect release tarball
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          mkdir -p /tmp/megaman-release
+          npm pack --json --ignore-scripts --pack-destination /tmp/megaman-release
+          tar -tzf "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" \
+            | grep -E '^package/(dist/(cli|index)\.js|server\.json|mcp-manifest\.json)$'
       - name: Publish to npm (Trusted Publishing)
         if: steps.check.outputs.exists == 'false'
         run: npm publish --provenance --access public --registry=https://registry.npmjs.org
+      - name: Verify published package
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          for attempt in 1 2 3 4 5; do
+            PUBLISHED=$(npm view "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" version --registry=https://registry.npmjs.org 2>/dev/null || true)
+            if [ "$PUBLISHED" = "${{ steps.v.outputs.version }}" ]; then
+              break
+            fi
+            sleep 10
+          done
+          test "$PUBLISHED" = "${{ steps.v.outputs.version }}"
+          mkdir -p /tmp/megaman-published /tmp/megaman-published/extracted
+          npm pack "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" --pack-destination /tmp/megaman-published
+          tar -xzf "/tmp/megaman-published/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" -C /tmp/megaman-published/extracted
+          node /tmp/megaman-published/extracted/package/dist/cli.js --help

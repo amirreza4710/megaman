@@ -45,10 +45,15 @@ function formatYamlScalar(value: string): string {
 
 function readJsonBody(req: IncomingMessage, maxBytes: number = MAX_JSON_BODY_BYTES): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
+    const rejectTooLargeAfterDrain = () => {
+      req.resume();
+      req.once("end", () => reject(new HttpError(413, "Payload Too Large")));
+      req.once("error", (err) => reject(err));
+    };
+
     const contentLength = Number(req.headers["content-length"]);
     if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-      req.resume();
-      reject(new HttpError(413, "Payload Too Large"));
+      rejectTooLargeAfterDrain();
       return;
     }
 
@@ -68,11 +73,9 @@ function readJsonBody(req: IncomingMessage, maxBytes: number = MAX_JSON_BODY_BYT
       const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
       totalBytes += buf.byteLength;
       if (totalBytes > maxBytes) {
-        settled = true;
         chunks.length = 0;
         cleanup();
-        req.resume();
-        reject(new HttpError(413, "Payload Too Large"));
+        rejectTooLargeAfterDrain();
         return;
       }
       chunks.push(buf);

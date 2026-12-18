@@ -9,6 +9,8 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-19
+
 ### Changed
 - Improved beginner-facing CLI help: `megaman`, `megaman help`, `megaman --help`, and `megaman -h` now show command descriptions, important options, a recommended first-run path, and practical examples.
 
@@ -129,7 +131,11 @@ Full release notes (auto-generated from commits) are available on
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
 
-[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.2.6...HEAD
+[0.2.6]: https://github.com/amirreza4710/megaman/compare/v0.2.5...v0.2.6
+[0.2.5]: https://github.com/amirreza4710/megaman/compare/v0.2.4...v0.2.5
+[0.2.4]: https://github.com/amirreza4710/megaman/compare/v0.2.3...v0.2.4
+[0.2.3]: https://github.com/amirreza4710/megaman/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/amirreza4710/megaman/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/amirreza4710/megaman/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0

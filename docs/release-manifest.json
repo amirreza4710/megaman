@@ -1,5 +1,5 @@
 {
-  "version": "0.2.5",
+  "version": "0.2.6",
   "generatedFrom": [
     "package.json",
     "mcp-manifest.json",
@@ -53,6 +53,15 @@
     "handoff"
   ],
   "releases": [
+    {
+      "version": "0.2.6",
+      "date": "2026-12-19",
+      "sections": {
+        "Changed": [
+          "Improved beginner-facing CLI help: `megaman`, `megaman help`, `megaman --help`, and `megaman -h` now show command descriptions, important options, a recommended first-run path, and practical examples."
+        ]
+      }
+    },
     {
       "version": "0.2.5",
       "date": "2026-12-08",

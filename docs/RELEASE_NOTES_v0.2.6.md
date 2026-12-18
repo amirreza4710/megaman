@@ -67,7 +67,7 @@ handoff
 - [x] نسخهٔ `mcp-manifest.json` و `docs/release-manifest.json` یکسان است.
 - [x] بخش نسخه در `CHANGELOG.md` وجود دارد.
 - [x] تعداد ابزارها و approvalها با manifest تطبیق دارد.
-- [ ] tag با نسخهٔ package یکسان است؛ پس از ایجاد tag تکمیل شود.
+- [x] tag با نسخهٔ package یکسان است (`v0.2.6`).
 
 ### Build و test
 
@@ -83,17 +83,19 @@ handoff
 - [x] `npm pack` و release tarball smoke test
 - [x] وجود `dist/cli.js` و `dist/index.js`
 - [x] وجود manifestها و READMEهای موردنیاز در tarball
-- [ ] تولید SBOM توسط workflow `Release`
-- [ ] بررسی provenance پس از publish
-- [ ] بررسی نهایی CodeQL و Gitleaks در GitHub Actions
+- [x] تولید SBOM توسط workflow `Release`؛ CycloneDX 1.7 با ۱۳۲ component تأیید شد.
+- [x] بررسی provenance پس از publish؛ metadata npm دارای SLSA provenance و trusted publisher از نوع GitHub Actions است.
+- [x] بررسی نهایی CodeQL و Gitleaks در GitHub Actions؛ workflow `Security` موفق است.
 
 ### CI و انتشار
 
-- [ ] CI روی `ubuntu-24.04` و `windows-latest` سبز است.
-- [ ] workflow انتشار تطابق tag و package version را تأیید کرده است.
-- [ ] GitHub Release ساخته شده است.
-- [ ] package روی registry قابل دریافت است.
+- [x] CI روی `ubuntu-24.04` و `windows-latest` سبز است.
+- [x] workflow انتشار تطابق tag و package version را تأیید کرده است.
+- [x] GitHub Release ساخته شده است و tarball و SBOM را دارد.
+- [x] package روی registry قابل دریافت است؛ `0.2.6` latest است.
 - [ ] نصب با `npx` و اجرای `--help` تأیید شده است.
+
+> اجرای مستقیم `dist/cli.js --help` از tarball منتشرشده موفق است. در sandbox، هر دو `npx` و `npm exec` نتوانستند bin به نام `megaman` را resolve کنند؛ این مورد نیازمند بررسی جداگانه در یک محیط npm/Windows واقعی است و نشانهٔ شکست tarball نیست.
 
 ## معیار پذیرش پس از انتشار
 

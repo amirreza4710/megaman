@@ -1,11 +1,11 @@
 // src/tools/index.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { existsSync } from "node:fs";
+import { lstatSync, realpathSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateDocName } from "../security/pathValidator.js";
+import { isContainedWithin, validateDocName } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
 import { SecurityError, wrapMcpToolError } from "../security/errors.js";
@@ -20,15 +20,94 @@ const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
 const WHITELISTED_BRANCHES = new Set(["main", "develop", "release"]);
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-function resolveDocPath(docName: string): string {
-  const candidates = [
-    path.resolve(process.cwd(), docName),
-    path.resolve(process.cwd(), "docs", docName),
-  ];
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
+function assertNotSecretResolvedPath(workspaceReal: string, resolvedTarget: string): void {
+  const rel = path.relative(workspaceReal, resolvedTarget);
+  const segments = rel.split(path.sep).filter((segment) => segment.length > 0 && segment !== ".");
+  for (const segment of segments) {
+    assertNotSecret(segment);
   }
-  return candidates[0];
+  assertNotSecret(path.basename(resolvedTarget));
+}
+
+export function resolveDocPath(docName: string, cwd = process.cwd()): string {
+  validateDocName(docName, cwd);
+
+  const workspaceResolved = path.resolve(cwd);
+  let workspaceReal: string;
+  try {
+    workspaceReal = realpathSync(workspaceResolved);
+  } catch {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Workspace root is not accessible");
+  }
+
+  const candidates = [
+    path.resolve(workspaceResolved, docName),
+    path.resolve(workspaceResolved, "docs", docName),
+  ];
+
+  let selectedCandidate: string | null = null;
+  for (const candidate of candidates) {
+    try {
+      lstatSync(candidate);
+      selectedCandidate = candidate;
+      break;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "ENOENT" || code === "ENOTDIR") {
+        continue;
+      }
+      throw new SecurityError("E_PATH_FORBIDDEN", "Document path is not accessible");
+    }
+  }
+
+  if (selectedCandidate === null) {
+    const docsDir = path.resolve(workspaceResolved, "docs");
+    try {
+      if (lstatSync(docsDir).isSymbolicLink()) {
+        try {
+          realpathSync(docsDir);
+        } catch {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Document path cannot be resolved");
+        }
+      }
+    } catch (err) {
+      if (err instanceof SecurityError) throw err;
+    }
+
+    const notFound = new Error("Document not found") as NodeJS.ErrnoException;
+    notFound.code = "ENOENT";
+    throw notFound;
+  }
+
+  let resolvedTarget: string;
+  try {
+    resolvedTarget = realpathSync(selectedCandidate);
+  } catch {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Document path cannot be resolved");
+  }
+
+  if (!isContainedWithin(workspaceReal, resolvedTarget)) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Resolved document path escapes workspace root");
+  }
+
+  assertNotSecretResolvedPath(workspaceReal, resolvedTarget);
+
+  let targetStat;
+  try {
+    targetStat = statSync(resolvedTarget);
+  } catch {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Document path is not accessible");
+  }
+
+  if (!targetStat.isFile()) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Document path must be a regular file");
+  }
+
+  if (path.extname(resolvedTarget).toLowerCase() !== ".md") {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Document path must be a Markdown file");
+  }
+
+  return resolvedTarget;
 }
 
 export function registerTools(server: McpServer): void {
@@ -43,7 +122,8 @@ export function registerTools(server: McpServer): void {
       try {
         validateDocName(docName);
         assertNotSecret(docName);
-        const content = await readFile(resolveDocPath(docName), "utf8");
+        const resolvedPath = resolveDocPath(docName);
+        const content = await readFile(resolvedPath, "utf8");
         assertNoPromptInjection(content);
         return { content: [{ type: "text", text: content }] };
       } catch (e) {

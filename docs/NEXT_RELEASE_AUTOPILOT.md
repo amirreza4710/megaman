@@ -140,13 +140,14 @@ gh run watch
 
 ```text
 npm view @amirreza4710/megaman-mcp@<VERSION> version
-npx --yes --package=@amirreza4710/megaman-mcp@<VERSION> megaman --help
-npm exec --yes --package=@amirreza4710/megaman-mcp@<VERSION> -- megaman --help
+npm install --ignore-scripts --no-save @amirreza4710/megaman-mcp@<VERSION>
+npx --no-install megaman --help
+npm exec --no -- megaman --help
 ```
 
-اسکریپت workflow از `spawnSync` با `shell: false` و `npm.cmd`/`npx.cmd` روی Windows استفاده می‌کند تا ورودی version به shell تزریق نشود. version فقط stable SemVer پذیرفته می‌شود.
+اسکریپت workflow package را در یک temp project ایزوله نصب می‌کند، سپس از `spawnSync` با `shell: false` و `npm.cmd`/`npx.cmd` روی Windows استفاده می‌کند تا ورودی version به shell تزریق نشود. version فقط stable SemVer پذیرفته می‌شود.
 
-نتیجهٔ sandbox برای `v0.2.6`: metadata و binهای package سالم‌اند و نصب محلی و اجرای مستقیم موفق است؛ فقط اجرای ephemeral با `npx` و `npm exec` در sandbox resolve نشد. نتیجهٔ نهایی این مورد باید از workflow واقعی GitHub Actions گرفته شود.
+نتیجهٔ بررسی `v0.2.6`: metadata و binهای package سالم‌اند؛ اجرای مستقیم و نصب در temp project موفق است و `npx --no-install` و `npm exec --no` نیز پس از نصب محلی موفق اجرا می‌شوند. فرم ephemeral با `--package` در sandbox و runnerهای GitHub bin را resolve نکرد؛ این invocation عمداً در gate رسمی استفاده نمی‌شود.
 
 ## تصمیم‌گیری برای نسخهٔ بعدی
 

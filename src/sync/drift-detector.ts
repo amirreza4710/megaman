@@ -1,6 +1,6 @@
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { computeSha256, extractSha256 } from "./hash.js";
 import { resolveCanonicalSource, selectAdapters } from "./sync-engine.js";
 import type { DriftItem, DriftReport, IdeTarget } from "./types.js";
@@ -21,8 +21,8 @@ export async function detectDrift(options: DriftOptions = {}): Promise<DriftRepo
   const results: DriftItem[] = [];
 
   for (const adapter of adapters) {
-    const targetPath = path.resolve(cwd, adapter.relativePath);
-    if (!existsSync(targetPath)) {
+    const checked = assertSafeWorkspacePath(cwd, adapter.relativePath);
+    if (!checked.exists) {
       results.push({
         target: adapter.id,
         path: adapter.relativePath,
@@ -33,7 +33,7 @@ export async function detectDrift(options: DriftOptions = {}): Promise<DriftRepo
       continue;
     }
 
-    const content = await readFile(targetPath, "utf8");
+    const content = await readFile(checked.resolvedPath, "utf8");
     const actualHash = extractSha256(content);
 
     if (!actualHash) {

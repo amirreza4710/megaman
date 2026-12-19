@@ -1,26 +1,30 @@
-import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { assertSafeWorkspacePath } from "../security/pathValidator.js";
+import { assertNotSecret } from "../security/secretBlocker.js";
 import { ALL_ADAPTERS, getAdapter } from "./adapters/index.js";
 import { computeSha256, normalizeLineEndings } from "./hash.js";
 import type { IdeTarget, RuleAdapter, SyncItemResult, SyncReport } from "./types.js";
 
 export function resolveCanonicalSource(cwd: string, sourcePath?: string): string {
-  if (sourcePath) {
-    const resolved = path.resolve(cwd, sourcePath);
-    if (!existsSync(resolved)) {
-      throw new Error(`Canonical rule source not found: ${resolved}`);
+  const requested = sourcePath ?? "BOOT.md";
+  const checked = assertSafeWorkspacePath(cwd, requested);
+
+  assertNotSecret(path.basename(requested));
+  const canonicalRelative = path.relative(checked.canonicalRoot, checked.resolvedPath);
+  assertNotSecret(canonicalRelative);
+
+  if (!checked.exists) {
+    if (sourcePath) {
+      throw new Error(`Canonical rule source not found: ${canonicalRelative}`);
     }
-    return resolved;
+    throw new Error(
+      "Canonical rule source BOOT.md not found in workspace. Create a project BOOT.md from templates/BOOT.template.md, then run megaman sync.",
+    );
   }
 
-  const candidate = path.resolve(cwd, "BOOT.md");
-  if (existsSync(candidate)) {
-    return candidate;
-  }
-  throw new Error(
-    `Canonical rule source BOOT.md not found in ${cwd}. Create a project BOOT.md from templates/BOOT.template.md, then run megaman sync.`,
-  );
+  return checked.resolvedPath;
 }
 
 export function selectAdapters(targets?: IdeTarget[]): readonly RuleAdapter[] {
@@ -48,13 +52,15 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
   const results: SyncItemResult[] = [];
 
   for (const adapter of adapters) {
-    const targetPath = path.resolve(cwd, adapter.relativePath);
+    const initialCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);
     let existingContent: string | null = null;
-    try {
-      existingContent = await readFile(targetPath, "utf8");
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
-        throw err;
+    if (initialCheck.exists) {
+      try {
+        existingContent = await readFile(initialCheck.resolvedPath, "utf8");
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
+          throw err;
+        }
       }
     }
 
@@ -85,10 +91,24 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
       continue;
     }
 
-    await mkdir(path.dirname(targetPath), { recursive: true });
-    const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
-    await writeFile(tmpPath, nextContent, "utf8");
-    await rename(tmpPath, targetPath);
+    const preWriteCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);
+    await mkdir(path.dirname(preWriteCheck.resolvedPath), { recursive: true });
+    const postMkdirCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);
+    const targetPath = postMkdirCheck.resolvedPath;
+    const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}-${randomBytes(4).toString("hex")}`;
+
+    try {
+      await writeFile(tmpPath, nextContent, { encoding: "utf8", flag: "wx" });
+      const preRenameCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);
+      await rename(tmpPath, preRenameCheck.resolvedPath);
+    } catch (err) {
+      try {
+        await unlink(tmpPath);
+      } catch {
+        // Ignore cleanup errors
+      }
+      throw err;
+    }
 
     results.push({
       target: adapter.id,

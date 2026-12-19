@@ -4,6 +4,7 @@ import {
   closeSync,
   constants as fsConstants,
   fstatSync,
+  ftruncateSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -367,11 +368,12 @@ export class TelemetryEventBus {
     }
 
     try {
-      const fd = this.openSafeRegularFile(
-        filePath,
-        fsConstants.O_WRONLY | fsConstants.O_TRUNC,
-      );
-      closeSync(fd);
+      const fd = this.openSafeRegularFile(filePath, fsConstants.O_WRONLY);
+      try {
+        ftruncateSync(fd, 0);
+      } finally {
+        closeSync(fd);
+      }
       this.approxLineCount = 0;
     } catch (err) {
       if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {

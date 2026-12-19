@@ -14,13 +14,18 @@ const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const npxCommand = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const packageSpec = `${packageName}@${version}`;
 const installRoot = mkdtempSync(join(tmpdir(), 'megaman-bin-smoke-'));
+const useWindowsShell = process.platform === 'win32';
 
 function run(label, command, args, options = {}) {
   console.log(`== ${label} ==`);
   const result = spawnSync(command, args, {
     cwd: options.cwd,
     stdio: 'inherit',
-    shell: false,
+    // Windows npm/npx entrypoints are .cmd wrappers and Node can reject
+    // direct spawnSync(.cmd, { shell: false }) with EINVAL. All commands and
+    // arguments here are fixed or SemVer-validated, so the platform shell is
+    // safe for the wrapper dispatch while Linux remains shell-free.
+    shell: useWindowsShell,
     windowsHide: true,
   });
   if (result.error) {

@@ -1,6 +1,6 @@
 // tests/rag/rag.test.ts
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -148,5 +148,23 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
     expect(reloaded.resolveWikilink("stale")).toBeNull();
     expect(reloaded.resolveWikilink("shared")).toBe("dirB/shared.md");
     expect(reloaded.resolveWikilink("docs/guide")).toBe("docs/Guide.md");
+  });
+
+  it("writes concurrent saves to unique temporary files and leaves a valid index", async () => {
+    const store = new VectorStore(tmpDir);
+    store.upsertFile("concurrent.md", "# Concurrent\nSaved safely in parallel.");
+
+    await Promise.all(Array.from({ length: 16 }, () => store.save()));
+
+    const indexPath = path.join(tmpDir, ".megaman", "vectors", "index.json");
+    const parsed = JSON.parse(await readFile(indexPath, "utf8")) as {
+      entries: unknown[];
+      files: Record<string, unknown>;
+    };
+    expect(parsed.entries).toHaveLength(1);
+    expect(parsed.files["concurrent.md"]).toBeDefined();
+
+    const files = await readdir(path.dirname(indexPath));
+    expect(files.filter((file) => file.startsWith("index.json.tmp-")).length).toBe(0);
   });
 });

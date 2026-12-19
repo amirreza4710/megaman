@@ -1,6 +1,7 @@
 // src/rag/vectorStore.ts
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
 import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
@@ -54,9 +55,20 @@ export class VectorStore {
 
   async save(): Promise<void> {
     await mkdir(this.storeDir, { recursive: true });
-    const tmpPath = `${this.indexFile}.tmp-${process.pid}-${Date.now()}`;
-    await writeFile(tmpPath, JSON.stringify(this.data), "utf8");
-    await rename(tmpPath, this.indexFile);
+    const tmpPath = `${this.indexFile}.tmp-${randomUUID()}`;
+    try {
+      await writeFile(tmpPath, JSON.stringify(this.data), { encoding: "utf8", flag: "wx" });
+      await rename(tmpPath, this.indexFile);
+    } catch (error) {
+      try {
+        await unlink(tmpPath);
+      } catch (cleanupError) {
+        if ((cleanupError as NodeJS.ErrnoException).code !== "ENOENT") {
+          throw cleanupError;
+        }
+      }
+      throw error;
+    }
   }
 
   hasFileHash(relPath: string, hash: string): boolean {

@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const packageName = '@amirreza4710/megaman-mcp';
@@ -10,10 +13,12 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) {
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const npxCommand = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const packageSpec = `${packageName}@${version}`;
+const installRoot = mkdtempSync(join(tmpdir(), 'megaman-bin-smoke-'));
 
-function run(label, command, args) {
+function run(label, command, args, options = {}) {
   console.log(`== ${label} ==`);
   const result = spawnSync(command, args, {
+    cwd: options.cwd,
     stdio: 'inherit',
     shell: false,
     windowsHide: true,
@@ -26,29 +31,39 @@ function run(label, command, args) {
   }
 }
 
-run('npm registry metadata', npmCommand, [
-  'view',
-  packageSpec,
-  'version',
-  '--registry=https://registry.npmjs.org',
-]);
+try {
+  run('npm registry metadata', npmCommand, [
+    'view',
+    packageSpec,
+    'version',
+    '--registry=https://registry.npmjs.org',
+  ]);
 
-run('npx megaman --help', npxCommand, [
-  '--yes',
-  '--package',
-  packageSpec,
-  'megaman',
-  '--help',
-]);
+  writeFileSync(join(installRoot, 'package.json'), '{"private":true}\n');
+  run('install published package in isolated temp project', npmCommand, [
+    'install',
+    '--ignore-scripts',
+    '--no-audit',
+    '--no-fund',
+    packageSpec,
+    '--registry=https://registry.npmjs.org',
+  ], { cwd: installRoot });
 
-run('npm exec megaman --help', npmCommand, [
-  'exec',
-  '--yes',
-  '--package',
-  packageSpec,
-  '--',
-  'megaman',
-  '--help',
-]);
+  run('npx --no-install megaman --help', npxCommand, [
+    '--no-install',
+    'megaman',
+    '--help',
+  ], { cwd: installRoot });
 
-console.log(`Published package bin smoke test passed for ${packageSpec}`);
+  run('npm exec --no megaman --help', npmCommand, [
+    'exec',
+    '--no',
+    '--',
+    'megaman',
+    '--help',
+  ], { cwd: installRoot });
+
+  console.log(`Published package bin smoke test passed for ${packageSpec}`);
+} finally {
+  rmSync(installRoot, { recursive: true, force: true });
+}

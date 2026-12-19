@@ -1,6 +1,7 @@
 // tests/telemetry/event-bus.test.ts
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
+  constants as fsConstants,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -249,5 +250,27 @@ describe("TelemetryEventBus", () => {
     ).toThrowError(SecurityError);
     expect(() => bus.getRecent(10)).toThrowError(SecurityError);
     expect(() => bus.clear()).toThrowError(SecurityError);
+  });
+
+  it("truncates via ftruncateSync without passing Windows-incompatible O_TRUNC without O_CREAT in clear()", () => {
+    const bus = new TelemetryEventBus(tempDir);
+    bus.emit({ type: "system", source: "test", message: "before-clear" });
+    expect(bus.getRecent(10)).toHaveLength(1);
+
+    const openSpy = vi.spyOn(
+      bus as unknown as {
+        openSafeRegularFile: (filePath: string, flags: number, mode?: number) => number;
+      },
+      "openSafeRegularFile",
+    );
+
+    bus.clear();
+
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    const [, flags] = openSpy.mock.calls[0];
+    // On Windows (libuv), O_TRUNC without O_CREAT maps to TRUNCATE_EXISTING with FILE_GENERIC_WRITE and fails with EINVAL.
+    expect((flags & fsConstants.O_TRUNC) !== 0 && (flags & fsConstants.O_CREAT) === 0).toBe(false);
+    expect(bus.getRecent(10)).toHaveLength(0);
+    expect(readFileSync(bus.getFilePath(), "utf8")).toBe("");
   });
 });

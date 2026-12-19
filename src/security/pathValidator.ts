@@ -9,7 +9,7 @@ export interface SafeWorkspacePathResult {
   exists: boolean;
 }
 
-function isContainedWithin(parentDir: string, childPath: string): boolean {
+export function isContainedWithin(parentDir: string, childPath: string): boolean {
   const rel = path.relative(parentDir, childPath);
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
@@ -107,7 +107,6 @@ export function assertSafeWorkspacePath(cwd: string, candidatePath: string): Saf
   };
 }
 
-const DOCS_ROOT = path.resolve(process.cwd(), "docs");
 const SAFE_DOC_REGEX = /^[a-zA-Z0-9_.-]+\.md$/;
 
 export const WHITELISTED_DOCS = new Set<string>([
@@ -121,7 +120,7 @@ export const WHITELISTED_DOCS = new Set<string>([
   "MCP_MEGA_PROMPT.md",
 ]);
 
-export function validateDocName(docName: unknown): string {
+export function validateDocName(docName: unknown, cwd = process.cwd()): string {
   if (typeof docName !== "string" || docName.length === 0) {
     throw new SecurityError("E_INPUT_INVALID", "docName must be a non-empty string");
   }
@@ -140,9 +139,12 @@ export function validateDocName(docName: unknown): string {
   if (!WHITELISTED_DOCS.has(docName)) {
     throw new SecurityError("E_PATH_FORBIDDEN", `Doc not whitelisted: ${docName}`);
   }
-  const resolved = path.resolve(DOCS_ROOT, docName);
-  if (!resolved.startsWith(DOCS_ROOT + path.sep)) {
-    throw new SecurityError("E_PATH_FORBIDDEN", "Resolved path escapes docs/");
+  const workspaceRoot = path.resolve(cwd);
+  const docsRoot = path.resolve(workspaceRoot, "docs");
+  const resolvedRoot = path.resolve(workspaceRoot, docName);
+  const resolvedDocs = path.resolve(docsRoot, docName);
+  if (!isContainedWithin(workspaceRoot, resolvedRoot) || !isContainedWithin(docsRoot, resolvedDocs)) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Resolved path escapes workspace or docs/");
   }
   return docName;
 }

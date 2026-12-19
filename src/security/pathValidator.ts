@@ -1,6 +1,111 @@
 // src/security/pathValidator.ts
+import { lstatSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { SecurityError } from "./errors.js";
+
+export interface SafeWorkspacePathResult {
+  canonicalRoot: string;
+  resolvedPath: string;
+  exists: boolean;
+}
+
+function isContainedWithin(parentDir: string, childPath: string): boolean {
+  const rel = path.relative(parentDir, childPath);
+  return rel !== "" && rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+/**
+ * Validates that a candidate path stays strictly inside the canonical workspace root
+ * and that no existing path component (directory or file, including dangling links)
+ * is a symbolic link. Never leaks host absolute paths in SecurityError messages.
+ */
+export function assertSafeWorkspacePath(cwd: string, candidatePath: string): SafeWorkspacePathResult {
+  if (!candidatePath || candidatePath.includes("\x00")) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Invalid workspace path");
+  }
+
+  const resolvedCwd = path.resolve(cwd);
+  let canonicalRoot: string;
+  try {
+    canonicalRoot = realpathSync(resolvedCwd);
+  } catch {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Workspace root is not accessible");
+  }
+
+  const resolvedAgainstRaw = path.resolve(resolvedCwd, candidatePath);
+  let rel: string;
+  if (isContainedWithin(resolvedCwd, resolvedAgainstRaw)) {
+    rel = path.relative(resolvedCwd, resolvedAgainstRaw);
+  } else if (path.isAbsolute(candidatePath)) {
+    const resolvedAbs = path.resolve(candidatePath);
+    if (isContainedWithin(canonicalRoot, resolvedAbs)) {
+      rel = path.relative(canonicalRoot, resolvedAbs);
+    } else {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Path escapes workspace root");
+    }
+  } else {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Path escapes workspace root");
+  }
+
+  const segments = rel.split(path.sep).filter((segment) => segment.length > 0 && segment !== ".");
+  if (segments.length === 0) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Path must reference a file inside workspace root");
+  }
+
+  const canonicalTarget = path.join(canonicalRoot, ...segments);
+  let current = canonicalRoot;
+  let lastRealPath = canonicalTarget;
+
+  for (let i = 0; i < segments.length; i++) {
+    const isLast = i === segments.length - 1;
+    current = path.join(current, segments[i]);
+
+    let stat;
+    try {
+      stat = lstatSync(current);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        return {
+          canonicalRoot,
+          resolvedPath: canonicalTarget,
+          exists: false,
+        };
+      }
+      throw new SecurityError("E_PATH_FORBIDDEN", "Workspace path is not accessible");
+    }
+
+    if (stat.isSymbolicLink()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Symbolic links are not allowed in workspace paths");
+    }
+
+    if (!isLast && !stat.isDirectory()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Parent path component is not a directory");
+    }
+
+    if (isLast && !stat.isFile()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
+    }
+
+    let realCurrent: string;
+    try {
+      realCurrent = realpathSync(current);
+    } catch {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Workspace path cannot be resolved");
+    }
+
+    if (!isContainedWithin(canonicalRoot, realCurrent)) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Resolved path escapes workspace root");
+    }
+
+    lastRealPath = realCurrent;
+  }
+
+  return {
+    canonicalRoot,
+    resolvedPath: lastRealPath,
+    exists: true,
+  };
+}
 
 const DOCS_ROOT = path.resolve(process.cwd(), "docs");
 const SAFE_DOC_REGEX = /^[a-zA-Z0-9_.-]+\.md$/;

@@ -1,19 +1,31 @@
 // tests/telemetry/event-bus.test.ts
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { SecurityError } from "../../src/security/errors.js";
 import { TelemetryEventBus } from "../../src/telemetry/event-bus.js";
 
 describe("TelemetryEventBus", () => {
   let tempDir: string;
+  let outsideDir: string;
 
   beforeEach(() => {
     tempDir = mkdtempSync(path.join(tmpdir(), "megaman-telemetry-"));
+    outsideDir = mkdtempSync(path.join(tmpdir(), "megaman-telemetry-outside-"));
   });
 
   afterEach(() => {
     rmSync(tempDir, { recursive: true, force: true });
+    rmSync(outsideDir, { recursive: true, force: true });
   });
 
   it("writes events to .megaman/activity.jsonl and reads recent events", () => {
@@ -132,5 +144,110 @@ describe("TelemetryEventBus", () => {
     }
     expect(trimSpy).not.toHaveBeenCalled();
     expect(bus.getRecent(10)).toHaveLength(5);
+  });
+
+  it("blocks emit, trimToMax, getRecent, and clear when .megaman/activity.jsonl is a symlink to an external canary file", () => {
+    const canaryPath = path.join(outsideDir, "canary.jsonl");
+    const canaryContent = `${JSON.stringify({
+      id: "canary-1",
+      timestamp: "2026-01-01T00:00:00.000Z",
+      type: "system",
+      source: "outside",
+      message: "ORIGINAL_CANARY_LINE",
+    })}\n${JSON.stringify({
+      id: "canary-2",
+      timestamp: "2026-01-01T00:00:01.000Z",
+      type: "system",
+      source: "outside",
+      message: "SECOND_CANARY_LINE",
+    })}\n`;
+    writeFileSync(canaryPath, canaryContent, "utf8");
+
+    const megamanDir = path.join(tempDir, ".megaman");
+    mkdirSync(megamanDir, { recursive: true });
+    symlinkSync(canaryPath, path.join(megamanDir, "activity.jsonl"), "file");
+
+    const bus = new TelemetryEventBus(tempDir, 1);
+    const expectBlockedWithoutPathLeak = (fn: () => unknown): void => {
+      try {
+        fn();
+        expect.unreachable("Expected SecurityError to be thrown");
+      } catch (err) {
+        expect(err).toBeInstanceOf(SecurityError);
+        expect((err as SecurityError).code).toBe("E_PATH_FORBIDDEN");
+        expect((err as Error).message).not.toContain(outsideDir);
+        expect((err as Error).message).not.toContain(tempDir);
+      }
+    };
+
+    expectBlockedWithoutPathLeak(() =>
+      bus.emit({ type: "tool_call", source: "mcp", message: "get_project_status" }),
+    );
+    expectBlockedWithoutPathLeak(() => bus.getRecent(10));
+    expectBlockedWithoutPathLeak(() => bus.clear());
+    expectBlockedWithoutPathLeak(() =>
+      (bus as unknown as { trimToMax: () => void }).trimToMax(),
+    );
+
+    expect(readFileSync(canaryPath, "utf8")).toBe(canaryContent);
+  });
+
+  it("blocks emit, getRecent, and clear when .megaman/activity.jsonl is a dangling symlink", () => {
+    const missingExternalTarget = path.join(outsideDir, "should-not-exist.jsonl");
+    const megamanDir = path.join(tempDir, ".megaman");
+    mkdirSync(megamanDir, { recursive: true });
+    symlinkSync(missingExternalTarget, path.join(megamanDir, "activity.jsonl"), "file");
+
+    const bus = new TelemetryEventBus(tempDir);
+    expect(() =>
+      bus.emit({ type: "tool_call", source: "mcp", message: "dangling" }),
+    ).toThrowError(SecurityError);
+    expect(() => bus.getRecent(10)).toThrowError(SecurityError);
+    expect(() => bus.clear()).toThrowError(SecurityError);
+    expect(existsSync(missingExternalTarget)).toBe(false);
+  });
+
+  it("blocks emit, trimToMax, getRecent, and clear when .megaman directory is a symlink outside the workspace", () => {
+    const externalActivity = path.join(outsideDir, "activity.jsonl");
+    const canaryContent = "ORIGINAL_EXTERNAL_DIR_CANARY\n";
+    writeFileSync(externalActivity, canaryContent, "utf8");
+
+    symlinkSync(outsideDir, path.join(tempDir, ".megaman"), "dir");
+
+    const bus = new TelemetryEventBus(tempDir, 1);
+    const expectBlockedWithoutPathLeak = (fn: () => unknown): void => {
+      try {
+        fn();
+        expect.unreachable("Expected SecurityError to be thrown");
+      } catch (err) {
+        expect(err).toBeInstanceOf(SecurityError);
+        expect((err as SecurityError).code).toBe("E_PATH_FORBIDDEN");
+        expect((err as Error).message).not.toContain(outsideDir);
+        expect((err as Error).message).not.toContain(tempDir);
+      }
+    };
+
+    expectBlockedWithoutPathLeak(() =>
+      bus.emit({ type: "tool_call", source: "mcp", message: "dir-escape" }),
+    );
+    expectBlockedWithoutPathLeak(() => bus.getRecent(10));
+    expectBlockedWithoutPathLeak(() => bus.clear());
+    expectBlockedWithoutPathLeak(() =>
+      (bus as unknown as { trimToMax: () => void }).trimToMax(),
+    );
+
+    expect(readFileSync(externalActivity, "utf8")).toBe(canaryContent);
+  });
+
+  it("blocks telemetry operations when .megaman/activity.jsonl is not a regular file", () => {
+    const activityAsDir = path.join(tempDir, ".megaman", "activity.jsonl");
+    mkdirSync(activityAsDir, { recursive: true });
+
+    const bus = new TelemetryEventBus(tempDir);
+    expect(() =>
+      bus.emit({ type: "system", source: "test", message: "non-regular" }),
+    ).toThrowError(SecurityError);
+    expect(() => bus.getRecent(10)).toThrowError(SecurityError);
+    expect(() => bus.clear()).toThrowError(SecurityError);
   });
 });

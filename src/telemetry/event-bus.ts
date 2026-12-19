@@ -1,6 +1,20 @@
 // src/telemetry/event-bus.ts
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  closeSync,
+  constants as fsConstants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
+import { SecurityError } from "../security/errors.js";
 
 export type TelemetryEventType =
   | "tool_call"
@@ -22,23 +36,149 @@ export interface TelemetryEvent {
 export type TelemetryListener = (event: TelemetryEvent) => void;
 
 const MAX_EVENTS = 500;
+const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;
+
+function isContainedWithin(parentReal: string, childReal: string): boolean {
+  const rel = path.relative(parentReal, childReal);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
 
 export class TelemetryEventBus {
+  private readonly workspaceRoot: string;
   private readonly filePath: string;
   private readonly maxEvents: number;
   private readonly listeners = new Set<TelemetryListener>();
   private approxLineCount: number | null = null;
 
   constructor(workspaceDir: string = process.cwd(), maxEvents: number = MAX_EVENTS) {
-    this.filePath = path.resolve(workspaceDir, ".megaman", "activity.jsonl");
+    const resolvedWorkspace = path.resolve(workspaceDir);
+    let canonicalWorkspace: string;
+    try {
+      canonicalWorkspace = realpathSync(resolvedWorkspace);
+    } catch {
+      canonicalWorkspace = resolvedWorkspace;
+    }
+    this.workspaceRoot = canonicalWorkspace;
+    this.filePath = path.join(this.workspaceRoot, ".megaman", "activity.jsonl");
     this.maxEvents = maxEvents;
   }
 
-  private ensureDir(): void {
-    const dir = path.dirname(this.filePath);
-    if (!existsSync(dir)) {
-      mkdirSync(dir, { recursive: true });
+  private assertSafeTelemetryDir(createIfMissing: true): string;
+  private assertSafeTelemetryDir(createIfMissing: false): string | null;
+  private assertSafeTelemetryDir(createIfMissing: boolean): string | null {
+    let canonicalRoot: string;
+    try {
+      canonicalRoot = realpathSync(this.workspaceRoot);
+    } catch {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry workspace root is not accessible");
     }
+
+    const telemetryDir = path.join(canonicalRoot, ".megaman");
+    let dirStat;
+    try {
+      dirStat = lstatSync(telemetryDir);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        if (!createIfMissing) {
+          return null;
+        }
+        try {
+          mkdirSync(telemetryDir);
+        } catch (mkdirErr) {
+          if ((mkdirErr as NodeJS.ErrnoException)?.code !== "EEXIST") {
+            throw new SecurityError("E_PATH_FORBIDDEN", "Unable to create telemetry directory");
+          }
+        }
+        try {
+          dirStat = lstatSync(telemetryDir);
+        } catch {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory is not accessible");
+        }
+      } else {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory is not accessible");
+      }
+    }
+
+    if (dirStat.isSymbolicLink()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory must not be a symbolic link");
+    }
+    if (!dirStat.isDirectory()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory must be a real directory");
+    }
+
+    let realDir: string;
+    try {
+      realDir = realpathSync(telemetryDir);
+    } catch {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory cannot be resolved");
+    }
+
+    if (!isContainedWithin(canonicalRoot, realDir)) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory escapes workspace root");
+    }
+
+    return realDir;
+  }
+
+  private assertSafeTelemetryFile(telemetryDir: string): { exists: boolean; filePath: string } {
+    const candidatePath = path.join(telemetryDir, "activity.jsonl");
+    let fileStat;
+    try {
+      fileStat = lstatSync(candidatePath);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        return { exists: false, filePath: candidatePath };
+      }
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log path is not accessible");
+    }
+
+    if (fileStat.isSymbolicLink()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log file must not be a symbolic link");
+    }
+    if (!fileStat.isFile()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log path must be a regular file");
+    }
+
+    let realFile: string;
+    try {
+      realFile = realpathSync(candidatePath);
+    } catch {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log file cannot be resolved");
+    }
+
+    if (!isContainedWithin(telemetryDir, realFile)) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log file escapes telemetry directory");
+    }
+
+    return { exists: true, filePath: realFile };
+  }
+
+  private openSafeRegularFile(filePath: string, flags: number, mode?: number): number {
+    let fd: number;
+    try {
+      fd = openSync(filePath, flags | O_NOFOLLOW, mode);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code === "ELOOP") {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log file must not be a symbolic link");
+      }
+      throw err;
+    }
+
+    try {
+      const fdStat = fstatSync(fd);
+      if (!fdStat.isFile()) {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry log path must be a regular file");
+      }
+    } catch (err) {
+      try {
+        closeSync(fd);
+      } catch {
+        // Ignore close errors while unwinding
+      }
+      throw err;
+    }
+
+    return fd;
   }
 
   emit(
@@ -56,11 +196,23 @@ export class TelemetryEventBus {
       ...(input.metadata !== undefined ? { metadata: input.metadata } : {}),
     };
 
-    this.ensureDir();
-    if (this.approxLineCount === null && !existsSync(this.filePath)) {
+    const telemetryDir = this.assertSafeTelemetryDir(true);
+    const { exists, filePath } = this.assertSafeTelemetryFile(telemetryDir);
+    if (this.approxLineCount === null && !exists) {
       this.approxLineCount = 0;
     }
-    appendFileSync(this.filePath, `${JSON.stringify(event)}\n`, "utf8");
+
+    const fd = this.openSafeRegularFile(
+      filePath,
+      fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_APPEND,
+      0o600,
+    );
+    try {
+      writeFileSync(fd, `${JSON.stringify(event)}\n`, "utf8");
+    } finally {
+      closeSync(fd);
+    }
+
     if (this.approxLineCount === null) {
       this.trimToMax();
     } else {
@@ -82,9 +234,26 @@ export class TelemetryEventBus {
   }
 
   private trimToMax(): void {
+    const telemetryDir = this.assertSafeTelemetryDir(false);
+    if (!telemetryDir) {
+      this.approxLineCount = 0;
+      return;
+    }
+
+    const { exists, filePath } = this.assertSafeTelemetryFile(telemetryDir);
+    if (!exists) {
+      this.approxLineCount = 0;
+      return;
+    }
+
     let raw: string;
     try {
-      raw = readFileSync(this.filePath, "utf8");
+      const fd = this.openSafeRegularFile(filePath, fsConstants.O_RDONLY);
+      try {
+        raw = readFileSync(fd, "utf8");
+      } finally {
+        closeSync(fd);
+      }
     } catch (err) {
       if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
         this.approxLineCount = 0;
@@ -92,24 +261,78 @@ export class TelemetryEventBus {
       }
       throw err;
     }
+
     const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
     if (lines.length <= this.maxEvents) {
       this.approxLineCount = lines.length;
       return;
     }
+
     const kept = lines.slice(lines.length - this.maxEvents);
-    writeFileSync(this.filePath, `${kept.join("\n")}\n`, "utf8");
-    this.approxLineCount = kept.length;
+    const verifiedDir = this.assertSafeTelemetryDir(false);
+    if (!verifiedDir) {
+      this.approxLineCount = 0;
+      return;
+    }
+
+    const tempPath = path.join(
+      verifiedDir,
+      `.activity.${process.pid}.${Date.now()}.${randomBytes(6).toString("hex")}.tmp`,
+    );
+
+    try {
+      const tempFd = this.openSafeRegularFile(
+        tempPath,
+        fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
+        0o600,
+      );
+      try {
+        writeFileSync(tempFd, `${kept.join("\n")}\n`, "utf8");
+      } finally {
+        closeSync(tempFd);
+      }
+
+      const targetDir = this.assertSafeTelemetryDir(false);
+      if (!targetDir) {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Telemetry directory is no longer available");
+      }
+      const { filePath: verifiedTarget } = this.assertSafeTelemetryFile(targetDir);
+      renameSync(tempPath, verifiedTarget);
+      this.approxLineCount = kept.length;
+    } catch (err) {
+      try {
+        unlinkSync(tempPath);
+      } catch {
+        // Ignore cleanup errors
+      }
+      throw err;
+    }
   }
 
   getRecent(limit: number = this.maxEvents): TelemetryEvent[] {
+    const telemetryDir = this.assertSafeTelemetryDir(false);
+    if (!telemetryDir) {
+      return [];
+    }
+
+    const { exists, filePath } = this.assertSafeTelemetryFile(telemetryDir);
+    if (!exists) {
+      return [];
+    }
+
     let raw: string;
     try {
-      raw = readFileSync(this.filePath, "utf8");
+      const fd = this.openSafeRegularFile(filePath, fsConstants.O_RDONLY);
+      try {
+        raw = readFileSync(fd, "utf8");
+      } finally {
+        closeSync(fd);
+      }
     } catch (err) {
       if ((err as NodeJS.ErrnoException)?.code === "ENOENT") return [];
       throw err;
     }
+
     const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
     const slice = lines.slice(Math.max(0, lines.length - limit));
     const events: TelemetryEvent[] = [];
@@ -131,13 +354,31 @@ export class TelemetryEventBus {
   }
 
   clear(): void {
-    this.approxLineCount = 0;
+    const telemetryDir = this.assertSafeTelemetryDir(false);
+    if (!telemetryDir) {
+      this.approxLineCount = 0;
+      return;
+    }
+
+    const { exists, filePath } = this.assertSafeTelemetryFile(telemetryDir);
+    if (!exists) {
+      this.approxLineCount = 0;
+      return;
+    }
+
     try {
-      writeFileSync(this.filePath, "", "utf8");
+      const fd = this.openSafeRegularFile(
+        filePath,
+        fsConstants.O_WRONLY | fsConstants.O_TRUNC,
+      );
+      closeSync(fd);
+      this.approxLineCount = 0;
     } catch (err) {
-      if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
-        throw err;
+      if ((err as NodeJS.ErrnoException)?.code === "ENOENT") {
+        this.approxLineCount = 0;
+        return;
       }
+      throw err;
     }
   }
 

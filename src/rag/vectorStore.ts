@@ -1,6 +1,7 @@
 // src/rag/vectorStore.ts
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
 import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
@@ -30,6 +31,7 @@ export class VectorStore {
     entries: [],
   };
   private wikilinkIndex: Map<string, string> | null = null;
+  private saveCommitQueue: Promise<void> = Promise.resolve();
 
   constructor(public readonly rootDir: string) {
     this.storeDir = path.join(rootDir, ".megaman", "vectors");
@@ -54,9 +56,41 @@ export class VectorStore {
 
   async save(): Promise<void> {
     await mkdir(this.storeDir, { recursive: true });
-    const tmpPath = `${this.indexFile}.tmp-${process.pid}-${Date.now()}`;
-    await writeFile(tmpPath, JSON.stringify(this.data), "utf8");
-    await rename(tmpPath, this.indexFile);
+    const tmpPath = `${this.indexFile}.tmp-${randomUUID()}`;
+    try {
+      await writeFile(tmpPath, JSON.stringify(this.data), { encoding: "utf8", flag: "wx" });
+    } catch (error) {
+      await this.cleanupTempFile(tmpPath);
+      throw error;
+    }
+
+    const commit = this.saveCommitQueue.then(() => this.commitTempFile(tmpPath));
+    this.saveCommitQueue = commit.catch(() => undefined);
+    try {
+      await commit;
+    } catch (error) {
+      await this.cleanupTempFile(tmpPath);
+      throw error;
+    }
+  }
+
+  private async commitTempFile(tmpPath: string): Promise<void> {
+    try {
+      await rename(tmpPath, this.indexFile);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "EPERM" && code !== "EEXIST" && code !== "ENOTEMPTY") throw error;
+      await unlink(this.indexFile).catch((unlinkError) => {
+        if ((unlinkError as NodeJS.ErrnoException).code !== "ENOENT") throw unlinkError;
+      });
+      await rename(tmpPath, this.indexFile);
+    }
+  }
+
+  private async cleanupTempFile(tmpPath: string): Promise<void> {
+    await unlink(tmpPath).catch((cleanupError) => {
+      if ((cleanupError as NodeJS.ErrnoException).code !== "ENOENT") throw cleanupError;
+    });
   }
 
   hasFileHash(relPath: string, hash: string): boolean {

@@ -125,6 +125,39 @@ node .\release-check\package\dist\cli.js --help
 
 این روش به `tar.exe` یا GNU tar وابسته نیست و در Linux و Windows PowerShell از packageٔ `tar` نصب‌شده با `npm ci` استفاده می‌کند. اگر shell خروجی `npm pack` را تغییر دهد، مقدار `$tarball` باید فقط نام فایل tarball باشد، نه مسیر یا متن اضافی.
 
+## تست واقعی npx و npm exec روی Linux و Windows
+
+برای جلوگیری از وابستگی به رفتار sandbox، workflow مستقل `Published Package Bin Smoke` روی هر دو runner واقعی GitHub اجرا می‌شود. این workflow فقط verification است و هیچ publish یا retry انجام نمی‌دهد.
+
+اجرای دستی از GitHub CLI:
+
+```powershell
+gh workflow run published-package-smoke.yml --ref main -f version=0.2.6
+gh run watch
+```
+
+این workflow موارد زیر را روی `ubuntu-24.04` و `windows-latest` بررسی می‌کند:
+
+```text
+npm view @amirreza4710/megaman-mcp@<VERSION> version
+npx --yes --package=@amirreza4710/megaman-mcp@<VERSION> megaman --help
+npm exec --yes --package=@amirreza4710/megaman-mcp@<VERSION> -- megaman --help
+```
+
+اسکریپت workflow از `spawnSync` با `shell: false` و `npm.cmd`/`npx.cmd` روی Windows استفاده می‌کند تا ورودی version به shell تزریق نشود. version فقط stable SemVer پذیرفته می‌شود.
+
+نتیجهٔ sandbox برای `v0.2.6`: metadata و binهای package سالم‌اند و نصب محلی و اجرای مستقیم موفق است؛ فقط اجرای ephemeral با `npx` و `npm exec` در sandbox resolve نشد. نتیجهٔ نهایی این مورد باید از workflow واقعی GitHub Actions گرفته شود.
+
+## تصمیم‌گیری برای نسخهٔ بعدی
+
+پیش از شروع version بعدی:
+
+- [ ] نتیجهٔ `Published Package Bin Smoke` برای `ubuntu-24.04` و `windows-latest` بررسی شود.
+- [ ] تصمیم گرفته شود که failure کاذب verification در `Publish to npm` به‌دلیل propagation با retry محدود و امن اصلاح شود یا نه؛ publish تکراری همان version مجاز نیست.
+- [ ] نتیجهٔ smoke test به تست رسمی CI یا release checklist منتقل شود.
+- [ ] scope نسخهٔ بعدی و محتوای `Unreleased` مشخص شود.
+- [ ] برای version بعدی release notes، metadata sync و tag gate از همین playbook استفاده شود.
+
 معیار پذیرش نهایی:
 
 - نسخهٔ npm برابر نسخهٔ tag باشد.

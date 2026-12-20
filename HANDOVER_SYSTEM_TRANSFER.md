@@ -1,7 +1,7 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 **معمار سیستم و ارکستراتور کلان:** `<نام معمار>` («مهندس جان» / Megaman)  
 **تاریخ و ساعت ثبت سند:** `<تاریخ>`  
-**وضعیت سیستمی:** `v0.2.6 baseline — SOUL milestone implemented; build and tests passing`
+**وضعیت سیستمی:** `v0.2.6 baseline — Immutable SOUL narrative/demo audit complete; build and tests passing`
 
 ---
 
@@ -12,6 +12,8 @@
 * **پوشه گوگل درایو:** **«مگامن»** (`<Google Drive Folder ID>`)
 * **دستاورد اخیر:**
   - معماری رفتاری دو لایه در `SOUL.md` با منبع رسمی immutable در بسته، Loader امن، personalization محلی محدود به `SOUL.local.json`، تست‌های گارد و کارت دموی سه‌زبانه اضافه شد؛ قراردادهای approval و canonical `BOOT.md` حفظ شدند.
+  - audit روایت و demo تکمیل شد: `SOUL.local.md` به‌صراحت unsupported است؛ Variable Weapon System، مقیاس Megabit → Megabyte → Megarecords، قلاب‌های spoiler-free مثلث فرهنگی، token-budget فعال‌زبان و چهار کارت responsive سه‌زبانه به اسناد و landing page اضافه شدند.
+  - `MEGAMAN_CLI_FLAVOR=1` فقط footerهای تک‌خطی human-readable در handoff create، doctor pre-commit/pre-exit و متن approval ابزار sync را فعال می‌کند؛ JSON، schema، exit code و `requires_approval: true` تغییری نکرده‌اند.
   - استاندارد سه‌لایه مهندسی کانتکست برای هارنس‌های بیرونی (`Claude Code`, `DeepSeek Harness`, `OpenAI Codex`, `OpenCode`, `Cursor`) در `BOOT.md` همراه با قالب استاندارد `Role & Context` (با جداسازی استک جزیره‌ها و بهینه‌سازی `Prompt Cache Hit` + `Append-Only Session Log`).
   - هم‌راستاسازی `AGENT_STYLE.md` و پیکربندی هارنس‌های سراسری.
 

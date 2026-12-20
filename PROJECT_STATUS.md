@@ -13,8 +13,9 @@ Megaman v0.2.6 is the baseline. The SOUL architecture milestone provides an immu
 - The authoritative `SOUL.md` is included in the npm package; `SOUL.local.json` remains excluded.
 - Workspace `SOUL.md` copies are ignored at runtime and cannot override the packaged constitution.
 - Descriptor-based bounded SOUL reads, MCP integration tests, and render deduplication are implemented.
-- Final validation: build passed; ۳۱ test files passed with ۱ skipped file, ۱۶۵ tests passed with ۲ skipped; metadata sync and audit passed.
+- Final validation: build passed; ۳۱ test files passed with ۱ skipped file, ۱۶۵ tests passed with ۲ skipped; metadata sync, `npm audit --audit-level=high`, and `git diff --check` passed.
+- Narrative audit completed: `SOUL.local.json` is explicitly the only runtime local override; `SOUL.local.md` is unsupported. Core mythology, naming scale, spoiler-free newcomer hooks, active-language token notes, trilingual README guidance, responsive three-language demo cards, and bounded CLI/MCP flavor copy are synchronized.
 
 ## Next step
 
-Review the final diff and decide whether the interactive demo should expose the SOUL architecture in a future visual milestone.
+Open the PR review for the narrative/demo completion while preserving package version `0.2.6` and all MCP/CLI security contracts.

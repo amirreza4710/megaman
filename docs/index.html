@@ -915,6 +915,11 @@
     .cat-fixed { background: rgba(245,158,11,0.15); color: #fbbf24; }
     .cat-security { background: rgba(239,68,68,0.15); color: #f87171; }
     .release-bullets { margin: 0; padding-inline-start: 20px; color: #cbd5e1; font-size: 0.88rem; line-height: 1.55; }
+    .mythology-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .mythology-card { min-width: 0; overflow-wrap: anywhere; }
+    .mythology-card h3 { color: #f8fafc; font-size: 1rem; margin-bottom: 0.45rem; }
+    .mythology-card p { color: #cbd5e1; font-size: 0.9rem; line-height: 1.65; margin: 0; }
+    @media (max-width: 680px) { .mythology-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -1044,6 +1049,20 @@
       </div>
     </section>
 
+    <section aria-labelledby="mythology-heading">
+      <div class="section-head">
+        <div class="section-kicker" data-i18n="mythologyKicker">Identity Map</div>
+        <h2 id="mythology-heading" data-i18n="mythologyHeading">The core behind the tools</h2>
+        <p class="section-desc" data-i18n="mythologySubtitle">A spoiler-free map of Megaman’s culture, naming scale, and safe behavioral constitution.</p>
+      </div>
+      <div class="mythology-grid">
+        <article class="card mythology-card"><div class="card-icon" aria-hidden="true">⚙</div><h3 data-i18n="mythCoreTitle">Megaman Core</h3><p data-i18n="mythCoreText">Variable Weapon System nostalgia: choose the right tool for each stage while keeping one ethical core and human agency.</p></article>
+        <article class="card mythology-card"><div class="card-icon" aria-hidden="true">◈</div><h3 data-i18n="mythScaleTitle">Megabit → Megabyte → Megarecords</h3><p data-i18n="mythScaleText">Strategy and critique become executable delivery, then durable shared memory aligned with the satellite crew.</p></article>
+        <article class="card mythology-card"><div class="card-icon" aria-hidden="true">✦</div><h3 data-i18n="mythTrinityTitle">The Cultural Trinity</h3><p data-i18n="mythTrinityText">Arcane bridges reality and technology; One Piece models crews and islands; Naruto points to practice and responsible growth.</p></article>
+        <article class="card mythology-card"><div class="card-icon" aria-hidden="true">◎</div><h3 data-i18n="mythSoulTitle">Two-layer SOUL.md</h3><p data-i18n="mythSoulText">Packaged Layer 1 stays immutable; local Layer 2 uses SOUL.local.json and evolves through Observe → Propose → Confirm.</p></article>
+      </div>
+    </section>
+
     <!-- Why Megaman? -->
     <section aria-labelledby="story-heading">
       <div class="story-box">
@@ -1110,7 +1129,7 @@
 
     <!-- Footer -->
     <footer>
-      <div data-i18n="footerLicense">MIT Licensed · @amirreza4710/megaman-mcp v0.2.2</div>
+      <div data-i18n="footerLicense">MIT Licensed · @amirreza4710/megaman-mcp v0.2.6</div>
       <div class="footer-links">
         <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer">npm (v0.2.6)</a>
         <a href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -1195,6 +1214,17 @@
           soulLayer2Title: 'Layer 2 — Adaptive Starter Profile',
           soulOptional: '○ Optional',
           soulLayer2Text: 'Generic engineering and collaboration preferences can be refined in the ignored, local-only SOUL.local.json file.',
+          mythologyKicker: 'Identity Map',
+          mythologyHeading: 'The core behind the tools',
+          mythologySubtitle: 'A spoiler-free map of Megaman’s culture, naming scale, and safe behavioral constitution.',
+          mythCoreTitle: 'Megaman Core',
+          mythCoreText: 'Variable Weapon System nostalgia: choose the right tool for each stage while keeping one ethical core and human agency.',
+          mythScaleTitle: 'Megabit → Megabyte → Megarecords',
+          mythScaleText: 'Strategy and critique become executable delivery, then durable shared memory aligned with the satellite crew.',
+          mythTrinityTitle: 'The Cultural Trinity',
+          mythTrinityText: 'Arcane bridges reality and technology; One Piece models crews and islands; Naruto points to practice and responsible growth.',
+          mythSoulTitle: 'Two-layer SOUL.md',
+          mythSoulText: 'Packaged Layer 1 stays immutable; local Layer 2 uses SOUL.local.json and evolves through Observe → Propose → Confirm.',
           scenarios: [
             {
               id: 'rule',
@@ -1276,7 +1306,7 @@
           setupTabJson: '🧩 Manual JSON Config',
           promptHeader: 'Copy & paste into Cursor, Claude, Antigravity, or ChatGPT',
           agentPromptText: 'Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.',
-          footerLicense: 'MIT Licensed · @amirreza4710/megaman-mcp v0.2.2'
+          footerLicense: 'MIT Licensed · @amirreza4710/megaman-mcp v0.2.6'
         },
 
         fa: {
@@ -1351,6 +1381,17 @@
           soulLayer2Title: 'لایهٔ ۲ — پروفایل آغازین تطبیق‌پذیر',
           soulOptional: '○ اختیاری',
           soulLayer2Text: 'ترجیحات عمومی مهندسی و همکاری را می‌توان در فایل محلی و نادیده‌گرفته‌شدهٔ SOUL.local.json تنظیم کرد.',
+          mythologyKicker: 'نقشه هویت',
+          mythologyHeading: 'هسته‌ای که پشت ابزارهاست',
+          mythologySubtitle: 'نقشه‌ای بدون spoiler از فرهنگ مگامن، مقیاس نام‌ها و قانون رفتاری ایمن.',
+          mythCoreTitle: 'هستهٔ مگامن',
+          mythCoreText: 'نوستالژی Variable Weapon System: برای هر مرحله ابزار مناسب را انتخاب کن، اما هستهٔ اخلاقی و اختیار انسان را ثابت نگه دار.',
+          mythScaleTitle: 'Megabit ← Megabyte ← Megarecords',
+          mythScaleText: 'تصمیم و نقد به اجرای قابل‌تحویل و سپس حافظهٔ مشترک و ماندگار تبدیل می‌شود؛ هم‌راستا با خدمهٔ ماهواره‌ای.',
+          mythTrinityTitle: 'مثلث فرهنگی',
+          mythTrinityText: 'Arcane پل واقعیت و فناوری است؛ One Piece الگوی خدمه و جزیره‌هاست؛ Naruto یادآور تمرین و رشد مسئولانه است.',
+          mythSoulTitle: 'SOUL.md دو لایه',
+          mythSoulText: 'Layer 1 بسته‌بندی‌شده تغییرناپذیر می‌ماند؛ Layer 2 محلی از SOUL.local.json استفاده می‌کند و با Observe → Propose → Confirm رشد می‌کند.',
           scenarios: [
             {
               id: 'rule',
@@ -1432,7 +1473,7 @@
           setupTabJson: '🧩 کانفیگ دستی JSON',
           promptHeader: 'کپی کنید و به Cursor، Claude، Antigravity یا ChatGPT بدهید',
           agentPromptText: 'سرور MCP پکیج @amirreza4710/megaman-mcp را با دستور npx -y @amirreza4710/megaman-mcp برای این پروژه نصب و تنظیم کن، نسخه Node.js 22+ را چک کن و بعد از اتصال فایل BOOT.md را بخوان تا مطمئن شویم کار می‌کند.',
-          footerLicense: 'لایسنس MIT · @amirreza4710/megaman-mcp v0.2.2'
+          footerLicense: 'لایسنس MIT · @amirreza4710/megaman-mcp v0.2.6'
         },
 
         ar: {
@@ -1507,6 +1548,17 @@
           soulLayer2Title: 'الطبقة ٢ — الملف الابتدائي المتكيف',
           soulOptional: '○ اختياري',
           soulLayer2Text: 'يمكن تنقيح تفضيلات الهندسة والتعاون العامة في ملف SOUL.local.json المحلي والمتجاهل من Git.',
+          mythologyKicker: 'خريطة الهوية',
+          mythologyHeading: 'النواة خلف الأدوات',
+          mythologySubtitle: 'خريطة بلا حرق للأحداث لثقافة ميغامان ومقياس التسمية والدستور السلوكي الآمن.',
+          mythCoreTitle: 'جوهر ميغامان',
+          mythCoreText: 'حنين Variable Weapon System: اختر الأداة المناسبة لكل مرحلة مع الحفاظ على النواة الأخلاقية ووكالة الإنسان.',
+          mythScaleTitle: 'Megabit ← Megabyte ← Megarecords',
+          mythScaleText: 'تتحول الاستراتيجية والنقد إلى تنفيذ قابل للتسليم ثم إلى ذاكرة مشتركة دائمة منسجمة مع طاقم الأقمار.',
+          mythTrinityTitle: 'الثالوث الثقافي',
+          mythTrinityText: 'Arcane جسر بين الواقع والتقنية؛ One Piece نموذج للطاقم والجزر؛ Naruto يرمز إلى التدريب والنمو المسؤول.',
+          mythSoulTitle: 'SOUL.md بطبقتين',
+          mythSoulText: 'تبقى الطبقة الأولى المضمّنة ثابتة؛ وتستخدم الطبقة الثانية المحلية SOUL.local.json وتتطور عبر Observe → Propose → Confirm.',
           scenarios: [
             {
               id: 'rule',
@@ -1588,7 +1640,7 @@
           setupTabJson: '🧩 إعداد JSON يدوي',
           promptHeader: 'انسخ وألصق في Cursor أو Claude أو Antigravity أو ChatGPT',
           agentPromptText: 'قم بتثبيت وإعداد خادم MCP للحزمة @amirreza4710/megaman-mcp باستخدام الأمر npx -y @amirreza4710/megaman-mcp لهذا المشروع، وتأكد من توفر Node.js 22+، ثم اقرأ ملف BOOT.md للتحقق من نجاح الاتصال.',
-          footerLicense: 'رخصة MIT · @amirreza4710/megaman-mcp v0.2.2'
+          footerLicense: 'رخصة MIT · @amirreza4710/megaman-mcp v0.2.6'
         }
       };
 

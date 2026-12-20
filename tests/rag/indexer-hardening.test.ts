@@ -1,8 +1,8 @@
-import { readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { indexWorkspace, RAG_LIMITS } from "../../src/rag/indexer.js";
+import { collectMarkdownFiles, indexWorkspace, RAG_LIMITS } from "../../src/rag/indexer.js";
 import { SecurityError } from "../../src/security/errors.js";
 
 const dirs: string[] = [];
@@ -18,6 +18,22 @@ async function tempWorkspace(): Promise<string> {
 }
 
 describe("RAG index hardening", () => {
+  it("excludes SOUL.md from collection and vector-store writes while keeping ordinary Markdown", async () => {
+    const dir = await tempWorkspace();
+    await writeFile(path.join(dir, "SOUL.md"), "# Private behavioral constitution", "utf8");
+    await mkdir(path.join(dir, "nested"), { recursive: true });
+    await writeFile(path.join(dir, "nested", "SOUL.MD"), "# Nested constitution", "utf8");
+    await writeFile(path.join(dir, "ordinary.md"), "# Ordinary note", "utf8");
+
+    await expect(collectMarkdownFiles(dir)).resolves.toEqual(["ordinary.md"]);
+    const result = await indexWorkspace(dir);
+    expect(result.stats.totalFiles).toBe(1);
+    const persisted = JSON.parse(await readFile(path.join(dir, ".megaman/vectors/index.json"), "utf8")) as {
+      files: Record<string, unknown>;
+    };
+    expect(Object.keys(persisted.files)).toEqual(["ordinary.md"]);
+  });
+
   it("serializes concurrent indexing and leaves a valid single snapshot", async () => {
     const dir = await tempWorkspace();
     await writeFile(path.join(dir, "note.md"), "# Note\nConcurrent indexing must be safe.", "utf8");

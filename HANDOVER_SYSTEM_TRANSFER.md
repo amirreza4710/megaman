@@ -1,7 +1,7 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 **معمار سیستم و ارکستراتور کلان:** `<نام معمار>` («مهندس جان» / Megaman)  
 **تاریخ و ساعت ثبت سند:** `<تاریخ>`  
-**وضعیت سیستمی:** `<وضعیت نسخه و تست‌ها>`
+**وضعیت سیستمی:** `v0.2.6 baseline — SOUL milestone implemented; build and tests passing`
 
 ---
 
@@ -11,6 +11,7 @@
 * **مسیر محلی:** `<مسیر محلی هسته مرکزی>`
 * **پوشه گوگل درایو:** **«مگامن»** (`<Google Drive Folder ID>`)
 * **دستاورد اخیر:**
+  - معماری رفتاری دو لایه در `SOUL.md` با منبع رسمی immutable در بسته، Loader امن، personalization محلی محدود به `SOUL.local.json`، تست‌های گارد و کارت دموی سه‌زبانه اضافه شد؛ قراردادهای approval و canonical `BOOT.md` حفظ شدند.
   - استاندارد سه‌لایه مهندسی کانتکست برای هارنس‌های بیرونی (`Claude Code`, `DeepSeek Harness`, `OpenAI Codex`, `OpenCode`, `Cursor`) در `BOOT.md` همراه با قالب استاندارد `Role & Context` (با جداسازی استک جزیره‌ها و بهینه‌سازی `Prompt Cache Hit` + `Append-Only Session Log`).
   - هم‌راستاسازی `AGENT_STYLE.md` و پیکربندی هارنس‌های سراسری.
 

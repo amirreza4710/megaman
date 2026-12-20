@@ -14,6 +14,7 @@ import { detectDrift } from "../sync/drift-detector.js";
 import { scanWorkspaceConflicts } from "../linter/conflict-scanner.js";
 import { registerRagTools } from "../mcp/tools/rag-tools.js";
 import { registerHandoffTools } from "../mcp/tools/handoff-tools.js";
+import { loadSoul, renderSoulContext } from "../soul/soul-loader.js";
 
 const MAX_INPUT = 4096;
 const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
@@ -122,6 +123,10 @@ export function registerTools(server: McpServer): void {
       try {
         validateDocName(docName);
         assertNotSecret(docName);
+        if (docName === "SOUL.md") {
+          const loaded = loadSoul(process.cwd());
+          return { content: [{ type: "text", text: renderSoulContext(loaded) }] };
+        }
         const resolvedPath = resolveDocPath(docName);
         const content = await readFile(resolvedPath, "utf8");
         assertNoPromptInjection(content);

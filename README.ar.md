@@ -42,6 +42,7 @@
 | [`VISUAL_MATRIX.md`](VISUAL_MATRIX.md) | مصفوفة الهوية البصرية ذات 8 مكونات ولوحة الألوان ثنائية العالم (`Zaun / Piltover`) |
 | [`ISLAND_TEMPLATE.md`](ISLAND_TEMPLATE.md) | قانون عزل الجزر (Island Isolation) ومخطط البنية المعمارية ذو 6 طبقات |
 | [`HANDOVER_SYSTEM_TRANSFER.md`](HANDOVER_SYSTEM_TRANSFER.md) | الحالة الحية للمشاريع، نقاط الحفظ، وخارطة الطريق |
+| [`SOUL.md`](SOUL.md) | الدستور السلوكي الرسمي ثنائي اللغة والمضمّن في الحزمة بطبقة أولى غير قابلة للتغيير؛ ولا يمكن تخصيص سوى حقول الطبقة الثانية الموثقة عبر `SOUL.local.json` المحلي |
 | [`sync-megaman.ps1`](sync-megaman.ps1) | نص برمجي للمزامنة المحلية والسحابية |
 
 ## التثبيت كخادم MCP (Install as MCP Server)

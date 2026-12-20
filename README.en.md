@@ -40,6 +40,7 @@
 | [`VISUAL_MATRIX.md`](VISUAL_MATRIX.md) | 8-component visual identity matrix and dual-world palette (`Zaun / Piltover`) |
 | [`ISLAND_TEMPLATE.md`](ISLAND_TEMPLATE.md) | Island Isolation law and 6-layer architecture canvas |
 | [`HANDOVER_SYSTEM_TRANSFER.md`](HANDOVER_SYSTEM_TRANSFER.md) | Live project state, frozen checkpoints, and active roadmap |
+| [`SOUL.md`](SOUL.md) | Official packaged bilingual constitution with immutable Layer 1; only validated Layer 2 fields are customizable through local `SOUL.local.json` |
 | [`sync-megaman.ps1`](sync-megaman.ps1) | Local and cloud synchronization script |
 
 ## Install as MCP Server

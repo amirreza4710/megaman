@@ -9,6 +9,16 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+### Added
+- Added a bilingual `SOUL.md` behavioral constitution with immutable Layer 1, adaptive Layer 2, Observe → Propose → Confirm evolution, and an optional ignored `SOUL.local.json` override.
+- Added a safe, read-only Soul loader with workspace-boundary, regular-file, size, secret, and prompt-injection guards, plus Vitest coverage.
+- Added `AGENTS.md`, project status/state records, a backward-compatible BOOT contract, localized README references, and an interactive demo card for the two-layer SOUL model.
+- Added regression coverage for RAG exclusion, packaged SOUL resolution, MCP integration, prompt-injection handling, and Layer 1 rendering.
+
+### Changed
+- Added opt-in `MEGAMAN_CLI_FLAVOR=1` one-line narrative footers only to the permitted sync, doctor warning, and handoff creation outputs.
+- Excluded `SOUL.md` from RAG/vector-memory indexing, hardened Loader reads with bounded file descriptors, included the authoritative SOUL in npm packages, and removed duplicate Layer 1 rendering.
+
 ## [0.2.6] - 2026-12-19
 
 ### Changed

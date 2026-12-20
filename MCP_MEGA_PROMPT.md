@@ -113,7 +113,7 @@ megaman-mcp/
 ### 2.1 اصل حداقل دسترسی (PoLP)
 | Tool/Resource | کار مجاز | کار غیرمجاز |
 |----------------|-----------|--------------|
-| `read_megaman_doc` | خواندن `.md` از `docs/` | خواندن هر فایل دیگر |
+| `read_megaman_doc` | خواندن اسناد Markdown سفیدشده از `docs/` و `SOUL.md`؛ SOUL فقط به‌صورت on-demand و در زبان انتخاب‌شده رندر می‌شود | خواندن هر فایل دیگر، به‌ویژه `SOUL.local.json` یا محتوای خام پیکربندی محلی |
 | `sync_megaman_branch` | `git pull`/`git push` روی برنچ سفید | اجرای دستور دلخواه |
 | `get_project_status` | آمار غیرحساس | خواندن محتوای فایل‌ها |
 | `search_docs` | جستجو در `docs/` | جستجو در کد یا `.env` |

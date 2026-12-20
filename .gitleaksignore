@@ -1,2 +1,4 @@
 # False-positive dummy PEM header in test fixture (replaced in follow-up commit)
 137ad330180b84a7c40fea888947151edbcbfbdf:tests/webui/webui-server.test.ts:private-key:238
+# Same dummy fixture in the first-parent history scanned on main.
+6e8878877b21a87c4ff3e6aa8ad578e2130016ab:tests/webui/webui-server.test.ts:private-key:238

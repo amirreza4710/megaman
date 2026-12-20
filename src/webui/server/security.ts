@@ -1,6 +1,7 @@
-import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
+import { assertSafeWorkspacePath, isContainedWithin } from "../../security/pathValidator.js";
+import { isSecretFile } from "../../security/secretBlocker.js";
 
 export const CSP_HEADER = "default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'";
 
@@ -26,58 +27,33 @@ export function validateHostAndOrigin(req: IncomingMessage, port: number): boole
   return true;
 }
 
+function hasForbiddenSegment(segments: string[]): boolean {
+  return segments.some((segment) => {
+    const lower = segment.toLowerCase();
+    return lower === ".git" || isSecretFile(segment);
+  });
+}
+
 export function resolveSafeMarkdownPath(workspaceRoot: string, relativePath: string): string | null {
   if (!relativePath || relativePath.includes("\0")) return null;
-  const rootResolved = path.resolve(workspaceRoot);
-  const candidate = path.resolve(rootResolved, relativePath);
-  if (!candidate.startsWith(rootResolved + path.sep)) return null;
-  if (path.extname(candidate).toLowerCase() !== ".md") return null;
 
-  let rootReal: string;
+  let validated: ReturnType<typeof assertSafeWorkspacePath>;
   try {
-    rootReal = fs.realpathSync(rootResolved);
-  } catch {
-    return null;
-  }
-  const rootPrefix = rootReal.endsWith(path.sep) ? rootReal : rootReal + path.sep;
-
-  let candidateExists = false;
-  try {
-    fs.lstatSync(candidate);
-    candidateExists = true;
-  } catch {
-    candidateExists = false;
-  }
-
-  if (candidateExists) {
-    try {
-      const real = fs.realpathSync(candidate);
-      if (!real.startsWith(rootPrefix)) return null;
-    } catch {
-      return null;
-    }
-    return candidate;
-  }
-
-  let ancestor = path.dirname(candidate);
-  while (!fs.existsSync(ancestor)) {
-    try {
-      fs.lstatSync(ancestor);
-      return null;
-    } catch {
-      // ancestor does not exist yet; continue walking up
-    }
-    const parent = path.dirname(ancestor);
-    if (parent === ancestor) return null;
-    ancestor = parent;
-  }
-
-  try {
-    const ancestorReal = fs.realpathSync(ancestor);
-    if (ancestorReal !== rootReal && !ancestorReal.startsWith(rootPrefix)) return null;
+    validated = assertSafeWorkspacePath(workspaceRoot, relativePath);
   } catch {
     return null;
   }
 
-  return candidate;
+  const { canonicalRoot, resolvedPath } = validated;
+  if (!isContainedWithin(canonicalRoot, resolvedPath)) return null;
+  if (path.extname(resolvedPath).toLowerCase() !== ".md") return null;
+  if (isSecretFile(resolvedPath)) return null;
+
+  const relSegments = path
+    .relative(canonicalRoot, resolvedPath)
+    .split(path.sep)
+    .filter((segment) => segment.length > 0 && segment !== ".");
+  if (relSegments.length === 0 || hasForbiddenSegment(relSegments)) return null;
+
+  return resolvedPath;
 }

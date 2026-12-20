@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { startSecureWebUiServer, type WebUiServerHandle } from "../../src/webui/server/index.js";
 import { MAX_JSON_BODY_BYTES } from "../../src/webui/server/routes.js";
+import { resolveSafeMarkdownPath } from "../../src/webui/server/security.js";
 import { parseMarkdownNote } from "../../src/rag/markdown-parser.js";
 
 const handles: WebUiServerHandle[] = [];
@@ -218,5 +219,137 @@ describe("Megaman Secure WebUI Server", () => {
     const fmLines = fmMatch![1].split("\n");
     expect(fmLines).toHaveLength(5);
     expect(fmLines.map((l) => l.split(":")[0])).toEqual(["id", "title", "type", "priority", "status"]);
+  });
+
+  it("rejects intra-workspace symlinks to .env, key files, .git targets, and symlinked parent directories", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-symlink-"));
+    tmpDirs.push(tmp);
+
+    fs.mkdirSync(path.join(tmp, "docs"), { recursive: true });
+    fs.mkdirSync(path.join(tmp, "secrets"), { recursive: true });
+    fs.mkdirSync(path.join(tmp, ".git"), { recursive: true });
+
+    const envPath = path.join(tmp, ".env");
+    const keyPath = path.join(tmp, "secrets", "private.key");
+    const gitCanaryPath = path.join(tmp, ".git", "canary-target");
+    const realNotePath = path.join(tmp, "docs", "real.md");
+
+    fs.writeFileSync(envPath, "CANARY_SECRET=placeholder_value\n", "utf8");
+    fs.writeFileSync(keyPath, "-----BEGIN PRIVATE KEY-----\nCANARY_KEY\n", "utf8");
+    fs.writeFileSync(gitCanaryPath, "ORIGINAL_GIT_CANARY\n", "utf8");
+    fs.writeFileSync(realNotePath, "# Real Note\n", "utf8");
+
+    fs.symlinkSync("../.env", path.join(tmp, "docs", "note.md"));
+    fs.symlinkSync("../secrets/private.key", path.join(tmp, "docs", "key-link.md"));
+    fs.symlinkSync("../.git/canary-target", path.join(tmp, "docs", "git-link.md"));
+    fs.symlinkSync("./real.md", path.join(tmp, "docs", "md-link.md"));
+    fs.symlinkSync(path.join(tmp, ".git"), path.join(tmp, "docs", "git-dir-link"), "dir");
+    fs.symlinkSync(path.join(tmp, "docs"), path.join(tmp, "linked-docs"), "dir");
+
+    const srv = await startSecureWebUiServer(tmp, 0);
+    handles.push(srv);
+    const base = `http://127.0.0.1:${srv.port}`;
+
+    // Intra-workspace symlinked files (.env, .key, .git, and even another .md)
+    for (const relPath of ["docs/note.md", "docs/key-link.md", "docs/git-link.md", "docs/md-link.md"]) {
+      const getRes = await fetch(`${base}/api/file?path=${encodeURIComponent(relPath)}`);
+      expect(getRes.status).toBe(403);
+      expect(await getRes.json()).toEqual({ error: "Forbidden path" });
+
+      const putRes = await fetch(`${base}/api/file`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath, content: "CANARY_OVERWRITE\n" }),
+      });
+      expect(putRes.status).toBe(403);
+      expect(await putRes.json()).toEqual({ error: "Forbidden path" });
+
+      const postRes = await fetch(`${base}/api/file/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath, title: "Canary", type: "doc" }),
+      });
+      expect(postRes.status).toBe(403);
+      expect(await postRes.json()).toEqual({ error: "Forbidden path" });
+    }
+
+    // Intra-workspace symlinked parent directories (both existing and non-existent targets)
+    for (const relPath of [
+      "docs/git-dir-link/canary-target.md",
+      "linked-docs/real.md",
+      "linked-docs/new-note.md",
+    ]) {
+      const getRes = await fetch(`${base}/api/file?path=${encodeURIComponent(relPath)}`);
+      expect(getRes.status).toBe(403);
+
+      const putRes = await fetch(`${base}/api/file`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath, content: "# through symlink dir" }),
+      });
+      expect(putRes.status).toBe(403);
+
+      const postRes = await fetch(`${base}/api/file/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath, title: "Symlink Dir", type: "doc" }),
+      });
+      expect(postRes.status).toBe(403);
+    }
+
+    // Direct .git and secret-file paths (non-existent and existing)
+    for (const relPath of [".git/notes.md", ".git/hooks/note.md", ".env.md", "docs/.env.local.md"]) {
+      const getRes = await fetch(`${base}/api/file?path=${encodeURIComponent(relPath)}`);
+      expect(getRes.status).toBe(403);
+
+      const putRes = await fetch(`${base}/api/file`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath, content: "# blocked" }),
+      });
+      expect(putRes.status).toBe(403);
+
+      const postRes = await fetch(`${base}/api/file/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: relPath, title: "Blocked", type: "doc" }),
+      });
+      expect(postRes.status).toBe(403);
+    }
+
+    // Regular .md reads/writes remain unaffected
+    const validGet = await fetch(`${base}/api/file?path=docs/real.md`);
+    expect(validGet.status).toBe(200);
+    const validPayload = (await validGet.json()) as { content: string };
+    expect(validPayload.content).toBe("# Real Note\n");
+
+    // All canary files remain completely untouched
+    expect(fs.readFileSync(envPath, "utf8")).toBe("CANARY_SECRET=placeholder_value\n");
+    expect(fs.readFileSync(keyPath, "utf8")).toBe("-----BEGIN PRIVATE KEY-----\nCANARY_KEY\n");
+    expect(fs.readFileSync(gitCanaryPath, "utf8")).toBe("ORIGINAL_GIT_CANARY\n");
+    expect(fs.readFileSync(realNotePath, "utf8")).toBe("# Real Note\n");
+    expect(fs.existsSync(path.join(tmp, ".git", "notes.md"))).toBe(false);
+    expect(fs.existsSync(path.join(tmp, ".env.md"))).toBe(false);
+  });
+
+  it("resolveSafeMarkdownPath returns canonical paths for valid Markdown files and rejects directories/symlinks/.git/secrets", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-resolve-"));
+    tmpDirs.push(tmp);
+
+    const realRoot = fs.realpathSync(tmp);
+    fs.mkdirSync(path.join(tmp, ".megaman", "notes"), { recursive: true });
+    fs.mkdirSync(path.join(tmp, "folder.md"), { recursive: true });
+    const upperMd = path.join(tmp, ".megaman", "notes", "README.MD");
+    fs.writeFileSync(upperMd, "# Uppercase MD\n", "utf8");
+
+    expect(resolveSafeMarkdownPath(tmp, ".megaman/notes/README.MD")).toBe(fs.realpathSync(upperMd));
+    expect(resolveSafeMarkdownPath(tmp, ".megaman/notes/new-note.md")).toBe(
+      path.join(realRoot, ".megaman", "notes", "new-note.md"),
+    );
+    expect(resolveSafeMarkdownPath(tmp, "folder.md")).toBeNull();
+    expect(resolveSafeMarkdownPath(tmp, ".git/HEAD.md")).toBeNull();
+    expect(resolveSafeMarkdownPath(tmp, ".GIT/nested/note.md")).toBeNull();
+    expect(resolveSafeMarkdownPath(tmp, ".env.md")).toBeNull();
+    expect(resolveSafeMarkdownPath(tmp, "notes/secret.key")).toBeNull();
   });
 });

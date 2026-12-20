@@ -10,8 +10,59 @@ import type { SseHub } from "./sse-hub.js";
 
 export const MAX_JSON_BODY_BYTES = 1024 * 1024; // 1 MiB
 
+const O_NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0;
 const ALLOWED_NOTE_TYPES = new Set(["doc", "rule", "module", "decision", "session"]);
 const YAML_SPECIAL_RE = /^[\s"'`!%&*?|>{}\[\],#@-]|[:#]|\s$/;
+
+function readRegularFileNoFollow(filePath: string): string {
+  let fd: number;
+  try {
+    fd = fs.openSync(filePath, fs.constants.O_RDONLY | O_NOFOLLOW);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "ENOENT") {
+      throw new HttpError(404, "Not found");
+    }
+    if (code === "ELOOP" || code === "ENOTDIR") {
+      throw new HttpError(403, "Forbidden path");
+    }
+    throw err;
+  }
+
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) {
+      throw new HttpError(403, "Forbidden path");
+    }
+    return fs.readFileSync(fd, "utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function writeRegularFileNoFollow(filePath: string, content: string): void {
+  const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | O_NOFOLLOW;
+  let fd: number;
+  try {
+    fd = fs.openSync(filePath, flags, 0o644);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "ELOOP" || code === "EISDIR" || code === "ENOTDIR") {
+      throw new HttpError(403, "Forbidden path");
+    }
+    throw err;
+  }
+
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) {
+      throw new HttpError(403, "Forbidden path");
+    }
+    fs.writeFileSync(fd, content, "utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 export class HttpError extends Error {
   constructor(
@@ -205,11 +256,11 @@ export function createApiHandler(
     if (pathname === "/api/file" && method === "GET") {
       const rel = url.searchParams.get("path") ?? "";
       const safe = resolveSafeMarkdownPath(workspaceRoot, rel);
-      if (!safe || !fs.existsSync(safe)) {
-        sendJson(res, safe ? 404 : 403, { error: safe ? "Not found" : "Forbidden path" });
+      if (!safe) {
+        sendJson(res, 403, { error: "Forbidden path" });
         return true;
       }
-      const content = fs.readFileSync(safe, "utf8");
+      const content = readRegularFileNoFollow(safe);
       const parsed = parseMarkdownNote(rel, content);
       const normalizedRel = rel.replace(/\\/g, "/");
       const rawNeighbors = store.search(parsed.frontmatter.title, 25);
@@ -245,7 +296,7 @@ export function createApiHandler(
         return true;
       }
       fs.mkdirSync(path.dirname(safe), { recursive: true });
-      fs.writeFileSync(safe, content, "utf8");
+      writeRegularFileNoFollow(safe, content);
       const stats = store.indexFiles(collectMarkdownFiles(workspaceRoot));
       sse.broadcast("file-updated", { path: rel, ...stats });
       sendJson(res, 200, { ok: true, path: rel, ...stats });
@@ -267,7 +318,7 @@ export function createApiHandler(
       const type = ALLOWED_NOTE_TYPES.has(rawType) ? rawType : "doc";
       const content = `---\nid: ${formatYamlScalar(id)}\ntitle: ${formatYamlScalar(title)}\ntype: ${type}\npriority: normal\nstatus: active\n---\n\n# ${title}\n\n`;
       fs.mkdirSync(path.dirname(safe), { recursive: true });
-      fs.writeFileSync(safe, content, "utf8");
+      writeRegularFileNoFollow(safe, content);
       store.indexFiles(collectMarkdownFiles(workspaceRoot));
       sse.broadcast("file-updated", { path: rel, created: true });
       sendJson(res, 201, { ok: true, path: rel, content });

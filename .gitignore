@@ -8,6 +8,9 @@
 mcp_config.json
 gcp-oauth.keys.json
 
+# Local behavioral preferences
+SOUL.local.json
+
 # Node & Build
 node_modules/
 dist/

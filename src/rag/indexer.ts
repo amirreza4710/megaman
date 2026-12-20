@@ -16,6 +16,11 @@ const IGNORED_DIRS = new Set([
   "coverage",
 ]);
 
+export function isExcludedMarkdownPath(filePath: string): boolean {
+  const normalized = toPosix(filePath).toLowerCase();
+  return path.posix.basename(normalized) === "soul.md";
+}
+
 /** Conservative local-first bounds; these prevent accidental workspace-wide DoS. */
 export const RAG_LIMITS = Object.freeze({
   maxFiles: 10_000,
@@ -57,7 +62,9 @@ export async function collectMarkdownFiles(rootDir: string): Promise<string[]> {
       if (entry.isDirectory()) {
         await walk(fullPath);
       } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
-        results.push(toPosix(path.relative(rootDir, fullPath)));
+        const relativePath = toPosix(path.relative(rootDir, fullPath));
+        if (isExcludedMarkdownPath(relativePath)) continue;
+        results.push(relativePath);
         if (results.length > RAG_LIMITS.maxFiles) {
           throw new SecurityError("E_RESOURCE_LIMIT", `RAG index exceeds ${RAG_LIMITS.maxFiles} Markdown files`);
         }
@@ -139,7 +146,7 @@ export function watchWorkspace(
   return watch(rootDir, { recursive: true }, (_event, filename) => {
     if (!filename) return;
     const rel = toPosix(filename.toString());
-    if (!rel.toLowerCase().endsWith(".md")) return;
+    if (!rel.toLowerCase().endsWith(".md") || isExcludedMarkdownPath(rel)) return;
     if (rel.split("/").some((seg) => IGNORED_DIRS.has(seg))) return;
 
     const prev = timers.get(rel);

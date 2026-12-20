@@ -12,10 +12,12 @@
     "README.md",
     "README.en.md",
     "README.ar.md",
+    "SOUL.md",
     "LICENSE",
     "server.json",
     "mcp-manifest.json",
-    "templates/BOOT.template.md"
+    "templates/BOOT.template.md",
+    "templates/SOUL.local.template.json"
   ],
   "engines": {
     "node": ">=22"

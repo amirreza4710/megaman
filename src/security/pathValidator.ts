@@ -111,6 +111,7 @@ const SAFE_DOC_REGEX = /^[a-zA-Z0-9_.-]+\.md$/;
 
 export const WHITELISTED_DOCS = new Set<string>([
   "BOOT.md",
+  "SOUL.md",
   "MEGA_RECORDS.md",
   "README.md",
   "CHANGELOG.md",

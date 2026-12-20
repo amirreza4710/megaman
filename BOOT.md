@@ -16,6 +16,12 @@ This project follows the SSDLC/SPLC approach. The following documents are **auth
 - No PR without running SAST/SCA/Secrets CI.
 - No release without the Pre-Release Security Gate checklist.
 
+## SOUL Contract (Optional, Backward-Compatible)
+
+`AGENTS.md` remains the repository engineering contract and `BOOT.md` remains the canonical rule source for synchronization. The packaged `SOUL.md` is an optional behavioral constitution; it does not replace either file or duplicate session state from handoffs. MCP document loading is on-demand: compatible agents should request the official packaged `SOUL.md` through `read_megaman_doc` or supported package-file access. Do not claim that SOUL is automatically injected into every agent system prompt.
+
+The packaged `SOUL.md` is the immutable authoritative constitution. A workspace `SOUL.md` is never used for runtime resolution and cannot replace, extend, or weaken the official Layer 1. `SOUL.local.json` is the only supported workspace-local personalization mechanism, limited to validated Layer 2 fields. It must be Git-ignored, must never be published or synchronized to other workspaces, and must never weaken Layer 1, approval requirements, security guards, or human authority. Its structure is validated with Zod; malformed or unsupported configuration falls back to generic defaults. Select the language explicitly with `MEGAMAN_SOUL_LANG=fa` or `MEGAMAN_SOUL_LANG=en`; an unset or invalid value falls back to English. `SOUL.md` is excluded from RAG and vector-memory indexing.
+
 
 **معمار اعظم و ارکستراتور کلان (Grand Architect & Orchestrator):** امیررضا احمدی‌نژاد («مهندس جان» / Megaman)  
 **پارادایم عملیاتی (Operating Paradigm):** وایب‌کدینگ بدون کدنویسی دستی و ارکستراسیون چندایجنتی (Zero-Code / Vibe Coding & Multi-Agent Orchestration)  
@@ -158,4 +164,3 @@ Active island: <project name> — set per project in that project's BOOT.md, nev
 8. **پل ارتباطی استاندارد (`AGENT_HANDOFF.md`):** تعامل و انتقال وضعیت میان ایجنت‌ها تنها از طریق فایل هاندوف در ریشه پروژه انجام می‌شود. وضعیت‌ها شامل `🟡 IN_PROGRESS` (در حال انجام)، `🟢 READY_FOR_REVIEW` (آماده بازبینی) و `✅ APPROVED` (تاییدشده) است و هر ایجنت فقط بخش مربوط به خود را ویرایش می‌کند.  
 9. **سقف ۲ راند بازبینی متقابل (Max 2-Round Review Cap):** منطبق با استاندارد Hydra ACP (حداکثر سقف `HYDRA_MAX_DEBATE_ROUNDS = 2`)، بازبینی متقابل کد و معماری بین ایجنت‌ها حداکثر در ۲ راند انجام می‌شود. در صورت عدم توافق در پایان راند دوم، موضوع به همراه ۲ گزینه شفاف جهت تصمیم‌گیری نهایی به **«مهندس جان»** ارجاع داده می‌شود.  
 10. **همگام‌سازی اجباری اسناد هسته (Zero Docs-Drift Sync):** پس از ثبت وضعیت `✅ APPROVED` روی هر مایلستون، ایجنت ارکستراتور موظف است بلافاصله اسناد `CHANGELOG.md`، `PROJECT_STATUS.md` و `PROJECT_STATE.md` را به‌روزرسانی کرده و سند `HANDOVER_SYSTEM_TRANSFER.md` را با پوشه **«مگامن»** در گوگل درایو همگام‌سازی کند.
-

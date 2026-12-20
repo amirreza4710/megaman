@@ -19,6 +19,9 @@ export interface CliOptions {
 
 const PRE_COMMIT_HOOK_MARKER = "# megaman pre-commit guard";
 const PRE_COMMIT_HOOK_BODY = `#!/bin/sh\n${PRE_COMMIT_HOOK_MARKER} (installed by \`megaman doctor --install-pre-commit-hook\`)\n# Blocks commits with uncommitted changes and no handoff in the last 24h.\nnpx -y @amirreza4710/megaman-mcp doctor --pre-commit\n`;
+function flavor(message: string): string {
+  return process.env.MEGAMAN_CLI_FLAVOR === "1" ? ` · ${message}` : "";
+}
 const HELP_TEXT = `Megaman — دستیار مدیریت قواعد و دانش پروژه
 
 Usage: megaman <command> [options]
@@ -156,7 +159,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
         ? (rest[targetsIdx + 1].split(",") as IdeTarget[])
         : undefined;
       const res = await syncRules({ targets });
-      out(`Synced ${res.results.length} target(s).`);
+      out(`Synced ${res.results.length} target(s).${flavor("One core, many tools.")}`);
       return 0;
     }
     if (cmd === "doctor") {
@@ -174,7 +177,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
           if (!hasRecentHandoff) {
             const action = isPreCommit ? "committing" : "exiting";
             out(
-              `WARNING: ${git.status.length} changed file(s) and no handoff in the last 24h. Run \`megaman handoff create --summary "<summary>"\` before ${action}.`,
+              `WARNING: ${git.status.length} changed file(s) and no handoff in the last 24h. Run \`megaman handoff create --summary "<summary>"\` before ${action}.${flavor("Discipline protects continuity.")}`,
             );
             return 1;
           }
@@ -215,7 +218,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
           },
           cwd,
         );
-        out(`Saved handoff ${saved.id} (${saved.filePath})`);
+        out(`Saved handoff ${saved.id} (${saved.filePath})${flavor("The journey remains recorded.")}`);
         return 0;
       }
       const latest = await loadLatestCheckpoint(cwd);

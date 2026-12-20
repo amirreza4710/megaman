@@ -42,6 +42,7 @@
 | [`VISUAL_MATRIX.md`](VISUAL_MATRIX.md) | ماتریس هویت بصری ۸ مؤلفه‌ای و پالت رنگی دوجهانی (`Zaun / Piltover`) |
 | [`ISLAND_TEMPLATE.md`](ISLAND_TEMPLATE.md) | قانون ایزولاسیون جزیره‌ای (Island Isolation) و بوم معماری ۶ لایه |
 | [`HANDOVER_SYSTEM_TRANSFER.md`](HANDOVER_SYSTEM_TRANSFER.md) | وضعیت زنده پروژه‌ها، چک‌پوینت‌ها و نقشه راه |
+| [`SOUL.md`](SOUL.md) | قانون رفتاری دوزبانهٔ رسمی و بسته‌بندی‌شده با Layer 1 تغییرناپذیر؛ فقط Layer 2 از طریق `SOUL.local.json` محلی و اعتبارسنجی‌شده قابل تنظیم است |
 | [`sync-megaman.ps1`](sync-megaman.ps1) | اسکریپت همگام‌سازی محلی و ابری |
 
 ## لایسنس (License)

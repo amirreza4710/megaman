@@ -20,6 +20,7 @@ const MAX_INPUT = 4096;
 const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
 const WHITELISTED_BRANCHES = new Set(["main", "develop", "release"]);
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const approvalFlavor = process.env.MEGAMAN_CLI_FLAVOR === "1" ? " · Approval keeps the core aligned." : "";
 
 function assertNotSecretResolvedPath(workspaceReal: string, resolvedTarget: string): void {
   const rel = path.relative(workspaceReal, resolvedTarget);
@@ -140,7 +141,7 @@ export function registerTools(server: McpServer): void {
   // FR-02: sync_megaman_branch (requires approval)
   server.tool(
     "sync_megaman_branch",
-    "Run git pull on a whitelisted branch. The host MUST obtain explicit user approval for this invocation before calling the tool; approval is not inferred or self-granted by Megaman.",
+    `Run git pull on a whitelisted branch. The host MUST obtain explicit user approval for this invocation before calling the tool; approval is not inferred or self-granted by Megaman.${approvalFlavor}`,
     { branchName: z.string().max(MAX_INPUT) },
     async ({ branchName }) => {
       try {

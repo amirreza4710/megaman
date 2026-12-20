@@ -159,7 +159,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
         ? (rest[targetsIdx + 1].split(",") as IdeTarget[])
         : undefined;
       const res = await syncRules({ targets });
-      out(`Synced ${res.results.length} target(s).${flavor("One core, many tools.")}`);
+      out(`Synced ${res.results.length} target(s).`);
       return 0;
     }
     if (cmd === "doctor") {

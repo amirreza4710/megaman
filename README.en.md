@@ -43,6 +43,16 @@
 | [`SOUL.md`](SOUL.md) | Official packaged bilingual constitution with immutable Layer 1; only validated Layer 2 fields are customizable through local `SOUL.local.json` |
 | [`sync-megaman.ps1`](sync-megaman.ps1) | Local and cloud synchronization script |
 
+## The Megaman Core, Naming Scale, and Newcomer Hooks
+
+Megaman carries the nostalgia of a **Variable Weapon System**: choose the right tool for each stage while keeping the moral core and human agency stable. The satellite names form a practical scale: `Megabit` is the unit of strategy and critique, `Megabyte` is the unit of executable delivery, and `Megarecords` is the accumulated project memory.
+
+For newcomers, the Cultural Trinity is spoiler-free and easy to enter: `Arcane` is a bridge between lived problems and advanced technology; `One Piece` is a model for complementary crews and independent islands; and `Naruto` is a reminder that practice and responsible growth compound over time.
+
+### SOUL Core Pillars and Local Override
+
+`SOUL.md` is the **packaged** behavioral constitution: its ethical and security Layer 1 is immutable, while Layer 2 holds a generic starter profile. Layer 2 evolves only through **Observe → Propose → Confirm**. If local tailoring is needed, create only `SOUL.local.json` in the workspace. It is optional, Git-ignored, and validated by the strict Zod schema. `SOUL.local.md` is not a runtime format because free-form text cannot enforce the Layer 2 boundary. Local configuration can never override Layer 1, approval, security, or the `AGENTS.md` repository contract.
+
 ## Install as MCP Server
 
 > Releases are signed with npm provenance via OIDC and include a CycloneDX SBOM (`sbom.cdx.json`). See [`THREAT_MODEL.md`](THREAT_MODEL.md) and [`SECURITY.md`](SECURITY.md).

@@ -104,6 +104,16 @@ cd megaman && npm install && npm run build
 ```
 Then configure: `"command": "node"`, `"args": ["/path/to/megaman/dist/index.js"]`
 
+### ChatGPT / Remote MCP (experimental)
+
+حالت اختیاری Streamable HTTP با فرمان `node dist/index.js --http` فقط چهار
+ابزار خواندنی و اسناد Markdown انتخاب‌شده را در اختیار کلاینت راه دور می‌گذارد.
+نسخه محلی stdio و ۹ ابزار آن بدون تغییر باقی می‌مانند. برای راه‌اندازی امن،
+تست و اتصال به ChatGPT با Secure MCP Tunnel یا HTTPS، راهنمای
+[Remote MCP](docs/REMOTE_MCP.md) را مطالعه کنید. این قابلیت نیاز به build همین
+نسخه دارد و تا زمان انتشار در بستهٔ npm قبلی در دسترس نیست.
+
+
 
 ## Auto-Handoff & Git Hooks (`doctor --pre-exit` / `--pre-commit`)
 

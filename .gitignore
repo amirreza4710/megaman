@@ -16,3 +16,5 @@ dist/
 .megaman/cache/
 .megaman/activity.jsonl
 .megaman/sessions/
+
+/remote-docs/

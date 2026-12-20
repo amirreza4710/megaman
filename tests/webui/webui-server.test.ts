@@ -235,7 +235,7 @@ describe("Megaman Secure WebUI Server", () => {
     const realNotePath = path.join(tmp, "docs", "real.md");
 
     fs.writeFileSync(envPath, "CANARY_SECRET=placeholder_value\n", "utf8");
-    fs.writeFileSync(keyPath, "-----BEGIN PRIVATE KEY-----\nCANARY_KEY\n", "utf8");
+    fs.writeFileSync(keyPath, "CANARY_PRIVATE_KEY_MATERIAL\n", "utf8");
     fs.writeFileSync(gitCanaryPath, "ORIGINAL_GIT_CANARY\n", "utf8");
     fs.writeFileSync(realNotePath, "# Real Note\n", "utf8");
 
@@ -325,7 +325,7 @@ describe("Megaman Secure WebUI Server", () => {
 
     // All canary files remain completely untouched
     expect(fs.readFileSync(envPath, "utf8")).toBe("CANARY_SECRET=placeholder_value\n");
-    expect(fs.readFileSync(keyPath, "utf8")).toBe("-----BEGIN PRIVATE KEY-----\nCANARY_KEY\n");
+    expect(fs.readFileSync(keyPath, "utf8")).toBe("CANARY_PRIVATE_KEY_MATERIAL\n");
     expect(fs.readFileSync(gitCanaryPath, "utf8")).toBe("ORIGINAL_GIT_CANARY\n");
     expect(fs.readFileSync(realNotePath, "utf8")).toBe("# Real Note\n");
     expect(fs.existsSync(path.join(tmp, ".git", "notes.md"))).toBe(false);

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -176,12 +176,18 @@ describe("sync_megaman_branch hardening", () => {
     const beforeConfig = await readFile(configPath);
     const beforeHead = await runGit(["rev-parse", "HEAD"], second.workspaceDir);
     const beforeStatus = await runGit(["status", "--porcelain"], second.workspaceDir);
+    const invocationTemp = path.join(first.rootDir, "invocation-temp");
+    await mkdir(invocationTemp);
+    vi.stubEnv("TMPDIR", invocationTemp);
+    vi.stubEnv("TMP", invocationTemp);
+    vi.stubEnv("TEMP", invocationTemp);
     vi.stubEnv("GIT_CONFIG_GLOBAL", configPath);
     const response = await callSyncBranch(first.workspaceDir, "main");
     expect(response.isError).not.toBe(true);
     await expect(readFile(path.join(first.workspaceDir, "review-update.txt"), "utf8")).resolves.toBe("fixture update\n");
     expect(process.env.GIT_CONFIG_GLOBAL).toBe(configPath);
     expect(await readFile(configPath)).toEqual(beforeConfig);
+    expect(await readdir(invocationTemp)).toEqual([]);
     expect((await runGit(["config", "--global", "--get", "credential.helper"], second.workspaceDir)).trim()).toBe("synthetic-manual-helper");
     expect(await runGit(["rev-parse", "HEAD"], second.workspaceDir)).toBe(beforeHead);
     expect(await runGit(["status", "--porcelain"], second.workspaceDir)).toBe(beforeStatus);

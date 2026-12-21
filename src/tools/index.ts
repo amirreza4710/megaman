@@ -19,6 +19,9 @@ import { loadSoul, renderSoulContext } from "../soul/soul-loader.js";
 const MAX_INPUT = 4096;
 const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
 const WHITELISTED_BRANCHES = new Set(["main", "develop", "release"]);
+const GIT_PULL_TIMEOUT_MS = 30_000;
+const GIT_PULL_MAX_BUFFER = 1024 * 1024;
+const EMPTY_HOOKS_PATH = process.platform === "win32" ? "NUL" : "/dev/null";
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const approvalFlavor = process.env.MEGAMAN_CLI_FLAVOR === "1" ? " · Approval keeps the core aligned." : "";
 
@@ -154,8 +157,40 @@ export function registerTools(server: McpServer): void {
         const { execFile } = await import("node:child_process");
         const { promisify } = await import("node:util");
         const exec = promisify(execFile);
-        const { stdout } = await exec("git", ["pull", "origin", branchName], { timeout: 30_000 });
-        return { content: [{ type: "text", text: stdout || "ok" }] };
+        const { stdout } = await exec(
+          "git",
+          [
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            `core.hooksPath=${EMPTY_HOOKS_PATH}`,
+            "-c",
+            "core.sshCommand=false",
+            "-c",
+            "protocol.ext.allow=never",
+            "-c",
+            "core.pager=cat",
+            "-c",
+            "diff.external=",
+            "pull",
+            "origin",
+            branchName,
+          ],
+          {
+            cwd: process.cwd(),
+            timeout: GIT_PULL_TIMEOUT_MS,
+            maxBuffer: GIT_PULL_MAX_BUFFER,
+            windowsHide: true,
+            env: {
+              ...process.env,
+              GIT_TERMINAL_PROMPT: "0",
+              GIT_CONFIG_NOSYSTEM: "1",
+            },
+          },
+        );
+        const output = stdout || "ok";
+        assertNoPromptInjection(output);
+        return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
       }

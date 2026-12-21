@@ -16,3 +16,8 @@
 - Remediation validation completed; preserve the immutable packaged-SOUL decision.
 - Localized README and responsive three-language demo cards are aligned with the mythology and two-layer SOUL model.
 - Keep package version and release metadata unchanged until an explicit release task.
+
+## Git sync follow-up candidate
+
+- Local config must be in an explicit safe profile; legitimate nonstandard configurations require human-reviewed manual Git. The local preflight is not a sandbox for global config or concurrent changes.
+- Approval is still required for every sync invocation. No automatically inferred grant.

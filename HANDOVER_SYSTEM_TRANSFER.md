@@ -66,3 +66,9 @@ npm test
 Status: validated benign filter gap on merged main; candidate blocks local configuration before pull.
 Open gap: review compatibility and full trust boundary, including global settings, SSH and concurrent config changes; no push or merge.
 Next: review the local candidate before opening a PR; cloud build, full suite (180 pass / 2 known skips), and metadata passed. Windows CI still required.
+
+## AC-19/AC-20 local handoff — 2026-12-21
+
+Status: candidate on base `25f7f01`; all 182 cloud Linux tests passed, with no skips.
+Open gap: independent CI for this local test-only candidate, including Windows.
+Next: review separately from Autopilot and any further Git sync trust-boundary work; no push or merge until approved.

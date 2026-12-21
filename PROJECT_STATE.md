@@ -21,3 +21,7 @@
 
 - Local config must be in an explicit safe profile; legitimate nonstandard configurations require human-reviewed manual Git. The local preflight is not a sandbox for global config or concurrent changes.
 - Approval is still required for every sync invocation. No automatically inferred grant.
+
+## Elevation-test candidate (local branch)
+
+- AC-19/AC-20 must fail closed when the root PowerShell source is absent. No change to the script, the sync runtime, permissions, dependency versions, or release metadata.

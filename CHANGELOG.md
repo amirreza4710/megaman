@@ -20,6 +20,9 @@ Full release notes (auto-generated from commits) are available on
 - Added opt-in `MEGAMAN_CLI_FLAVOR=1` one-line narrative footers only to human-readable handoff creation, doctor warning, and `sync_megaman_branch` approval copy; JSON outputs, schemas, and exit codes remain unchanged.
 - Excluded `SOUL.md` from RAG/vector-memory indexing, hardened Loader reads with bounded file descriptors, included the authoritative SOUL in npm packages, and removed duplicate Layer 1 rendering.
 
+### Fixed
+- Reject nonstandard repository-local Git configuration before an approval-gated sync, including executable filters, drivers, helpers and config includes; suppress unsafe pull output while acknowledging possible workspace changes.
+
 ## [0.2.6] - 2026-12-19
 
 ### Changed

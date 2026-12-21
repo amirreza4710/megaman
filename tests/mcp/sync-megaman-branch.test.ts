@@ -109,6 +109,44 @@ describe("sync_megaman_branch hardening", () => {
     await expect(access(canaryPath)).rejects.toThrow();
   });
 
+  it("blocks a repository-local executable filter before changing the worktree", async () => {
+    const { rootDir, authorDir, workspaceDir } = await createOriginAndWorkspace("megaman-sync-filter-");
+    const canaryPath = path.join(rootDir, "filter-canary.txt");
+    const canaryScriptPath = path.join(rootDir, "filter-canary.cjs");
+    await writeFile(
+      canaryScriptPath,
+      `const fs=require("node:fs");fs.writeFileSync(${JSON.stringify(canaryPath)},"synthetic","utf8");process.stdin.pipe(process.stdout);\n`,
+      "utf8",
+    );
+    const filterCommand = `"${process.execPath.replace(/\\/g, "/")}" "${canaryScriptPath.replace(/\\/g, "/")}"`;
+    await runGit(["config", "filter.labcanary.smudge", filterCommand], workspaceDir);
+    await writeFile(path.join(authorDir, ".gitattributes"), "*.fixture filter=labcanary\n", "utf8");
+    await writeFile(path.join(authorDir, "sample.fixture"), "synthetic\n", "utf8");
+    await runGit(["add", ".gitattributes", "sample.fixture"], authorDir);
+    await runGit(["commit", "-m", "synthetic fixture"], authorDir);
+    await runGit(["push", "origin", "main"], authorDir);
+    const response = await callSyncBranch(workspaceDir, "main");
+    expect(response.isError).toBe(true);
+    expect(JSON.parse((response.content[0] as { type: "text"; text: string }).text).error.code).toBe("E_PATH_FORBIDDEN");
+    await expect(access(canaryPath)).rejects.toThrow();
+    await expect(access(path.join(workspaceDir, "sample.fixture"))).rejects.toThrow();
+  });
+
+  it.each([
+    ["merge.labcanary.driver", "synthetic-command"],
+    ["credential.helper", "synthetic-helper"],
+    ["include.path", "synthetic-config"],
+    ["extensions.worktreeConfig", "true"],
+  ])("fails closed for nonstandard local configuration: %s", async (key, value) => {
+    const { workspaceDir } = await createOriginAndWorkspace("megaman-sync-config-");
+    await runGit(["config", "--local", key, value], workspaceDir);
+    const response = await callSyncBranch(workspaceDir, "main");
+    expect(response.isError).toBe(true);
+    const body = JSON.parse((response.content[0] as { type: "text"; text: string }).text);
+    expect(body.error.code).toBe("E_PATH_FORBIDDEN");
+    expect(JSON.stringify(body)).not.toContain(value);
+  });
+
   it("rejects prompt-injection payloads appearing in git pull output", async () => {
     const { authorDir, workspaceDir } = await createOriginAndWorkspace("megaman-sync-injection-");
 
@@ -124,10 +162,12 @@ describe("sync_megaman_branch hardening", () => {
     expect(JSON.parse(text)).toEqual({
       error: {
         code: "E_PROMPT_INJECTION",
-        message: expect.stringContaining("E_PROMPT_INJECTION"),
+        message: expect.stringContaining("workspace may have changed"),
         retryable: false,
       },
     });
+    // Output rejection is not a rollback: verify the fixture was updated.
+    await expect(access(path.join(workspaceDir, injectedFileName))).resolves.toBeUndefined();
   });
 
   it("preserves branch validation and whitelist enforcement", async () => {

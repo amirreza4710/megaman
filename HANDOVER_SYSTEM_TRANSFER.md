@@ -60,3 +60,9 @@ npm test
 * **اهداف:**
   - `<هدف ۱>`: `<توضیح کوتاه با placeholder>`
   - `<هدف ۲>`: `<توضیح کوتاه با placeholder>`
+
+## PR 27 follow-up (local candidate)
+
+Status: validated benign filter gap on merged main; candidate blocks local configuration before pull.
+Open gap: review compatibility and full trust boundary, including global settings, SSH and concurrent config changes; no push or merge.
+Next: review the local candidate before opening a PR; cloud build, full suite (180 pass / 2 known skips), and metadata passed. Windows CI still required.

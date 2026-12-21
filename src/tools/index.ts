@@ -19,6 +19,23 @@ import { loadSoul, renderSoulContext } from "../soul/soul-loader.js";
 const MAX_INPUT = 4096;
 const BRANCH_REGEX = /^[a-zA-Z0-9_./-]{1,100}$/;
 const WHITELISTED_BRANCHES = new Set(["main", "develop", "release"]);
+// Repository-local configuration is untrusted. Permit only ordinary clone
+// metadata and keys whose execution-capable values are overridden below.
+// A non-standard setup can still use a separately reviewed/manual Git flow.
+const SAFE_LOCAL_GIT_KEYS = new Set([
+  "core.repositoryformatversion", "core.filemode", "core.bare",
+  "core.logallrefupdates", "core.ignorecase", "core.precomposeunicode",
+  "core.symlinks", "core.autocrlf", "core.eol", "core.safecrlf",
+  "core.fsmonitor", "core.hookspath", "core.sshcommand", "core.pager",
+  "diff.external", "protocol.ext.allow", "user.name", "user.email",
+  "pull.ff", "pull.rebase",
+]);
+function isSafeLocalGitKey(key: string): boolean {
+  const normalized = key.toLowerCase();
+  return SAFE_LOCAL_GIT_KEYS.has(normalized) ||
+    /^remote\.[a-z0-9_.-]+\.(url|fetch|pushurl)$/.test(normalized) ||
+    /^branch\.[a-z0-9_./-]+\.(remote|merge|rebase)$/.test(normalized);
+}
 const GIT_PULL_TIMEOUT_MS = 30_000;
 const GIT_PULL_MAX_BUFFER = 1024 * 1024;
 const EMPTY_HOOKS_PATH = process.platform === "win32" ? "NUL" : "/dev/null";
@@ -157,6 +174,29 @@ export function registerTools(server: McpServer): void {
         const { execFile } = await import("node:child_process");
         const { promisify } = await import("node:util");
         const exec = promisify(execFile);
+        const gitOptions = {
+          cwd: process.cwd(),
+          timeout: GIT_PULL_TIMEOUT_MS,
+          maxBuffer: GIT_PULL_MAX_BUFFER,
+          windowsHide: true,
+          env: {
+            ...process.env,
+            GIT_TERMINAL_PROMPT: "0",
+            GIT_CONFIG_NOSYSTEM: "1",
+          },
+        };
+        // Do not follow include/includeIf or return configuration values to the
+        // client. Unknown local keys (including filters, drivers, helpers and
+        // worktree-config extensions) block before any pull is attempted.
+        const { stdout: configKeys } = await exec(
+          "git",
+          ["config", "--local", "--no-includes", "--name-only", "--null", "--list"],
+          gitOptions,
+        );
+        const keys = configKeys.split("\0").filter(Boolean);
+        if (keys.some((key) => !isSafeLocalGitKey(key))) {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Repository-local Git configuration is outside the approved sync profile; review it before using Git manually");
+        }
         const { stdout } = await exec(
           "git",
           [
@@ -169,6 +209,18 @@ export function registerTools(server: McpServer): void {
             "-c",
             "protocol.ext.allow=never",
             "-c",
+            "protocol.allow=never",
+            "-c",
+            "protocol.file.allow=user",
+            "-c",
+            "protocol.https.allow=always",
+            "-c",
+            "protocol.http.allow=always",
+            "-c",
+            "protocol.ssh.allow=always",
+            "-c",
+            "protocol.git.allow=always",
+            "-c",
             "core.pager=cat",
             "-c",
             "diff.external=",
@@ -176,20 +228,18 @@ export function registerTools(server: McpServer): void {
             "origin",
             branchName,
           ],
-          {
-            cwd: process.cwd(),
-            timeout: GIT_PULL_TIMEOUT_MS,
-            maxBuffer: GIT_PULL_MAX_BUFFER,
-            windowsHide: true,
-            env: {
-              ...process.env,
-              GIT_TERMINAL_PROMPT: "0",
-              GIT_CONFIG_NOSYSTEM: "1",
-            },
-          },
+          gitOptions,
         );
         const output = stdout || "ok";
-        assertNoPromptInjection(output);
+        try {
+          assertNoPromptInjection(output);
+        } catch (error) {
+          if (error instanceof SecurityError && error.code === "E_PROMPT_INJECTION") {
+            // The pull has already run. An error here is not a rollback.
+            throw new SecurityError("E_PROMPT_INJECTION", "Git pull completed but its output was blocked; the workspace may have changed. Inspect status before any retry.");
+          }
+          throw error;
+        }
         return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");

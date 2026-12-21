@@ -57,7 +57,7 @@
 | **T-04** | **دسترسی به فایل‌های غیر-`.md`** (`.env`, `.git/config`, `secrets.json`) | WebUI + MCP | اعمال لیست سفید اکید پسوند `.md` در API فایل‌های WebUI و ابزارهای خواندن سند | `tests/webui/webui-server.test.ts` |
 | **T-05** | **XSS در پیش‌نمایش Markdown / Frontmatter** | WebUI | فرار دادن تمام کاراکترهای HTML (`escHtml`) پیش از رندر، حذف BOM/CRLF پیش از پارس Frontmatter، و **Strict CSP** (`script-src 'self'` / بدون CDN خارجی) | `tests/webui/frontmatter-crlf.test.ts` |
 | **T-06** | **افشای شبکه محلی (LAN Exposure)** | WebUI | بایند اجباری سرور HTTP فقط روی `127.0.0.1` و Fallback ایمن پورت در `EACCES`/`EADDRINUSE` | `tests/webui/cli-ui-and-fallback.test.ts` |
-| **T-07** | **تزریق دستور (Command Injection) یا اجرای Git بدون رضایت** | MCP (`sync_megaman_branch`) | approval صریح میزبان برای هر invocation؛ نمایش branch و اثر عملیات پیش از call؛ اعتبارسنجی نام شاخه و اجرای امن بدون Shell Interpolation | `tests/security/`, `tests/mcp/manifest-sync.test.ts` |
+| **T-07** | **تزریق دستور (Command Injection) یا اجرای Git بدون رضایت** | MCP (`sync_megaman_branch`) | approval صریح میزبان برای هر invocation؛ نمایش branch و اثر عملیات پیش از call؛ اعتبارسنجی نام شاخه و اجرای بدون Shell Interpolation؛ پیش‌بررسی نام کلیدهای config محلی بدون include، رد تنظیمات خارج از پروفایل و محدودسازی transport | `tests/security/`, `tests/mcp/manifest-sync.test.ts`, `tests/mcp/sync-megaman-branch.test.ts` |
 | **T-08** | **نشت داده یا تله‌متری ناخواسته** | کل سیستم | معماری ۱۰۰٪ محلی (Local-First)؛ صفر درخواست به سرورهای خارجی یا CDN | بازبینی کد + CSP |
 | **T-09** | **دستکاری زنجیره تأمین (Supply Chain)** | npm / CI | انتشار خودکار از GitHub Actions با **npm OIDC Provenance** | `.github/workflows/` |
 | **T-10** | **Prompt Injection در نتایج RAG** | MCP (`search_knowledge`) | اسکن محتوای chunkهای بازگردانده‌شده با `assertNoPromptInjection`؛ محتوای مشکوک با `E_PROMPT_INJECTION` رد می‌شود | `tests/security/promptInjection.test.ts` |
@@ -69,3 +69,6 @@
 ### محدودیت منابع RAG
 
 برای جلوگیری از مصرف کنترل‌نشدهٔ CPU، حافظه و دیسک، indexer سقف ۱۰٬۰۰۰ فایل Markdown، حداکثر ۱ MiB برای هر فایل و ۲۰ MiB برای کل pass را اعمال می‌کند. عبور از هر سقف با `E_RESOURCE_LIMIT` متوقف می‌شود. passهای هم‌زمان برای هر workspace با mutex سریالی می‌شوند و فایل index با write-then-rename ذخیره می‌شود.
+
+### مرز باقی‌ماندهٔ Git sync
+پیش‌بررسی config محلی به‌تنهایی sandbox نیست؛ تنظیمات global، محیط اجرای Git، تغییر هم‌زمان workspace و origin باید تحت کنترل میزبان مورد اعتماد باشند. اجرای sync روی مخزن نامطمئن مجاز نیست. مسدودشدن خروجی پس از pull به معنی rollback نیست. تأیید صریح هر invocation همچنان الزامی است.

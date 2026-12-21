@@ -19,3 +19,7 @@ Megaman v0.2.6 is the baseline. The SOUL architecture milestone provides an immu
 ## Next step
 
 Open the PR review for the narrative/demo completion while preserving package version `0.2.6` and all MCP/CLI security contracts.
+
+## Post-merge #27 follow-up (local candidate)
+
+- Base `2f0cfcf`: benign local filter canary reproduced execution despite the original overrides. The candidate preflights local configuration keys, rejects nonstandard configuration before pull, and clarifies that blocked output is not rollback. Local Linux verification: 8 focused sync regressions and 180 full-suite tests passed (2 known elevation-path skips); build and metadata check passed. Windows and independent CI for this candidate remain unverified; no release or merge.

@@ -95,3 +95,8 @@
 - **رفتار مورد انتظار:** رد نام شاخه نامعتبر و جلوگیری از اجرای دستور شل
 - **تست خودکار:** `tests/security/`
 - **وضعیت:** Verified
+
+### رگرسیون تکمیلی AC-07: Git config محلی اجرایی
+- تهدید: T-07. یک مخزن ساختگی، فیلتر محلی تعریف می‌کند؛ قبل از اصلاح، canary بی‌ضرر هنگام pull اجرا شد.
+- معیار: `E_PATH_FORBIDDEN` قبل از pull؛ نه canary محلی ایجاد شود، نه فایل مقصد تغییر کند. کلیدهای merge driver، credential helper، include و worktree config نیز رد شوند.
+- تست: `tests/mcp/sync-megaman-branch.test.ts`. این پوشش محیط global و شرایط تغییر هم‌زمان config را اثبات نمی‌کند.

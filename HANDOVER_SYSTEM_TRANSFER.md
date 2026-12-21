@@ -78,7 +78,7 @@ Next: review separately from Autopilot and any further Git sync trust-boundary w
 Status: two benign fixture regressions reproduced inherited global and config-env
 filters on merged #29; targeted mitigation passes both and prior sync tests.
 Open gap: review the intentional global-config compatibility trade-off, verify
-Windows CI, check actual host auth/LFS/checkout profile before adoption, and disposition origin/SSH and concurrent mutation trust boundaries. The added two-workspace test verifies the global file, parent env, manual Git config and unrelated workspace are unchanged.
+Windows CI rerun (initial null-device implementation failed on Windows; regular empty config file replaces it), check actual host auth/LFS/checkout profile before adoption, and disposition origin/SSH and concurrent mutation trust boundaries. The added two-workspace test verifies the global file, parent env, manual Git config and unrelated workspace are unchanged.
 Next: review the isolated candidate; no push, merge, real sync or release without
 explicit approval. The separate roadmap documentation candidate is not included
 in this branch.

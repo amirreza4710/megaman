@@ -107,7 +107,7 @@
 - Expected: the marker is absent and the ordinary fixture update succeeds.
   On merged #29 both new assertions failed because the marker existed;
   with the candidate, both passed. Existing local-config, branch and output
-  guards remain tested in the same suite. A separate two-workspace fixture confirms global file bytes, parent environment, manual Git config, and unrelated workspace HEAD/status are unchanged.
+  guards remain tested in the same suite. A separate two-workspace fixture confirms global file bytes, parent environment, manual Git config, and unrelated workspace HEAD/status are unchanged; the private temporary config directory is removed.
 - Test: `tests/mcp/sync-megaman-branch.test.ts`. This is not a claim that
   origin authenticity, SSH compatibility, other environment variables or
   concurrent configuration changes are covered.

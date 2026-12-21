@@ -28,7 +28,7 @@
 
 ## P0-04 candidate decision (not adopted)
 
-- Suppress host-global and inherited Git config overrides within the tool's
+- Suppress host-global and inherited Git config overrides with an empty private regular config file within the tool's
   subprocess only. This may reject workflows depending on global auth,
   URL rewrites, LFS/checkout filters, line endings or safe-directory settings; use separately reviewed manual Git. The tool does not modify the parent Git configuration or other workspaces.
 - Preserve approval and local preflight. Do not claim origin or SSH authenticity,

@@ -77,7 +77,8 @@
 The local allowlist alone does not cover executable Git filters from global
 configuration or GIT_CONFIG environment overrides. Two benign synthetic fixtures
 reproduced this behavior on the merged PR #29 baseline. The candidate uses an
-empty global config source and drops inherited GIT_CONFIG variables for both
+private, per-invocation empty regular config file (not a platform-specific null
+device) and drops inherited GIT_CONFIG variables for both
 preflight and pull. This intentionally prevents global credential helpers,
 URL rewrites, trusted-directory exceptions, custom filter settings (including Git LFS), and
 global checkout/line-ending settings from being inherited. Some otherwise

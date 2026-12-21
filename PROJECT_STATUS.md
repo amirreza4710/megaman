@@ -33,7 +33,7 @@ Open the PR review for the narrative/demo completion while preserving package ve
 
 - Base: merged #29 `bf5b636`. Two synthetic local marker tests failed on
   the baseline, then passed after isolating global/config-env sources.
-- Local Linux verification: 11 focused tests and 185 full-suite tests (34 files, no skips), build, metadata, audit (0 vulnerabilities) and diff check passed.
+- Initial PR #30 Windows CI failed in 10 sync tests with E_INTERNAL when using the Windows null-device path. The candidate now uses a private empty regular config file per invocation; Windows re-verification is required. Local Linux verification: 11 focused tests and 185 full-suite tests (34 files, no skips), build, metadata, audit (0 vulnerabilities) and diff check passed.
 - The existing local allowlist and per-invocation approval contract remain.
   Local only; no live sync, remote change, Windows validation or release.
 - Independent review: confirm compatibility trade-off for repositories using

@@ -2,9 +2,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { lstatSync, realpathSync, statSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { devNull } from "node:os";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isContainedWithin, validateDocName } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
@@ -165,6 +165,7 @@ export function registerTools(server: McpServer): void {
     `Run git pull on a whitelisted branch. The host MUST obtain explicit user approval for this invocation before calling the tool; approval is not inferred or self-granted by Megaman.${approvalFlavor}`,
     { branchName: z.string().max(MAX_INPUT) },
     async ({ branchName }) => {
+      let configDir: string | undefined;
       try {
         if (!BRANCH_REGEX.test(branchName)) {
           throw new SecurityError("E_INPUT_INVALID", "Invalid branch name");
@@ -175,6 +176,12 @@ export function registerTools(server: McpServer): void {
         const { execFile } = await import("node:child_process");
         const { promisify } = await import("node:util");
         const exec = promisify(execFile);
+        // A regular empty file works on Git for Windows as well as POSIX.
+        // Node's Windows null-device path caused Git config to fail in CI.
+        // Create it outside the repository, exclusively, for this invocation.
+        configDir = await mkdtemp(path.join(tmpdir(), "megaman-git-config-"));
+        const emptyGlobalConfig = path.join(configDir, "empty.gitconfig");
+        await writeFile(emptyGlobalConfig, "", { flag: "wx", mode: 0o600 });
         const gitOptions = {
           cwd: process.cwd(),
           timeout: GIT_PULL_TIMEOUT_MS,
@@ -190,7 +197,7 @@ export function registerTools(server: McpServer): void {
             )),
             GIT_TERMINAL_PROMPT: "0",
             GIT_CONFIG_NOSYSTEM: "1",
-            GIT_CONFIG_GLOBAL: devNull,
+            GIT_CONFIG_GLOBAL: emptyGlobalConfig,
           },
         };
         // Do not follow include/includeIf or return configuration values to the
@@ -251,6 +258,12 @@ export function registerTools(server: McpServer): void {
         return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
+      } finally {
+        if (configDir) {
+          // Only the private, per-invocation empty config is removed.
+          // Cleanup failure must not misreport a pull that already completed.
+          await rm(configDir, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
+        }
       }
     },
   );

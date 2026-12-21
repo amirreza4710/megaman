@@ -72,3 +72,23 @@
 
 ### مرز باقی‌ماندهٔ Git sync
 پیش‌بررسی config محلی به‌تنهایی sandbox نیست؛ تنظیمات global، محیط اجرای Git، تغییر هم‌زمان workspace و origin باید تحت کنترل میزبان مورد اعتماد باشند. اجرای sync روی مخزن نامطمئن مجاز نیست. مسدودشدن خروجی پس از pull به معنی rollback نیست. تأیید صریح هر invocation همچنان الزامی است.
+
+### P0-04 local candidate: inherited Git configuration
+The local allowlist alone does not cover executable Git filters from global
+configuration or GIT_CONFIG environment overrides. Two benign synthetic fixtures
+reproduced this behavior on the merged PR #29 baseline. The candidate uses an
+empty global config source and drops inherited GIT_CONFIG variables for both
+preflight and pull. This intentionally prevents global credential helpers,
+URL rewrites, trusted-directory exceptions, custom filter settings (including Git LFS), and
+global checkout/line-ending settings from being inherited. Some otherwise
+legitimate repositories may therefore require manual Git after explicit review;
+checkout semantics can differ when global settings are intentionally ignored.
+A two-workspace fixture verifies that the original global file, parent
+environment, manual Git configuration read and unrelated workspace remain
+unchanged. Windows and private/SSH authentication compatibility are not
+verified; independently review the actual host profile before adoption.
+This is not process sandboxing: the configured origin, other environment
+variables, trusted Git executable, working tree and concurrent config changes
+remain host trust boundaries. The existing SSH command override means SSH
+transport support must not be inferred; no live SSH or remote-origin test was
+performed. No real sync or permission change occurred.

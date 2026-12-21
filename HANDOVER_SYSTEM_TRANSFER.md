@@ -72,3 +72,13 @@ Next: review the local candidate before opening a PR; cloud build, full suite (1
 Status: candidate on base `25f7f01`; all 182 cloud Linux tests passed, with no skips.
 Open gap: independent CI for this local test-only candidate, including Windows.
 Next: review separately from Autopilot and any further Git sync trust-boundary work; no push or merge until approved.
+
+## P0-04 local security handoff — 2026-12-21
+
+Status: two benign fixture regressions reproduced inherited global and config-env
+filters on merged #29; targeted mitigation passes both and prior sync tests.
+Open gap: review the intentional global-config compatibility trade-off, verify
+Windows CI, check actual host auth/LFS/checkout profile before adoption, and disposition origin/SSH and concurrent mutation trust boundaries. The added two-workspace test verifies the global file, parent env, manual Git config and unrelated workspace are unchanged.
+Next: review the isolated candidate; no push, merge, real sync or release without
+explicit approval. The separate roadmap documentation candidate is not included
+in this branch.

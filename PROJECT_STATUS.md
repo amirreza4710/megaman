@@ -28,3 +28,14 @@ Open the PR review for the narrative/demo completion while preserving package ve
 
 - Reapplied the AC-19/AC-20 path correction on merged PR #28 base `25f7f01`; the tests resolve the root PowerShell script independently of the working directory.
 - Local cloud Linux: 34 test files / 182 tests passed, no skips; the intentional missing-file test failed both checks, then the original script was restored unchanged. Build and metadata passed. This remains an unmerged candidate pending independent CI.
+
+## P0-04 inherited Git config candidate — 2026-12-21
+
+- Base: merged #29 `bf5b636`. Two synthetic local marker tests failed on
+  the baseline, then passed after isolating global/config-env sources.
+- Local Linux verification: 11 focused tests and 185 full-suite tests (34 files, no skips), build, metadata, audit (0 vulnerabilities) and diff check passed.
+- The existing local allowlist and per-invocation approval contract remain.
+  Local only; no live sync, remote change, Windows validation or release.
+- Independent review: confirm compatibility trade-off for repositories using
+  global credential helpers/URL rewrites, LFS and checkout settings; a two-workspace fixture verifies no change to manual Git config or unrelated workspace. Origin/SSH and concurrent mutation
+  remain open trust boundaries.

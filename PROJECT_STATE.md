@@ -25,3 +25,12 @@
 ## Elevation-test candidate (local branch)
 
 - AC-19/AC-20 must fail closed when the root PowerShell source is absent. No change to the script, the sync runtime, permissions, dependency versions, or release metadata.
+
+## P0-04 candidate decision (not adopted)
+
+- Suppress host-global and inherited Git config overrides within the tool's
+  subprocess only. This may reject workflows depending on global auth,
+  URL rewrites, LFS/checkout filters, line endings or safe-directory settings; use separately reviewed manual Git. The tool does not modify the parent Git configuration or other workspaces.
+- Preserve approval and local preflight. Do not claim origin or SSH authenticity,
+  race-free config or general process sandboxing. Independent Windows CI and
+  owner review remain outstanding.

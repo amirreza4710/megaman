@@ -100,3 +100,14 @@
 - تهدید: T-07. یک مخزن ساختگی، فیلتر محلی تعریف می‌کند؛ قبل از اصلاح، canary بی‌ضرر هنگام pull اجرا شد.
 - معیار: `E_PATH_FORBIDDEN` قبل از pull؛ نه canary محلی ایجاد شود، نه فایل مقصد تغییر کند. کلیدهای merge driver، credential helper، include و worktree config نیز رد شوند.
 - تست: `tests/mcp/sync-megaman-branch.test.ts`. این پوشش محیط global و شرایط تغییر هم‌زمان config را اثبات نمی‌کند.
+
+### AC-07 additional regression: inherited Git config (local candidate)
+- Threat: T-07. A synthetic temporary global file or injected configuration
+  activates an inert filter that writes a local marker during a fixture pull.
+- Expected: the marker is absent and the ordinary fixture update succeeds.
+  On merged #29 both new assertions failed because the marker existed;
+  with the candidate, both passed. Existing local-config, branch and output
+  guards remain tested in the same suite. A separate two-workspace fixture confirms global file bytes, parent environment, manual Git config, and unrelated workspace HEAD/status are unchanged.
+- Test: `tests/mcp/sync-megaman-branch.test.ts`. This is not a claim that
+  origin authenticity, SSH compatibility, other environment variables or
+  concurrent configuration changes are covered.

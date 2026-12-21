@@ -4,6 +4,7 @@ import { z } from "zod";
 import { lstatSync, realpathSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { devNull } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isContainedWithin, validateDocName } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
@@ -180,9 +181,16 @@ export function registerTools(server: McpServer): void {
           maxBuffer: GIT_PULL_MAX_BUFFER,
           windowsHide: true,
           env: {
-            ...process.env,
+            // Use the same restricted config source for inspection and pull.
+            // Global filters and environment-injected config can otherwise run
+            // commands even when the repository-local key preflight succeeds.
+            // Do not mutate the parent process or any user's Git configuration.
+            ...Object.fromEntries(Object.entries(process.env).filter(
+              ([key]) => !/^GIT_CONFIG(?:_|$)/i.test(key),
+            )),
             GIT_TERMINAL_PROMPT: "0",
             GIT_CONFIG_NOSYSTEM: "1",
+            GIT_CONFIG_GLOBAL: devNull,
           },
         };
         // Do not follow include/includeIf or return configuration values to the

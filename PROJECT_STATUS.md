@@ -23,3 +23,8 @@ Open the PR review for the narrative/demo completion while preserving package ve
 ## Post-merge #27 follow-up (local candidate)
 
 - Base `2f0cfcf`: benign local filter canary reproduced execution despite the original overrides. The candidate preflights local configuration keys, rejects nonstandard configuration before pull, and clarifies that blocked output is not rollback. Local Linux verification: 8 focused sync regressions and 180 full-suite tests passed (2 known elevation-path skips); build and metadata check passed. Windows and independent CI for this candidate remain unverified; no release or merge.
+
+## Security regression coverage candidate — 2026-12-21
+
+- Reapplied the AC-19/AC-20 path correction on merged PR #28 base `25f7f01`; the tests resolve the root PowerShell script independently of the working directory.
+- Local cloud Linux: 34 test files / 182 tests passed, no skips; the intentional missing-file test failed both checks, then the original script was restored unchanged. Build and metadata passed. This remains an unmerged candidate pending independent CI.

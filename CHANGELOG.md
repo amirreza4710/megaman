@@ -22,6 +22,7 @@ Full release notes (auto-generated from commits) are available on
 
 ### Fixed
 - Reject nonstandard repository-local Git configuration before an approval-gated sync, including executable filters, drivers, helpers and config includes; suppress unsafe pull output while acknowledging possible workspace changes.
+- Run AC-19 and AC-20 against the root PowerShell sync script; fail if the script is missing instead of silently skipping the security gate.
 
 ## [0.2.6] - 2026-12-19
 

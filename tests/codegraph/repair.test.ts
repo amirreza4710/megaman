@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { indexCodeGraph } from "../../src/codegraph/indexer.js";
@@ -9,7 +9,9 @@ const dirs: string[]=[];
 async function fixture() {
   const root=await mkdtemp(path.join(os.tmpdir(),"megaman-codegraph-repair-"));
   dirs.push(root);
-  return root;
+  // Windows TEMP can use an 8.3 alias; explicitly configured DB paths must
+  // be canonical. Keep runtime link rejection intact and exercise the intended guard.
+  return realpath(root);
 }
 afterEach(async () => {
   vi.unstubAllEnvs();

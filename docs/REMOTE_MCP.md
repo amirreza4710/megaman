@@ -1,11 +1,38 @@
 # Megaman Remote MCP (Streamable HTTP) — experimental
 
-The normal local MCP server remains **stdio** with all nine tools. The opt-in
-HTTP server is a separate, read-only knowledge snapshot for ChatGPT and other
+The normal local MCP server remains **stdio** with all eleven tools. The legacy
+`--http` loopback server is a separate, read-only knowledge snapshot for ChatGPT and other
 remote MCP clients. It never executes Git, creates handoffs, syncs rules,
 scans the live workspace, loads a disk index, or writes telemetry/cache files.
 
-## Build and run locally
+## Phase 2A private service
+
+Set `MEGAMAN_TRANSPORT=http` and run `node dist/index.js` without `--http`.
+This binds all interfaces on `PORT` (fallback `MEGAMAN_HTTP_PORT`, then 4711).
+Use one private replica behind TLS. Inject `MEGAMAN_AUTH_TOKEN` as a host
+secret generated from 32 random bytes encoded in hex. Never put it in config.
+Set `MEGAMAN_HTTP_DOCS_DIR` to an absolute directory and `MEGAMAN_HTTP_DOCS`
+to a comma-separated list of reviewed Markdown filenames. Missing credentials
+or document configuration prevent startup. Browser access requires explicit
+comma-separated HTTPS origins in `MEGAMAN_HTTP_ORIGINS`. Clients without
+an Origin header still require bearer authentication for MCP.
+
+Send JSON-RPC POSTs to `/mcp` with Authorization Bearer, Content-Type
+`application/json` and Accept `application/json, text/event-stream`.
+Stateless responses use SSE over POST. The service accepts 64 KiB per body,
+eight concurrent requests and 120 requests per minute across the replica.
+Unauthenticated GET `/healthz` checks liveness only. Allowed browser
+preflights require no token and dispatch no MCP calls.
+
+The entire remote allowlist is `get_project_status`, `read_megaman_doc`,
+`search_knowledge`, `get_related_notes` (in-memory snapshot), plus
+`codegraph_lookup` and `codegraph_blast_radius` (existing read-only graph).
+Provision the graph separately for the same workspace at the host setting
+`MEGAMAN_CODEGRAPH_DB_PATH=/var/lib/megaman/codegraph.sqlite`.
+Missing graphs cause query errors. No client can select a DB or run SQL.
+All token holders share this one workspace. Keep projects isolated.
+
+## Build and run the legacy loopback snapshot locally
 
 Prerequisite: Node.js 22+. Build this revision before using the new flag; the
 published v0.2.6 package does not gain this capability until a release is made.

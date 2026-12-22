@@ -39,3 +39,6 @@ Open the PR review for the narrative/demo completion while preserving package ve
 - Independent review: confirm compatibility trade-off for repositories using
   global credential helpers/URL rewrites, LFS and checkout settings; a two-workspace fixture verifies no change to manual Git config or unrelated workspace. Origin/SSH and concurrent mutation
   remain open trust boundaries.
+
+
+**Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.

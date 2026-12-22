@@ -34,3 +34,6 @@
 - Preserve approval and local preflight. Do not claim origin or SSH authenticity,
   race-free config or general process sandboxing. Independent Windows CI and
   owner review remain outstanding.
+
+
+**Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.

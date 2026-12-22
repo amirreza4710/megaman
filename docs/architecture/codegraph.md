@@ -4,8 +4,8 @@ This local, optional graph is an auxiliary and incomplete map, not authorization
 or proof that a change is safe. Explicitly run `npm run build` and
 `npm run codegraph:index` from the repository root (or installed
 `megaman-codegraph-index`). No scan occurs on MCP startup or tools/list.
-The existing stdio transport exposes two read-only query tools, not the
-existing HTTP endpoint. Both return snapshot identifiers and bounded results.
+The stdio and [authenticated HTTP](../REMOTE_MCP.md) transports expose two
+read-only query tools. The legacy loopback snapshot excludes them. Both return snapshot identifiers and bounded results.
 
 The conservative lexical scanner recognizes relative static JS/TS module
 edges and simple exported names, not a complete grammar. It omits JSX/TSX

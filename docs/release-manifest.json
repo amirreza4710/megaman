@@ -5,7 +5,7 @@
     "mcp-manifest.json",
     "CHANGELOG.md"
   ],
-  "toolCount": 9,
+  "toolCount": 11,
   "tools": [
     {
       "name": "read_megaman_doc",
@@ -41,6 +41,14 @@
     },
     {
       "name": "audit_rule_conflicts",
+      "requires_approval": false
+    },
+    {
+      "name": "codegraph_lookup",
+      "requires_approval": false
+    },
+    {
+      "name": "codegraph_blast_radius",
       "requires_approval": false
     }
   ],

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "volumes": ["/var/lib/megaman"],
+  "env": {
+    "MEGAMAN_CODEGRAPH_DB_PATH": "/var/lib/megaman/codegraph.sqlite"
+  }
+}

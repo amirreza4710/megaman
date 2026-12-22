@@ -14,15 +14,15 @@ describe("Release Metadata Auto-Sync", () => {
     expect(out).toContain("100% synchronized");
   });
 
-  it("generates docs/release-manifest.json matching package.json, 9 MCP tools, and v0.2.0..v0.2.2", () => {
+  it("generates docs/release-manifest.json matching package.json, 11 MCP tools, and v0.2.0..v0.2.2", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
     const manifest = JSON.parse(
       fs.readFileSync(path.join(ROOT, "docs/release-manifest.json"), "utf8")
     );
 
     expect(manifest.version).toBe(pkg.version);
-    expect(manifest.toolCount).toBe(9);
-    expect(manifest.tools).toHaveLength(9);
+    expect(manifest.toolCount).toBe(11);
+    expect(manifest.tools).toHaveLength(11);
     expect(manifest.cliCommands).toEqual(["index", "ui", "sync", "doctor", "lint", "handoff"]);
 
     const versions = manifest.releases.map((r: { version: string }) => r.version);

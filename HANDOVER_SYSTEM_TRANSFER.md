@@ -96,3 +96,10 @@ Open gap: independent Windows/Code Scanning, target-host compatibility, exact or
 Next: review the diff and evidence independently before push/merge; never run or retry real sync without explicit approval.
 
 **Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).
+
+## Checkpoint-store save containment (MM-STITCH-PILOT-01 — Draft PR)
+
+- Status: Draft PR candidate on base `67d25ac8efc3a7b3acadd76782f337a25a65131d`; `saveCheckpoint` in `src/handoff/checkpoint-store.ts` now validates `.megaman` and `.megaman/sessions` before creation and again before exclusive write, rejecting links, junctions, dangling links, and collisions with `E_PATH_FORBIDDEN`, and closing file handles / cleaning up partial files in `finally`.
+- Verification: local Linux passed 3 handoff test files (23 tests, 0 skips), full suite (43 files / 265 tests, 0 skips), build, metadata sync check, `npm audit --audit-level=high`, and `git diff --check`.
+- Open gap / residual risk: concurrent parent-directory replacement remains a residual TOCTOU race (`O_NOFOLLOW` only guards the final component on POSIX and is not a sandbox); independent Windows/Ubuntu CI and CodeQL code-scanning checks must pass before marking the Draft PR ready for review.
+- Next: review the Draft PR after Windows/Ubuntu CI and CodeQL checks are green; do not merge, release, or run real sync without explicit approval.

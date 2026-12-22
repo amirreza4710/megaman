@@ -122,3 +122,9 @@ workspace/remote identity and prevent concurrent checkout mutation. A
 successful fetch before a failed fast-forward may still update Git metadata.
 Do not run on an untrusted/shared mutable checkout. A new approval protocol
 that binds exact workspace, origin and commit must be reviewed separately.
+
+### Checkpoint-store save containment (CWE-59, T-03 — MM-STITCH-PILOT-01)
+
+`saveCheckpoint` in `src/handoff/checkpoint-store.ts` validates each parent directory (`.megaman` and `.megaman/sessions`) against the canonical workspace root before non-recursive creation and again before opening the target checkpoint file. Existing symlinks, Windows junctions, dangling links, non-directory parent collisions, and colliding or unsafe final targets are rejected with structured `E_PATH_FORBIDDEN` without leaking host paths or creating/overwriting outside files. Checkpoint creation uses exclusive open flags (`O_WRONLY | O_CREAT | O_EXCL`, plus `O_NOFOLLOW` on POSIX with portable `0` fallback on Windows), verifies `fdStat.isFile()`, and closes handles / removes newly created partial files in `finally`.
+
+**Residual risk:** This control is defense-in-depth for trusted local workspaces, not a filesystem sandbox. `O_NOFOLLOW` only protects the final path component on POSIX (and is unavailable on Windows); it does not protect parent directory components (`.megaman` or `.megaman/sessions`) against a concurrent local attacker replacing a parent directory between validation and `mkdir`/`open`.

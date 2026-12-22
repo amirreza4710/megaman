@@ -1,9 +1,23 @@
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
+import { mkdir, open, readdir, readFile, unlink, type FileHandle } from "node:fs/promises";
 import path from "node:path";
+import { SecurityError } from "../security/errors.js";
+import {
+  assertSafeWorkspaceDirectory,
+  assertSafeWorkspacePath,
+  isContainedWithin,
+  type SafeWorkspacePathResult,
+} from "../security/pathValidator.js";
 import type { GitState } from "./git-collector.js";
 
-const SESSIONS_REL_DIR = path.join(".megaman", "sessions");
+const MEGAMAN_REL_DIR = ".megaman";
+const SESSIONS_DIR_SEGMENTS = [MEGAMAN_REL_DIR, "sessions"] as const;
+const SESSIONS_REL_DIR = path.join(...SESSIONS_DIR_SEGMENTS);
 const DEFAULT_WIKILINKS: string[] = [];
+// Portable fallback: O_NOFOLLOW is undefined on Windows, so it resolves to 0 there.
+// Note: O_NOFOLLOW only protects the final path component on POSIX; it does not
+// prevent a concurrent local attacker from replacing a parent directory component.
+const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;
 
 export interface CheckpointInput {
   summary: string;
@@ -227,18 +241,115 @@ export function parseCheckpointMarkdown(raw: string, filePath: string): LoadedCh
   return { filePath, metadata, body: body.trim() };
 }
 
+async function ensureSafeWorkspaceDirectoryChain(
+  cwd: string,
+  segments: readonly string[],
+): Promise<SafeWorkspacePathResult> {
+  let validated: SafeWorkspacePathResult | undefined;
+
+  for (let i = 0; i < segments.length; i++) {
+    const relDir = path.join(...segments.slice(0, i + 1));
+    const pre = assertSafeWorkspaceDirectory(cwd, relDir);
+
+    if (!pre.exists) {
+      try {
+        await mkdir(pre.resolvedPath);
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code === "ELOOP" || code === "ENOTDIR") {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Workspace directory path is not safe");
+        }
+        if (code !== "EEXIST") {
+          throw err;
+        }
+      }
+    }
+
+    const post = assertSafeWorkspaceDirectory(cwd, relDir);
+    if (!post.exists) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Workspace directory is not accessible");
+    }
+    validated = post;
+  }
+
+  if (!validated) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Workspace directory path is invalid");
+  }
+  return validated;
+}
+
+/**
+ * Saves a handoff checkpoint strictly inside the canonical workspace's
+ * `.megaman/sessions/` directory using per-parent validation and exclusive
+ * file creation (`O_CREAT | O_EXCL`, plus `O_NOFOLLOW` where supported).
+ *
+ * Residual risk: this is defense-in-depth for trusted local workspaces, not a
+ * filesystem sandbox. `O_NOFOLLOW` only guards the final path component on POSIX
+ * (and is unavailable on Windows); a concurrent local process replacing `.megaman`
+ * or `.megaman/sessions` between validation and `mkdir`/`open` remains a residual
+ * parent-replacement TOCTOU race.
+ */
 export async function saveCheckpoint(
   input: CheckpointInput,
   cwd: string = process.cwd(),
 ): Promise<SavedCheckpoint> {
-  const sessionsDir = path.resolve(cwd, SESSIONS_REL_DIR);
-  await mkdir(sessionsDir, { recursive: true });
+  await ensureSafeWorkspaceDirectoryChain(cwd, SESSIONS_DIR_SEGMENTS);
 
   const { id, metadata, markdown } = serializeCheckpoint(input);
-  const filePath = path.join(sessionsDir, `${id}.md`);
-  await writeFile(filePath, markdown, "utf8");
+  const relFilePath = path.join(SESSIONS_REL_DIR, `${id}.md`);
 
-  return { id, filePath, metadata, markdown };
+  // Re-validate each parent directory and final target right before opening.
+  assertSafeWorkspaceDirectory(cwd, MEGAMAN_REL_DIR);
+  const validatedSessionsDir = assertSafeWorkspaceDirectory(cwd, SESSIONS_REL_DIR);
+  const targetCheck = assertSafeWorkspacePath(cwd, relFilePath);
+
+  if (targetCheck.exists) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Checkpoint target already exists");
+  }
+  if (!isContainedWithin(validatedSessionsDir.resolvedPath, targetCheck.resolvedPath)) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Resolved path escapes workspace root");
+  }
+
+  const openFlags = fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL | O_NOFOLLOW;
+  let handle: FileHandle | undefined;
+  let createdFile = false;
+  let writeSucceeded = false;
+
+  try {
+    try {
+      handle = await open(targetCheck.resolvedPath, openFlags);
+      createdFile = true;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "EEXIST") {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Checkpoint target already exists");
+      }
+      if (code === "ELOOP" || code === "ENOTDIR" || code === "EISDIR") {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Unsafe checkpoint target path");
+      }
+      throw err;
+    }
+
+    const fdStat = await handle.stat();
+    if (!fdStat.isFile()) {
+      throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
+    }
+
+    await handle.writeFile(markdown, "utf8");
+    writeSucceeded = true;
+  } finally {
+    try {
+      if (handle) {
+        await handle.close();
+      }
+    } finally {
+      if (createdFile && !writeSucceeded) {
+        await unlink(targetCheck.resolvedPath).catch(() => undefined);
+      }
+    }
+  }
+
+  return { id, filePath: targetCheck.resolvedPath, metadata, markdown };
 }
 
 export async function loadLatestCheckpoint(

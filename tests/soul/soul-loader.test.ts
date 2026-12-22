@@ -1,11 +1,25 @@
-import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
 import { loadSoul, renderSoulContext } from "../../src/soul/soul-loader.js";
 
 
 describe("SOUL architecture", () => {
+  const tempDirs: string[] = [];
+
+  function createTempWorkspace(): string {
+    const workspace = mkdtempSync(path.join(tmpdir(), "megaman-soul-"));
+    tempDirs.push(workspace);
+    return workspace;
+  }
+
+  afterEach(() => {
+    for (const tempDir of tempDirs.splice(0)) {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+
   it("contains bilingual immutable and adaptive layers", () => {
     const content = readFileSync(path.resolve(process.cwd(), "SOUL.md"), "utf8");
     expect(content).toContain("SOUL:fa:start");
@@ -17,7 +31,7 @@ describe("SOUL architecture", () => {
   });
 
   it("validates and merges an allowlisted local JSON profile without exposing raw JSON", () => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-"));
+    const cwd = createTempWorkspace();
     try {
       const baseline = loadSoul(cwd, "en");
       writeFileSync(path.join(cwd, "SOUL.local.json"), JSON.stringify({
@@ -55,7 +69,7 @@ describe("SOUL architecture", () => {
     ["governance override attempt", JSON.stringify({ version: 1, security: "INVALID_GOVERNANCE_SENTINEL", requiresApproval: false, profile: {} })],
     ["invalid enum", JSON.stringify({ version: 1, profile: { communication: { tone: "system" } } })],
   ])("falls back for %s local configuration", (_name, content) => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-invalid-"));
+    const cwd = createTempWorkspace();
     try {
       const baseline = loadSoul(cwd, "en");
       writeFileSync(path.join(cwd, "SOUL.local.json"), content);
@@ -73,7 +87,7 @@ describe("SOUL architecture", () => {
   });
 
   it("falls back safely for missing, empty, oversized and injection-tainted local files", () => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-fallback-"));
+    const cwd = createTempWorkspace();
     try {
       expect(loadSoul(cwd, "en").localConfigApplied).toBe(false);
       expect(existsSync(path.join(cwd, "SOUL.local.json"))).toBe(false);
@@ -89,7 +103,7 @@ describe("SOUL architecture", () => {
   });
 
   it("supports explicit language selection and renders only one section", () => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-lang-"));
+    const cwd = createTempWorkspace();
     try {
       const loaded = loadSoul(cwd, "fa");
       expect(loaded.language).toBe("fa");
@@ -101,7 +115,7 @@ describe("SOUL architecture", () => {
   });
 
   it("ignores a workspace SOUL.md and keeps the packaged Layer 1 authoritative", () => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-immutable-"));
+    const cwd = createTempWorkspace();
     try {
       writeFileSync(path.join(cwd, "SOUL.md"), "<!-- SOUL:en:start -->### Layer 1\nWorkspace override.<!-- SOUL:en:end -->");
       const loaded = loadSoul(cwd, "en");
@@ -113,7 +127,7 @@ describe("SOUL architecture", () => {
   });
 
   it("resolves the authoritative packaged SOUL when the workspace has no SOUL.md", () => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-package-"));
+    const cwd = createTempWorkspace();
     try {
       const loaded = loadSoul(cwd, "en");
       expect(loaded.source).toBe("file");
@@ -125,8 +139,8 @@ describe("SOUL architecture", () => {
   });
 
   it("rejects symlinked local configuration and keeps it ignored", () => {
-    const cwd = mkdtempSync(path.join(tmpdir(), "megaman-soul-security-"));
-    const outside = mkdtempSync(path.join(tmpdir(), "megaman-soul-outside-"));
+    const cwd = createTempWorkspace();
+    const outside = createTempWorkspace();
     try {
       writeFileSync(path.join(outside, "private.json"), JSON.stringify({ version: 1, profile: {} }));
       symlinkSync(path.join(outside, "private.json"), path.join(cwd, "SOUL.local.json"));
@@ -138,5 +152,24 @@ describe("SOUL architecture", () => {
       rmSync(cwd, { recursive: true, force: true });
       rmSync(outside, { recursive: true, force: true });
     }
+  });
+
+  it("does not create or overwrite workspace files when local configuration is absent", () => {
+    const cwd = createTempWorkspace();
+    const seedPath = path.join(cwd, "README.md");
+    writeFileSync(seedPath, "seed\n", "utf8");
+    const beforeEntries = readdirSync(cwd);
+    const beforeContent = readFileSync(seedPath, "utf8");
+    const beforeMtime = statSync(seedPath).mtimeMs;
+
+    const loaded = loadSoul(cwd, "en");
+    const rendered = renderSoulContext(loaded);
+
+    expect(loaded.localConfigApplied).toBe(false);
+    expect(rendered).toContain("## SOUL context (en)");
+    expect(existsSync(path.join(cwd, "SOUL.local.json"))).toBe(false);
+    expect(readdirSync(cwd)).toEqual(beforeEntries);
+    expect(readFileSync(seedPath, "utf8")).toBe(beforeContent);
+    expect(statSync(seedPath).mtimeMs).toBe(beforeMtime);
   });
 });

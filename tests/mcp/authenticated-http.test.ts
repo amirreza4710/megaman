@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -25,7 +25,7 @@ let server: Server | undefined;
 let client: Client | undefined;
 
 beforeEach(async () => {
-  root = await mkdtemp(path.join(tmpdir(), "phase2a-"));
+  root = await realpath(await mkdtemp(path.join(tmpdir(), "phase2a-")));
   await writeFile(path.join(root, "GUIDE.md"), "# Synthetic guide");
   vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH", path.join(root, "codegraph.sqlite"));
   env = { PORT: "0", MEGAMAN_AUTH_TOKEN: token, MEGAMAN_HTTP_ORIGINS: origin,

@@ -64,7 +64,15 @@ async function scope(rootDir: string, create: boolean) {
   if (configured && (!path.isAbsolute(configured) || path.basename(configured) !== "codegraph.sqlite")) {
     throw new SecurityError("E_INPUT_INVALID", "Code graph DB needs an absolute configured codegraph.sqlite path");
   }
-  const dbPath = configured ? path.resolve(configured) : path.join(root, ".megaman", "state", "codegraph.sqlite");
+  const defaultDbPath = path.join(root, ".megaman", "state", "codegraph.sqlite");
+  const dbPath = configured ? path.resolve(configured) : defaultDbPath;
+  // The only allowed in-workspace DB is the ignored state location; a host
+  // override must live outside the workspace, never inside packaged dist.
+  const relative = path.relative(root, dbPath);
+  const inside = relative === "" || (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + path.sep));
+  if (inside && !samePath(dbPath, defaultDbPath)) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Configured graph DB must be in local state or outside the workspace");
+  }
   const parent = path.dirname(dbPath);
   // Validate the existing ancestor before creating any missing directory.
   let ancestor = parent;

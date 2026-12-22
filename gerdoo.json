@@ -1,8 +1,15 @@
 {
+  "name": "megaman-staging",
   "private": true,
+  "dockerfile": "Dockerfile",
+  "port": 8080,
+  "health_path": "/healthz",
   "volumes": ["/var/lib/megaman"],
+  "env_required": ["MEGAMAN_AUTH_TOKEN"],
   "env": {
     "MEGAMAN_TRANSPORT": "http",
+    "MEGAMAN_HTTP_DOCS_DIR": "/srv/megaman/workspace/docs",
+    "MEGAMAN_HTTP_DOCS": "GUIDE.md",
     "MEGAMAN_CODEGRAPH_DB_PATH": "/var/lib/megaman/codegraph.sqlite"
   }
 }

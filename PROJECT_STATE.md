@@ -44,3 +44,5 @@
 ## Proposed conservative sync decision
 
 Standard repository roots only; one credential-free HTTPS or native absolute local origin. SSH/custom authentication, linked worktrees and unsupported transports require separately reviewed manual Git; direct source pulls may not update remote-tracking refs. The child environment is restricted and branch must match. Origin identity, exact approved commit, trusted executable/filesystem and concurrent mutation remain outside this guard.
+
+**Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).

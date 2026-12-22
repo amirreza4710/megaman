@@ -49,3 +49,5 @@ Open the PR review for the narrative/demo completion while preserving package ve
 ## Conservative sync profile (isolated candidate)
 
 The follow-up rejects inherited Git repository/transport selectors and unsupported origins, requires the checked-out branch to match, and permits only fast-forward-only updates from the validated direct source. The public schema and approval flag are unchanged. Independent Windows and Code Scanning checks, host compatibility and owner review are required before adoption. No actual remote sync or release.
+
+**Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).

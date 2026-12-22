@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!SOUL.md
+!LICENSE
+!src/
+!src/**
+!deploy/
+!deploy/gerdoo/
+!deploy/gerdoo/workspace/
+!deploy/gerdoo/workspace/example.ts
+!deploy/gerdoo/workspace/docs/
+!deploy/gerdoo/workspace/docs/GUIDE.md

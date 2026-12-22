@@ -28,9 +28,13 @@ describe("Secrets (AC-05..07)", () => {
     expect(() => assertNotSecret("server.pem")).toThrowError(/E_SECRET_BLOCKED/);
   });
   it("AC-07 redacts tokens in logs", () => {
-    expect(redact("Bearer ghp_abcdefghij1234567890XYZ")).toContain("[REDACTED]");
-    expect(redact("token=ghp_abcdefghij1234567890XYZ")).not.toContain("ghp_");
-    expect(redact("key=sk-1234567890ABCDEFGHIJ")).not.toContain("sk-");
+    // Construct synthetic inputs only at runtime. No token-shaped literals in source.
+    const github = "ghp_" + "a1".repeat(12);
+    const apiKey = "sk-" + "b2".repeat(10);
+    expect(redact(`Bearer ${github}`)).toBe("Bearer [REDACTED]");
+    expect(redact("Bearer " + "x".repeat(24))).toBe("[REDACTED]");
+    expect(redact(`token=${github}`)).toBe("token=[REDACTED]");
+    expect(redact(`key=${apiKey}`)).toBe("key=[REDACTED]");
   });
 
   it("blocks whitelisted doc symlink pointing to .env inside workspace with E_SECRET_BLOCKED", async () => {

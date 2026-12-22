@@ -162,3 +162,18 @@ See [OpenAI connection guidance](https://developers.openai.com/plugins/deploy/co
   existing stdio configuration.
 - Validate locally with `npm test` before deployment and re-test discovery
   through the actual ChatGPT connection before claiming the integration works.
+
+## Manual Gerdoo import (synthetic staging only)
+
+Import https://github.com/amirreza4710/megaman at the repository root on the
+branch containing the Dockerfile. Disable automatic deployment for manual releases.
+Verify Dockerfile mode, private networking, one replica, port 8080, /healthz,
+and a writable volume at /var/lib/megaman for the node user (UID 1000).
+The panel may suggest unrelated variables from tests or release scripts.
+Only MEGAMAN_AUTH_TOKEN needs a host secret. Generate 32 random bytes as hex
+in a password manager. Never add it to source, build arguments or image layers.
+
+The image serves a synthetic GUIDE.md only. From the private container shell,
+run `node ../dist/cli/codegraph-index.js` once to seed the synthetic graph
+on the volume. Confirm the snapshot survives a restart. The HTTP service
+does not create a database on startup. Keep public routing disabled.

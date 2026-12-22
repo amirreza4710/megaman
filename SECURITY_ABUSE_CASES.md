@@ -122,3 +122,16 @@ tests in tests/codegraph/repair.test.ts. Hard process interruption remains an op
 
 ### AC-10: Source descriptor identity (CodeQL CWE-367, T-11/T-12)
 Before reading source bytes, check the read-only descriptor and its current path identity; reject a synthetic mismatching identity and close the descriptor. POSIX no-follow/nonblocking flags are asserted by the regression. Trusted stable parent directories are still required. See tests/codegraph/descriptor.test.ts.
+
+
+### AC-07 follow-up — inherited selectors and conservative transport
+
+- Cases: inherited Git repository/transport selectors, multiple origin URLs,
+  unsupported transports, requested branch different from checked-out branch,
+  detached or nested checkout, divergent history.
+- Expected result: unsafe profile rejected without advancing HEAD or exposing
+  input values; ordinary approved local synthetic origins still fast-forward.
+  No real network/SSH, private credentials or target-host sync is needed.
+- Tests: `tests/mcp/sync-megaman-branch.test.ts`. A failed fast-forward can
+  leave fetch metadata; do not infer rollback. The exact approved commit and
+  concurrent repository mutation remain host trust boundaries.

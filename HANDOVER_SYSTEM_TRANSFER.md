@@ -87,3 +87,10 @@ in this branch.
 **Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.
 
 **HTTP workspace isolation (local review)** — The authenticated service pins the graph root at startup and rejects document directories outside it. Keep the SQLite volume separate. See [deployment guidance](docs/REMOTE_MCP.md).
+
+
+## P0-04 conservative profile (isolated candidate)
+
+Status: repository/SSH overrides, unsupported origins and destination-branch mismatches are rejected; approved synthetic local fast-forward remains available.
+Open gap: independent Windows/Code Scanning, target-host compatibility, exact origin/tip approval binding and concurrent mutation.
+Next: review the diff and evidence independently before push/merge; never run or retry real sync without explicit approval.

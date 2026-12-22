@@ -44,3 +44,8 @@ Open the PR review for the narrative/demo completion while preserving package ve
 **Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.
 
 **HTTP workspace isolation (local review)** — The authenticated service pins the graph root at startup and rejects document directories outside it. Keep the SQLite volume separate. See [deployment guidance](docs/REMOTE_MCP.md).
+
+
+## Conservative sync profile (isolated candidate)
+
+The follow-up rejects inherited Git repository/transport selectors and unsupported origins, requires the checked-out branch to match, and permits only fast-forward-only updates from the validated direct source. The public schema and approval flag are unchanged. Independent Windows and Code Scanning checks, host compatibility and owner review are required before adoption. No actual remote sync or release.

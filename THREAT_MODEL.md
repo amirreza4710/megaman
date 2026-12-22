@@ -101,3 +101,24 @@ performed. No real sync or permission change occurred.
   Exclusive owned lock, transaction, bounded scan and worker, explicit truncation.
   Remaining risks: crash-stale locks require operator recovery; lexical model is incomplete;
   no hostile filesystem or network multi-tenant claims.
+
+
+### Conservative sync profile (follow-up to inherited configuration isolation)
+
+Repository selectors and SSH transport overrides are rejected before Git
+inspection. The child receives a minimal host environment, private HOME and
+empty global configuration; inherited credential helpers, proxies and arbitrary
+Git/loader environment are not passed. A canonical ordinary repository root and
+matching checked-out branch are required. Exactly one origin value must be
+credential-free HTTPS (no redirects) or a native absolute local directory;
+SSH, HTTP, git, relative/file URLs and linked worktrees require reviewed manual
+Git. The validated origin is passed directly, with fast-forward-only and
+no-rebase and no-recursive-submodule options, not looked up again by name. Direct URL/path pulls may not
+update origin tracking refs. Approval is still per invocation.
+
+This is defense in depth, not a sandbox or binding to an approved remote
+commit: the host must trust the Git executable and filesystem, validate the
+workspace/remote identity and prevent concurrent checkout mutation. A
+successful fetch before a failed fast-forward may still update Git metadata.
+Do not run on an untrusted/shared mutable checkout. A new approval protocol
+that binds exact workspace, origin and commit must be reviewed separately.

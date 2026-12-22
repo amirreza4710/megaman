@@ -21,6 +21,7 @@ Full release notes (auto-generated from commits) are available on
 - Excluded `SOUL.md` from RAG/vector-memory indexing, hardened Loader reads with bounded file descriptors, included the authoritative SOUL in npm packages, and removed duplicate Layer 1 rendering.
 
 ### Fixed
+- Restrict approval-gated sync to ordinary repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates. Reject inherited repository/SSH selectors and refuse unsupported transports; private/custom profiles require separately reviewed manual Git.
 - Isolate sync from inherited global and injected Git configuration with a temporary empty regular config file; global credential helpers, URL rewrites, checkout filters and line-ending settings no longer apply to the tool. Nonstandard/auth-dependent workflows require a reviewed manual flow; ordinary Git configuration is not changed.
 - Reject nonstandard repository-local Git configuration before an approval-gated sync, including executable filters, drivers, helpers and config includes; suppress unsafe pull output while acknowledging possible workspace changes.
 - Run AC-19 and AC-20 against the root PowerShell sync script; fail if the script is missing instead of silently skipping the security gate.

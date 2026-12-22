@@ -11,7 +11,7 @@ Set `MEGAMAN_TRANSPORT=http` and run `node dist/index.js` without `--http`.
 This binds all interfaces on `PORT` (fallback `MEGAMAN_HTTP_PORT`, then 4711).
 Use one private replica behind TLS. Inject `MEGAMAN_AUTH_TOKEN` as a host
 secret generated from 32 random bytes encoded in hex. Never put it in config.
-Set `MEGAMAN_HTTP_DOCS_DIR` to an absolute directory and `MEGAMAN_HTTP_DOCS`
+Set `MEGAMAN_HTTP_DOCS_DIR` to an absolute directory at or below the real working directory and `MEGAMAN_HTTP_DOCS`
 to a comma-separated list of reviewed Markdown filenames. Missing credentials
 or document configuration prevent startup. Browser access requires explicit
 comma-separated HTTPS origins in `MEGAMAN_HTTP_ORIGINS`. Clients without
@@ -27,6 +27,10 @@ preflights require no token and dispatch no MCP calls.
 The entire remote allowlist is `get_project_status`, `read_megaman_doc`,
 `search_knowledge`, `get_related_notes` (in-memory snapshot), plus
 `codegraph_lookup` and `codegraph_blast_radius` (existing read-only graph).
+Start the service in the project root. Startup resolves the working directory
+and document directory before listening. A link or junction resolving outside
+the workspace fails startup. The graph uses the same captured root for all
+requests. Keep unrelated or nested projects outside that root.
 Provision the graph separately for the same workspace at the host setting
 `MEGAMAN_CODEGRAPH_DB_PATH=/var/lib/megaman/codegraph.sqlite`.
 Missing graphs cause query errors. No client can select a DB or run SQL.

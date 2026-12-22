@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, symlink, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -19,15 +19,17 @@ const headers = {
   "content-type": "application/json",
   accept: "application/json, text/event-stream",
 };
-let root: string, url: string;
+let fixture: string, root: string, url: string;
 let env: NodeJS.ProcessEnv;
 let server: Server | undefined;
 let client: Client | undefined;
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(path.join(tmpdir(), "phase2a-")));
+  fixture = await realpath(await mkdtemp(path.join(tmpdir(), "phase2a-")));
+  root = path.join(fixture, "project");
+  await mkdir(root);
   await writeFile(path.join(root, "GUIDE.md"), "# Synthetic guide");
-  vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH", path.join(root, "codegraph.sqlite"));
+  vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH", path.join(fixture, "codegraph.sqlite"));
   env = { PORT: "0", MEGAMAN_AUTH_TOKEN: token, MEGAMAN_HTTP_ORIGINS: origin,
     MEGAMAN_HTTP_DOCS_DIR: root, MEGAMAN_HTTP_DOCS: "GUIDE.md" };
 });
@@ -43,12 +45,18 @@ afterEach(async () => {
       server = undefined;
     }
     vi.unstubAllEnvs();
-    await rm(root, { recursive: true, force: true });
+    await rm(fixture, { recursive: true, force: true });
   }
 });
 
 async function start() {
-  server = await startAuthenticatedHttp(identity, env, "127.0.0.1");
+  // Simulate the host WORKDIR only during startup. Requests must use the captured root.
+  const cwd = vi.spyOn(process, "cwd").mockReturnValue(root);
+  try {
+    server = await startAuthenticatedHttp(identity, env, "127.0.0.1");
+  } finally {
+    cwd.mockRestore();
+  }
   url = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
 }
 function post(body: string, extra = {}) {
@@ -93,6 +101,7 @@ it("serves health independently of SQLite", async () => {
   await start();
   expect(await (await fetch(url + "/healthz")).json()).toEqual({ ok: true });
   expect(await readdir(root)).toEqual(["GUIDE.md"]);
+  expect(await readdir(fixture)).toEqual(["project"]);
 });
 it("lists exactly six read-only tools and denies unknown calls", async () => {
   await start();
@@ -110,6 +119,7 @@ it("lists exactly six read-only tools and denies unknown calls", async () => {
   expect(JSON.stringify(reply)).not.toContain(root);
   expect(JSON.stringify(reply)).not.toContain(token);
   expect(await readdir(root)).toEqual(["GUIDE.md"]);
+  expect(await readdir(fixture)).toEqual(["project"]);
 });
 it("defaults to stdio with the eleven original tools", async () => {
   client = new Client(identity);
@@ -151,6 +161,7 @@ it.each([
   const reply = await rpc("tools/call", { name, arguments: {} });
   expect(reply.error || reply.result?.isError).toBeTruthy();
   expect(await readdir(root)).toEqual(["GUIDE.md"]);
+  expect(await readdir(fixture)).toEqual(["project"]);
 });
 
 it.each([
@@ -168,10 +179,10 @@ it.each([
     nodeId: "module:" + filePath, moduleId: "module:" + filePath,
     kind: "module" as const, name: filePath, filePath,
   }));
-  await writeSnapshot(process.cwd(), nodes, [
+  await writeSnapshot(root, nodes, [
     { fromNodeId: nodes[1].nodeId, toNodeId: nodes[0].nodeId, kind: "imports" },
   ], 2);
-  const before = await readFile(path.join(root, "codegraph.sqlite"));
+  const before = await readFile(path.join(fixture, "codegraph.sqlite"));
   await start();
   const reply = await rpc("tools/call", { name, arguments: args });
   expect(reply.error).toBeUndefined();
@@ -179,5 +190,50 @@ it.each([
   const text = reply.result.content[0].text;
   if (typeof expected === "string") expect(text).toBe(expected);
   else expect(JSON.parse(text)).toMatchObject(expected);
-  expect(before.equals(await readFile(path.join(root, "codegraph.sqlite")))).toBe(true);
+  expect(before.equals(await readFile(path.join(fixture, "codegraph.sqlite")))).toBe(true);
+});
+
+it("accepts a document directory inside the workspace", async () => {
+  const docs = path.join(root, "docs");
+  await mkdir(docs);
+  await writeFile(path.join(docs, "GUIDE.md"), "Local guide");
+  env.MEGAMAN_HTTP_DOCS_DIR = docs;
+  await start();
+  const reply = await rpc("tools/call", { name: "read_megaman_doc", arguments: { docName: "GUIDE.md" } });
+  expect(reply.result.content[0].text).toBe("Local guide");
+});
+
+it.each(["sibling", "traversal", "link", "missing", "relative"])(
+  "rejects %s document configuration before listening", async kind => {
+    const other = path.join(fixture, "project-other");
+    await mkdir(other);
+    await writeFile(path.join(other, "GUIDE.md"), "Other project");
+    const link = path.join(root, "linked");
+    if (kind === "link") await symlink(other, link, process.platform === "win32" ? "junction" : "dir");
+    env.MEGAMAN_HTTP_DOCS_DIR = {
+      sibling: other, traversal: [root, "..", "project-other"].join(path.sep),
+      link, missing: path.join(root, "missing"), relative: "docs",
+    }[kind];
+    await expect(start()).rejects.toMatchObject({
+      code: "E_PATH_FORBIDDEN", message: "E_PATH_FORBIDDEN: Invalid workspace document directory",
+    });
+    expect(server).toBeUndefined();
+    expect(await readdir(fixture)).not.toContain("codegraph.sqlite");
+  },
+);
+
+it("rejects a graph owned by another project without changing it", async () => {
+  const other = path.join(fixture, "project-other");
+  await mkdir(other);
+  await writeSnapshot(other, [{
+    name: "private.ts", filePath: "private.ts", kind: "module",
+    nodeId: "module:private.ts", moduleId: "module:private.ts",
+  }], [], 1);
+  const db = path.join(fixture, "codegraph.sqlite");
+  const before = await readFile(db);
+  await start();
+  const reply = await rpc("tools/call", { name: "codegraph_lookup", arguments: { name: "private.ts" } });
+  expect(reply.result.isError).toBe(true);
+  expect(JSON.stringify(reply)).not.toContain("private.ts");
+  expect(before.equals(await readFile(db))).toBe(true);
 });

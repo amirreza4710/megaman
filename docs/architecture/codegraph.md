@@ -21,7 +21,7 @@ an explicit absolute canonical host-controlled path ending in codegraph.sqlite m
 configured for a private volume (on Windows use the full real path, not a short-name
 alias or junction). A different workspace cannot use the DB;
 moving the workspace requires rebuilding a new DB. Use a trusted owner-only
-directory and stable filesystem; symlink/hardlink checks are defense in depth,
+directory and stable filesystem; source files use a read-only descriptor, atomic final-component no-follow and nonblocking flags on POSIX, then descriptor/path identity checks before bytes are read. On Windows the POSIX flags are unavailable. Symlink/hardlink checks are defense in depth,
 not protection against concurrent hostile replacement. Source bytes, secrets,
 and local SOUL configuration must not be persisted. Store is not a security
 sandbox and isn't designed to open untrusted external SQLite files.

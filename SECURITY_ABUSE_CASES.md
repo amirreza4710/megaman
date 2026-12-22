@@ -119,3 +119,6 @@ regressions in tests/codegraph/. Real Windows and remote integration remain unve
 ### AC-09: Code graph contention and incomplete data (T-12)
 Synthetic lock-owner and transaction rollback, ambiguous name, cycle/depth/truncation
 tests in tests/codegraph/repair.test.ts. Hard process interruption remains an open gate.
+
+### AC-10: Source descriptor identity (CodeQL CWE-367, T-11/T-12)
+Before reading source bytes, check the read-only descriptor and its current path identity; reject a synthetic mismatching identity and close the descriptor. POSIX no-follow/nonblocking flags are asserted by the regression. Trusted stable parent directories are still required. See tests/codegraph/descriptor.test.ts.

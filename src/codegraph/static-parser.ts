@@ -1,3 +1,4 @@
+import { constants } from "node:fs";
 import { lstat, readdir, realpath, open } from "node:fs/promises";
 import path from "node:path";
 import { isSecretFile, assertNotSecret } from "../security/secretBlocker.js";
@@ -54,24 +55,38 @@ async function collectSourceFiles(rootDir: string): Promise<SourceFile[]> {
       const absolutePath = path.join(currentDir, entry.name);
       const relativePath = path.relative(root, absolutePath);
       assertRelativePath(relativePath);
-      const stat = await lstat(absolutePath);
-      if (stat.isSymbolicLink()) continue;
-      if (await realpath(absolutePath) !== absolutePath) continue;
-      if (stat.isDirectory()) {
+      // Directory entries only decide which operation to attempt. They are not
+      // a pre-open authorization check for a source file.
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        if (await realpath(absolutePath) !== absolutePath) continue;
         await walk(absolutePath);
         continue;
       }
-      if (!stat.isFile() || stat.nlink !== 1 || !isSourceFile(entry.name)) continue;
-      if (stat.size > MAX_FILE_BYTES) {
-        throw new SecurityError("E_RESOURCE_LIMIT", "Code graph source file exceeds the size limit");
-      }
+      if (!entry.isFile() || !isSourceFile(entry.name)) continue;
       if (files.length >= MAX_FILES) {
         throw new SecurityError("E_RESOURCE_LIMIT", "Code graph exceeds the file limit");
       }
-      const handle = await open(absolutePath, "r");
+      // POSIX: refuse a final-component symlink atomically and never wait on
+      // a FIFO substituted for a file. Windows lacks these POSIX flags.
+      const flags = constants.O_RDONLY | (process.platform === "win32" ? 0 : constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      const handle = await open(absolutePath, flags);
       try {
-        const opened = await handle.stat();
-        if (!opened.isFile() || opened.dev !== stat.dev || opened.ino !== stat.ino || opened.nlink !== 1) throw new SecurityError("E_PATH_FORBIDDEN", "Source changed during scan");
+        // Validate the opened object, then cross-check its current pathname.
+        // No source bytes are read until these checks have succeeded.
+        const opened = await handle.stat({ bigint: true });
+        if (!opened.isFile() || opened.nlink !== 1n || opened.ino === 0n) {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Source is not a regular unlinked file");
+        }
+        const named = await lstat(absolutePath, { bigint: true });
+        if (!named.isFile() || named.isSymbolicLink() || named.nlink !== 1n ||
+            named.dev !== opened.dev || named.ino !== opened.ino ||
+            await realpath(absolutePath) !== absolutePath) {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Source changed during scan");
+        }
+        if (opened.size > BigInt(MAX_FILE_BYTES)) {
+          throw new SecurityError("E_RESOURCE_LIMIT", "Code graph source file exceeds the size limit");
+        }
         const bytes = Buffer.alloc(MAX_FILE_BYTES + 1);
         let size = 0;
         while (size < bytes.length) {

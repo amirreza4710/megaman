@@ -1,6 +1,8 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { SecurityError } from "../security/errors.js";
+import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { chunkParsedNote, type StructuredChunk } from "./chunker.js";
 import { computeBm25Score, cosineSimilarity, embedLexicalVector, tokenizeMultilingual } from "./embedder.js";
 import { parseMarkdownNote, type ParsedNote } from "./markdown-parser.js";
@@ -38,43 +40,118 @@ export interface HybridSearchResult {
 }
 
 const PRIORITY_WEIGHT: Record<string, number> = { critical: 1.0, normal: 0.5, low: 0.3 };
+const O_NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0;
+const STATE_DIR_REL = path.join(".megaman", "state");
+const VECTORS_DIR_REL = path.join(".megaman", "vectors");
+const MANIFEST_FILE_REL = path.join(STATE_DIR_REL, "index-manifest.json");
+const GRAPH_FILE_REL = path.join(STATE_DIR_REL, "graph-cache.json");
+const CHUNKS_FILE_REL = path.join(VECTORS_DIR_REL, "chunks.json");
 
 export class MegamanIndexStore {
-  private manifestPath: string;
-  private graphPath: string;
-  private vectorsPath: string;
   private manifest: Record<string, ManifestEntry> = {};
   private chunks: Map<string, StructuredChunk & { vector: number[] }> = new Map();
   private graph: GraphCache = { nodes: [], edges: [] };
 
   constructor(private rootDir: string) {
-    const stateDir = path.join(rootDir, ".megaman", "state");
-    const vecDir = path.join(rootDir, ".megaman", "vectors");
-    fs.mkdirSync(stateDir, { recursive: true });
-    fs.mkdirSync(vecDir, { recursive: true });
-    this.manifestPath = path.join(stateDir, "index-manifest.json");
-    this.graphPath = path.join(stateDir, "graph-cache.json");
-    this.vectorsPath = path.join(vecDir, "chunks.json");
+    this.ensureSafeDirectory(STATE_DIR_REL);
+    this.ensureSafeDirectory(VECTORS_DIR_REL);
     this.load();
   }
 
-  private load(): void {
-    if (fs.existsSync(this.manifestPath)) {
-      this.manifest = JSON.parse(fs.readFileSync(this.manifestPath, "utf8"));
+  private ensureSafeDirectory(relativeDir: string): string {
+    const before = assertSafeWorkspaceDirectory(this.rootDir, relativeDir);
+    fs.mkdirSync(before.resolvedPath, { recursive: true });
+    const after = assertSafeWorkspaceDirectory(this.rootDir, relativeDir);
+    return after.resolvedPath;
+  }
+
+  private readSafeJsonFile(relativeFile: string): string | null {
+    const checked = assertSafeWorkspacePath(this.rootDir, relativeFile);
+    if (!checked.exists) return null;
+
+    let fd: number;
+    try {
+      fd = fs.openSync(checked.resolvedPath, fs.constants.O_RDONLY | O_NOFOLLOW);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "ENOENT") return null;
+      if (code === "ELOOP" || code === "ENOTDIR") {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Symbolic links are not allowed in workspace paths");
+      }
+      throw err;
     }
-    if (fs.existsSync(this.vectorsPath)) {
-      const arr: Array<StructuredChunk & { vector: number[] }> = JSON.parse(fs.readFileSync(this.vectorsPath, "utf8"));
+
+    try {
+      const stat = fs.fstatSync(fd);
+      if (!stat.isFile()) {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
+      }
+      return fs.readFileSync(fd, "utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
+  private commitTempFileSync(tmpPath: string, relativeFile: string, targetPath: string): void {
+    try {
+      fs.renameSync(tmpPath, targetPath);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException)?.code;
+      if (code !== "EPERM" && code !== "EEXIST" && code !== "ENOTEMPTY") throw error;
+      const retryTarget = assertSafeWorkspacePath(this.rootDir, relativeFile);
+      try {
+        fs.unlinkSync(retryTarget.resolvedPath);
+      } catch (unlinkError) {
+        if ((unlinkError as NodeJS.ErrnoException)?.code !== "ENOENT") throw unlinkError;
+      }
+      const finalTarget = assertSafeWorkspacePath(this.rootDir, relativeFile);
+      fs.renameSync(tmpPath, finalTarget.resolvedPath);
+    }
+  }
+
+  private writeSafeJsonFileAtomic(relativeDir: string, relativeFile: string, content: string): void {
+    const safeDir = this.ensureSafeDirectory(relativeDir);
+    const preWrite = assertSafeWorkspacePath(this.rootDir, relativeFile);
+    const tmpPath = path.join(safeDir, `${path.basename(preWrite.resolvedPath)}.tmp-${randomUUID()}`);
+
+    try {
+      fs.writeFileSync(tmpPath, content, { encoding: "utf8", flag: "wx" });
+      const preRename = assertSafeWorkspacePath(this.rootDir, relativeFile);
+      this.commitTempFileSync(tmpPath, relativeFile, preRename.resolvedPath);
+    } catch (err) {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {
+        // Ignore temp cleanup errors so the original error propagates
+      }
+      throw err;
+    }
+  }
+
+  private load(): void {
+    const manifestRaw = this.readSafeJsonFile(MANIFEST_FILE_REL);
+    if (manifestRaw !== null) {
+      this.manifest = JSON.parse(manifestRaw);
+    }
+    const vectorsRaw = this.readSafeJsonFile(CHUNKS_FILE_REL);
+    if (vectorsRaw !== null) {
+      const arr: Array<StructuredChunk & { vector: number[] }> = JSON.parse(vectorsRaw);
       for (const c of arr) this.chunks.set(c.chunkId, c);
     }
-    if (fs.existsSync(this.graphPath)) {
-      this.graph = JSON.parse(fs.readFileSync(this.graphPath, "utf8"));
+    const graphRaw = this.readSafeJsonFile(GRAPH_FILE_REL);
+    if (graphRaw !== null) {
+      this.graph = JSON.parse(graphRaw);
     }
   }
 
   private save(): void {
-    fs.writeFileSync(this.manifestPath, JSON.stringify(this.manifest, null, 2), "utf8");
-    fs.writeFileSync(this.vectorsPath, JSON.stringify(Array.from(this.chunks.values())), "utf8");
-    fs.writeFileSync(this.graphPath, JSON.stringify(this.graph, null, 2), "utf8");
+    assertSafeWorkspacePath(this.rootDir, MANIFEST_FILE_REL);
+    assertSafeWorkspacePath(this.rootDir, CHUNKS_FILE_REL);
+    assertSafeWorkspacePath(this.rootDir, GRAPH_FILE_REL);
+
+    this.writeSafeJsonFileAtomic(STATE_DIR_REL, MANIFEST_FILE_REL, JSON.stringify(this.manifest, null, 2));
+    this.writeSafeJsonFileAtomic(VECTORS_DIR_REL, CHUNKS_FILE_REL, JSON.stringify(Array.from(this.chunks.values())));
+    this.writeSafeJsonFileAtomic(STATE_DIR_REL, GRAPH_FILE_REL, JSON.stringify(this.graph, null, 2));
   }
 
   public indexFiles(files: Array<{ filePath: string; content: string }>): { updated: number; removed: number } {

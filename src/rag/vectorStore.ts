@@ -1,8 +1,10 @@
 // src/rag/vectorStore.ts
-import { existsSync } from "node:fs";
+import { constants } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { SecurityError } from "../security/errors.js";
+import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
 import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
 import type {
@@ -16,6 +18,9 @@ import type {
 } from "./types.js";
 
 const INDEX_VERSION = 1;
+const O_NOFOLLOW = constants.O_NOFOLLOW ?? 0;
+const STORE_DIR_REL = path.join(".megaman", "vectors");
+const INDEX_FILE_REL = path.join(STORE_DIR_REL, "index.json");
 
 export function toPosix(p: string): string {
   return p.replace(/\\/g, "/");
@@ -39,9 +44,31 @@ export class VectorStore {
   }
 
   async load(): Promise<boolean> {
-    if (!existsSync(this.indexFile)) return false;
+    const checked = assertSafeWorkspacePath(this.rootDir, INDEX_FILE_REL);
+    if (!checked.exists) return false;
+
+    let raw: string;
     try {
-      const raw = await readFile(this.indexFile, "utf8");
+      const handle = await open(checked.resolvedPath, constants.O_RDONLY | O_NOFOLLOW);
+      try {
+        const stat = await handle.stat();
+        if (!stat.isFile()) {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
+        }
+        raw = await handle.readFile({ encoding: "utf8" });
+      } finally {
+        await handle.close();
+      }
+    } catch (error) {
+      if (error instanceof SecurityError) throw error;
+      const code = (error as NodeJS.ErrnoException)?.code;
+      if (code === "ELOOP" || code === "ENOTDIR") {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Symbolic links are not allowed in workspace paths");
+      }
+      return false;
+    }
+
+    try {
       const parsed = JSON.parse(raw) as VectorIndexData;
       if (parsed && parsed.version === INDEX_VERSION && Array.isArray(parsed.entries)) {
         this.data = parsed;
@@ -55,8 +82,12 @@ export class VectorStore {
   }
 
   async save(): Promise<void> {
-    await mkdir(this.storeDir, { recursive: true });
-    const tmpPath = `${this.indexFile}.tmp-${randomUUID()}`;
+    const preMkdirDir = assertSafeWorkspaceDirectory(this.rootDir, STORE_DIR_REL);
+    await mkdir(preMkdirDir.resolvedPath, { recursive: true });
+    const postMkdirDir = assertSafeWorkspaceDirectory(this.rootDir, STORE_DIR_REL);
+    assertSafeWorkspacePath(this.rootDir, INDEX_FILE_REL);
+
+    const tmpPath = path.join(postMkdirDir.resolvedPath, `index.json.tmp-${randomUUID()}`);
     try {
       await writeFile(tmpPath, JSON.stringify(this.data), { encoding: "utf8", flag: "wx" });
     } catch (error) {
@@ -75,15 +106,18 @@ export class VectorStore {
   }
 
   private async commitTempFile(tmpPath: string): Promise<void> {
+    const preRename = assertSafeWorkspacePath(this.rootDir, INDEX_FILE_REL);
     try {
-      await rename(tmpPath, this.indexFile);
+      await rename(tmpPath, preRename.resolvedPath);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code !== "EPERM" && code !== "EEXIST" && code !== "ENOTEMPTY") throw error;
-      await unlink(this.indexFile).catch((unlinkError) => {
+      const retryTarget = assertSafeWorkspacePath(this.rootDir, INDEX_FILE_REL);
+      await unlink(retryTarget.resolvedPath).catch((unlinkError) => {
         if ((unlinkError as NodeJS.ErrnoException).code !== "ENOENT") throw unlinkError;
       });
-      await rename(tmpPath, this.indexFile);
+      const finalTarget = assertSafeWorkspacePath(this.rootDir, INDEX_FILE_REL);
+      await rename(tmpPath, finalTarget.resolvedPath);
     }
   }
 

@@ -14,12 +14,11 @@ export function isContainedWithin(parentDir: string, childPath: string): boolean
   return rel !== "" && rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
 }
 
-/**
- * Validates that a candidate path stays strictly inside the canonical workspace root
- * and that no existing path component (directory or file, including dangling links)
- * is a symbolic link. Never leaks host absolute paths in SecurityError messages.
- */
-export function assertSafeWorkspacePath(cwd: string, candidatePath: string): SafeWorkspacePathResult {
+function assertSafeWorkspaceEntry(
+  cwd: string,
+  candidatePath: string,
+  expectedType: "file" | "directory",
+): SafeWorkspacePathResult {
   if (!candidatePath || candidatePath.includes("\x00")) {
     throw new SecurityError("E_PATH_FORBIDDEN", "Invalid workspace path");
   }
@@ -49,7 +48,12 @@ export function assertSafeWorkspacePath(cwd: string, candidatePath: string): Saf
 
   const segments = rel.split(path.sep).filter((segment) => segment.length > 0 && segment !== ".");
   if (segments.length === 0) {
-    throw new SecurityError("E_PATH_FORBIDDEN", "Path must reference a file inside workspace root");
+    throw new SecurityError(
+      "E_PATH_FORBIDDEN",
+      expectedType === "directory"
+        ? "Path must reference a directory inside workspace root"
+        : "Path must reference a file inside workspace root",
+    );
   }
 
   const canonicalTarget = path.join(canonicalRoot, ...segments);
@@ -82,8 +86,13 @@ export function assertSafeWorkspacePath(cwd: string, candidatePath: string): Saf
       throw new SecurityError("E_PATH_FORBIDDEN", "Parent path component is not a directory");
     }
 
-    if (isLast && !stat.isFile()) {
-      throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
+    if (isLast) {
+      if (expectedType === "file" && !stat.isFile()) {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
+      }
+      if (expectedType === "directory" && !stat.isDirectory()) {
+        throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a directory");
+      }
     }
 
     let realCurrent: string;
@@ -105,6 +114,24 @@ export function assertSafeWorkspacePath(cwd: string, candidatePath: string): Saf
     resolvedPath: lastRealPath,
     exists: true,
   };
+}
+
+/**
+ * Validates that a candidate file path stays strictly inside the canonical workspace root
+ * and that no existing path component (directory or file, including dangling links)
+ * is a symbolic link. Never leaks host absolute paths in SecurityError messages.
+ */
+export function assertSafeWorkspacePath(cwd: string, candidatePath: string): SafeWorkspacePathResult {
+  return assertSafeWorkspaceEntry(cwd, candidatePath, "file");
+}
+
+/**
+ * Validates that a candidate directory path stays strictly inside the canonical workspace root
+ * and that no existing path component (including dangling links) is a symbolic link.
+ * Never leaks host absolute paths in SecurityError messages.
+ */
+export function assertSafeWorkspaceDirectory(cwd: string, candidatePath: string): SafeWorkspacePathResult {
+  return assertSafeWorkspaceEntry(cwd, candidatePath, "directory");
 }
 
 const SAFE_DOC_REGEX = /^[a-zA-Z0-9_.-]+\.md$/;

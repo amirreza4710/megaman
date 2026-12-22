@@ -10,6 +10,7 @@ import { detectDrift } from "./sync/drift-detector.js";
 import { formatConflictReport, scanWorkspaceConflicts } from "./linter/conflict-scanner.js";
 import { collectGitState } from "./handoff/git-collector.js";
 import { loadLatestCheckpoint, saveCheckpoint } from "./handoff/checkpoint-store.js";
+import { SecurityError } from "./security/errors.js";
 import type { IdeTarget } from "./sync/types.js";
 
 export interface CliOptions {
@@ -231,6 +232,12 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
     }
     out(HELP_TEXT);
     return 0;
+  } catch (err) {
+    if (err instanceof SecurityError) {
+      out(`ERROR: ${err.message}`);
+      return 1;
+    }
+    throw err;
   } finally {
     if (process.cwd() !== prevCwd) process.chdir(prevCwd);
   }
@@ -249,10 +256,15 @@ function isDirectExecution(): boolean {
 }
 
 if (isDirectExecution()) {
-  runCli(process.argv.slice(2)).then((code) => {
-    process.exitCode = code;
-    if (code !== 0) {
-      process.exit(code);
-    }
-  });
+  runCli(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+      if (code !== 0) {
+        process.exit(code);
+      }
+    })
+    .catch((err: unknown) => {
+      console.error(err instanceof SecurityError ? `ERROR: ${err.message}` : "ERROR: Command failed.");
+      process.exit(1);
+    });
 }

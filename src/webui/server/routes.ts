@@ -4,6 +4,7 @@ import path from "node:path";
 import { MegamanIndexStore } from "../../rag/index-store.js";
 import { parseMarkdownNote } from "../../rag/markdown-parser.js";
 import { scanWorkspaceConflicts } from "../../linter/conflict-scanner.js";
+import { SecurityError } from "../../security/errors.js";
 import { TelemetryEventBus } from "../../telemetry/event-bus.js";
 import { resolveSafeMarkdownPath } from "./security.js";
 import type { SseHub } from "./sse-hub.js";
@@ -207,6 +208,15 @@ export function createApiHandler(
           res.end(JSON.stringify({ error: err.message }), () => {
             if (err.status === 413) req.destroy();
           });
+        } else if (!res.writableEnded) {
+          res.end();
+        }
+        return true;
+      }
+      if (err instanceof SecurityError) {
+        if (!res.headersSent && !res.writableEnded) {
+          const status = err.code === "E_PATH_FORBIDDEN" ? 403 : 400;
+          sendJson(res, status, { error: err.message, code: err.code });
         } else if (!res.writableEnded) {
           res.end();
         }

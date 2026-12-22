@@ -203,10 +203,19 @@ function analyze(content: string) {
 
 function resolveRelativeImport(sourcePath: string, specifier: string, known: Set<string>): string | null {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), specifier));
+  if (base === ".." || base.startsWith("../") || path.posix.isAbsolute(base)) return null;
+  if (known.has(base)) return base;
   const runtimeExtension = path.posix.extname(base).toLowerCase();
-  const sourceBase = [".js", ".jsx", ".mjs", ".cjs"].includes(runtimeExtension) ? base.slice(0, -runtimeExtension.length) : base;
-  const candidates = [base, sourceBase, ...SOURCE_EXTENSIONS.map((extension) => `${sourceBase}${extension}`), ...SOURCE_EXTENSIONS.map((extension) => `${sourceBase}/index${extension}`)];
-  return candidates.find((candidate) => known.has(candidate)) ?? null;
+  const counterparts: Record<string, string[]> = {".js":[".ts",".tsx"], ".jsx":[".tsx"], ".mjs":[".mts"], ".cjs":[".cts"]};
+  let candidates: string[];
+  if (runtimeExtension) {
+    const sourceBase = base.slice(0, -runtimeExtension.length);
+    candidates = (counterparts[runtimeExtension] ?? []).map(ext => sourceBase + ext);
+  } else {
+    candidates = [...SOURCE_EXTENSIONS.map(ext => base + ext), ...SOURCE_EXTENSIONS.map(ext => base + "/index" + ext)];
+  }
+  const matches = candidates.filter(candidate => known.has(candidate));
+  return matches.length === 1 ? matches[0] : null;
 }
 
 export async function parseStaticGraph(rootDir: string): Promise<ParsedGraph> {

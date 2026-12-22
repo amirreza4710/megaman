@@ -19,8 +19,8 @@ afterEach(async () => {
 });
 describe("codegraph independent repair",()=>{
   it("blocks a different workspace from reading or replacing a configured DB",async()=>{
-    const a=await fixture(), b=await fixture();
-    vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH",path.join(a,"codegraph.sqlite"));
+    const a=await fixture(), b=await fixture(), data=await fixture();
+    vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH",path.join(data,"codegraph.sqlite"));
     await writeFile(path.join(a,"a.ts"),"export const onlyA=1;");
     await writeFile(path.join(b,"b.ts"),"export const onlyB=2;");
     const snap=await indexCodeGraph(a);
@@ -29,8 +29,8 @@ describe("codegraph independent repair",()=>{
     expect((await lookup(a,"onlyA",undefined,20)).snapshot.snapshotId).toBe(snap.snapshotId);
   });
   it("does not remove another writer's lock",async()=>{
-    const root=await fixture();
-    const db=path.join(root,"codegraph.sqlite");
+    const root=await fixture(), data=await fixture();
+    const db=path.join(data,"codegraph.sqlite");
     vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH",db);
     await writeFile(db+".lock","fixture");
     await expect(indexCodeGraph(root)).rejects.toThrow("E_TIMEOUT");

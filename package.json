@@ -18,7 +18,11 @@
     "server.json",
     "mcp-manifest.json",
     "templates/BOOT.template.md",
-    "templates/SOUL.local.template.json"
+    "templates/SOUL.local.template.json",
+    "!**/SOUL.local.json",
+    "!**/*.sqlite",
+    "!**/*.sqlite-*",
+    "!**/*.sqlite.lock"
   ],
   "engines": {
     "node": ">=22"

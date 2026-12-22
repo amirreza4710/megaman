@@ -1,11 +1,12 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { RemoteKnowledge, type ServerIdentity } from "./remote-knowledge.js";
 import { logger } from "../security/logger.js";
 
-const MAX_REQUEST_BYTES = 64 * 1024;
+import { HttpError, parseBody } from "./http-body.js";
+
 const MAX_ACTIVE_REQUESTS = 8;
 
 interface HttpOptions {
@@ -16,38 +17,11 @@ interface HttpOptions {
   access: "public" | "tunnel";
 }
 
-class HttpError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
-}
-
 function errorResponse(res: ServerResponse, status: number, message: string): void {
   if (res.destroyed) return;
   if (res.headersSent) { res.destroy(); return; }
   res.writeHead(status, { "Content-Type": "application/json", "Connection": "close" });
   res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message } }));
-}
-
-async function parseBody(req: IncomingMessage): Promise<unknown> {
-  const type = req.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
-  if (type !== "application/json") throw new HttpError(415, "Expected application/json");
-  if (Number(req.headers["content-length"]) > MAX_REQUEST_BYTES) {
-    throw new HttpError(413, "Request exceeds 64 KiB");
-  }
-  let size = 0;
-  const chunks: Buffer[] = [];
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    size += buffer.length;
-    if (size > MAX_REQUEST_BYTES) throw new HttpError(413, "Request exceeds 64 KiB");
-    chunks.push(buffer);
-  }
-  let body: unknown;
-  try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); }
-  catch { throw new HttpError(400, "Invalid JSON"); }
-  if (body === null || typeof body !== "object" || Array.isArray(body)) {
-    throw new HttpError(400, "Expected a single JSON-RPC object");
-  }
-  return body;
 }
 
 export function httpOptionsFromEnv(identity: ServerIdentity, env = process.env): HttpOptions {

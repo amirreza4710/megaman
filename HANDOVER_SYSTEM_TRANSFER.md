@@ -82,3 +82,6 @@ Windows CI rerun (initial null-device implementation failed on Windows; regular 
 Next: review the isolated candidate; no push, merge, real sync or release without
 explicit approval. The separate roadmap documentation candidate is not included
 in this branch.
+
+
+**Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.

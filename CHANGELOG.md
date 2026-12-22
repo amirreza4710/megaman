@@ -155,3 +155,6 @@ Full release notes (auto-generated from commits) are available on
 [0.2.2]: https://github.com/amirreza4710/megaman/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/amirreza4710/megaman/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0
+
+
+**Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.

@@ -25,6 +25,7 @@ Full release notes (auto-generated from commits) are available on
 - Isolate sync from inherited global and injected Git configuration with a temporary empty regular config file; global credential helpers, URL rewrites, checkout filters and line-ending settings no longer apply to the tool. Nonstandard/auth-dependent workflows require a reviewed manual flow; ordinary Git configuration is not changed.
 - Reject nonstandard repository-local Git configuration before an approval-gated sync, including executable filters, drivers, helpers and config includes; suppress unsafe pull output while acknowledging possible workspace changes.
 - Run AC-19 and AC-20 against the root PowerShell sync script; fail if the script is missing instead of silently skipping the security gate.
+- Harden `saveCheckpoint` in `src/handoff/checkpoint-store.ts` to validate each parent directory (`.megaman` and `.megaman/sessions`) against the canonical workspace root before creation and again before write, reject symlinks/junctions/dangling links and file collisions with `E_PATH_FORBIDDEN`, and create checkpoints via exclusive safe open (`O_WRONLY | O_CREAT | O_EXCL` plus `O_NOFOLLOW` where supported) with handle closure and partial-file cleanup in `finally` (MM-STITCH-PILOT-01).
 
 ## [0.2.6] - 2026-12-19
 

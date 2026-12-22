@@ -51,3 +51,10 @@ Open the PR review for the narrative/demo completion while preserving package ve
 The follow-up rejects inherited Git repository/transport selectors and unsupported origins, requires the checked-out branch to match, and permits only fast-forward-only updates from the validated direct source. The public schema and approval flag are unchanged. Independent Windows and Code Scanning checks, host compatibility and owner review are required before adoption. No actual remote sync or release.
 
 **Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).
+
+## Checkpoint-store save containment candidate (MM-STITCH-PILOT-01)
+
+- Base: `67d25ac8efc3a7b3acadd76782f337a25a65131d` (`main`). Reproduced symlink escape in a disposable synthetic fixture where linked `.megaman` or `.megaman/sessions` caused `saveCheckpoint` to create directories or write files outside the workspace.
+- Fix scoped strictly to `src/handoff/checkpoint-store.ts` `saveCheckpoint`: validates each parent directory before non-recursive creation and again before write against the canonical workspace root, rejects symlinks/junctions/dangling links and file/target collisions with structured `E_PATH_FORBIDDEN`, creates checkpoints exclusively (`O_WRONLY | O_CREAT | O_EXCL`, plus `O_NOFOLLOW` on POSIX with `0` fallback on Windows), and closes handles / cleans up partial newly created files in `finally`.
+- Local Linux verification: 3 focused handoff test files (23 tests, 0 skips), `npm run build`, full suite `npm test` (43 test files / 265 tests passed, 0 skips), `npm run sync:meta:check`, `npm audit --audit-level=high` (0 high/critical; 1 pre-existing low), and `git diff --check` passed.
+- Residual risk: defense-in-depth, not a filesystem sandbox; `O_NOFOLLOW` does not protect parent directory components against concurrent local parent replacement. Independent Windows/Ubuntu CI and CodeQL code-scanning checks are required before marking the Draft PR ready.

@@ -46,3 +46,9 @@
 Standard repository roots only; one credential-free HTTPS or native absolute local origin. SSH/custom authentication, linked worktrees and unsupported transports require separately reviewed manual Git; direct source pulls may not update remote-tracking refs. The child environment is restricted and branch must match. Origin identity, exact approved commit, trusted executable/filesystem and concurrent mutation remain outside this guard.
 
 **Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).
+
+## Checkpoint-store save containment (MM-STITCH-PILOT-01 — Draft PR candidate)
+
+- `saveCheckpoint` must keep writes strictly inside the canonical workspace's `.megaman/sessions/` directory: validate `.megaman` and `.megaman/sessions` before creation and again before write, reject symlinks/junctions/dangling links and target collisions with `E_PATH_FORBIDDEN` without leaking host paths, open exclusively (`O_WRONLY | O_CREAT | O_EXCL` + portable `O_NOFOLLOW ?? 0`), and close handles / remove partial newly created files in `finally`.
+- Existing normal CLI/MCP handoff contracts, SOUL, stdio 11 / HTTP 6 tools, `promptScanner`, `requires_approval: true`, and package/dependency versions remain unchanged.
+- Residual trust boundary: `O_NOFOLLOW` only covers the final path component on POSIX (not parent directories and not available on Windows); concurrent parent-directory replacement by a local process remains outside this guard and this is not a sandbox. Independent Windows/Ubuntu CI and CodeQL checks remain required before review readiness.

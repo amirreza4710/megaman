@@ -135,3 +135,10 @@ Before reading source bytes, check the read-only descriptor and its current path
 - Tests: `tests/mcp/sync-megaman-branch.test.ts`. A failed fast-forward can
   leave fetch metadata; do not infer rollback. The exact approved commit and
   concurrent repository mutation remain host trust boundaries.
+
+### AC-11: Checkpoint-store save symlink/junction escape and target collision (T-03, CWE-59 — MM-STITCH-PILOT-01)
+
+- **Target:** `saveCheckpoint` in `src/handoff/checkpoint-store.ts` (direct, CLI `megaman handoff create`, and MCP `create_handoff`).
+- **Abuse cases:** linked `.megaman` or `.megaman/sessions` pointing outside the workspace (POSIX symlink / Windows junction), dangling directory or final file links, regular-file collisions on `.megaman` or `.megaman/sessions`, existing regular-file / directory / canary-symlink collisions at `.megaman/sessions/<id>.md`, and write/stat failure after exclusive open.
+- **Expected result:** unsafe paths fail closed with structured `E_PATH_FORBIDDEN` without leaking host paths, creating external directories, or overwriting existing files/canaries; exclusive open flags (`O_WRONLY | O_CREAT | O_EXCL`, plus `O_NOFOLLOW` on POSIX) are enforced; handles are closed and newly created partial files are removed in `finally`; normal CLI/MCP handoffs still succeed.
+- **Tests:** `tests/handoff/checkpoint-containment.test.ts`. Residual concurrent parent-directory replacement between validation and `mkdir`/`open` remains a host trust boundary (`O_NOFOLLOW` does not protect parent directory components and this is not a sandbox).

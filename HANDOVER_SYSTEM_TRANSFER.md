@@ -94,3 +94,5 @@ in this branch.
 Status: repository/SSH overrides, unsupported origins and destination-branch mismatches are rejected; approved synthetic local fast-forward remains available.
 Open gap: independent Windows/Code Scanning, target-host compatibility, exact origin/tip approval binding and concurrent mutation.
 Next: review the diff and evidence independently before push/merge; never run or retry real sync without explicit approval.
+
+**Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).

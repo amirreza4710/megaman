@@ -1,0 +1,1 @@
+# Synthetic Megaman staging guide

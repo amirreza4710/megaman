@@ -13,6 +13,7 @@ import { SecurityError, wrapMcpToolError } from "../security/errors.js";
 import { TelemetryEventBus } from "../telemetry/event-bus.js";
 import { detectDrift } from "../sync/drift-detector.js";
 import { scanWorkspaceConflicts } from "../linter/conflict-scanner.js";
+import { registerCodeGraphTools } from "../mcp/tools/codegraph-tools.js";
 import { registerRagTools } from "../mcp/tools/rag-tools.js";
 import { registerHandoffTools } from "../mcp/tools/handoff-tools.js";
 import { loadSoul, renderSoulContext } from "../soul/soul-loader.js";
@@ -300,6 +301,7 @@ export function registerTools(server: McpServer): void {
 
   // FR-06..07: Handoff tools (create_handoff, resume_latest_handoff)
   registerHandoffTools(server);
+  registerCodeGraphTools(server);
 
   // FR-08: check_rule_drift
   server.tool(

@@ -1,0 +1,221 @@
+import { lstat, readdir, realpath, open } from "node:fs/promises";
+import path from "node:path";
+import { isSecretFile, assertNotSecret } from "../security/secretBlocker.js";
+import { SecurityError } from "../security/errors.js";
+import type { GraphEdge, GraphNode } from "./types.js";
+
+const MAX_FILES = 10_000;
+const MAX_FILE_BYTES = 512 * 1024;
+const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
+const MAX_ENTRIES = 50_000;
+const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", ".megaman", "coverage"]);
+const SENSITIVE_FILES = new Set(["SOUL.local.json"]);
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs", ".cts", ".cjs"];
+
+export interface ParsedGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  fileCount: number;
+}
+
+interface SourceFile {
+  relativePath: string;
+  absolutePath: string;
+  content: string;
+}
+
+function isSourceFile(name: string): boolean {
+  return SOURCE_EXTENSIONS.includes(path.extname(name).toLowerCase());
+}
+
+function isIgnoredSegment(segment: string): boolean {
+  return IGNORED_DIRS.has(segment.toLowerCase()) || SENSITIVE_FILES.has(segment) || segment.toLowerCase() === "soul.local.json";
+}
+
+function assertRelativePath(relativePath: string): void {
+  const normalized = relativePath.replace(/\\/g, "/");
+  if (!normalized || normalized.startsWith("/") || normalized.split("/").some((part) => part === ".." || isIgnoredSegment(part))) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Code graph path is not allowed");
+  }
+  assertNotSecret(path.basename(normalized));
+}
+
+async function collectSourceFiles(rootDir: string): Promise<SourceFile[]> {
+  const root = await realpath(rootDir);
+  let totalBytes = 0;
+  let entriesSeen = 0;
+  const files: SourceFile[] = [];
+
+  async function walk(currentDir: string): Promise<void> {
+    const entries = await readdir(currentDir, { withFileTypes: true });
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (++entriesSeen > MAX_ENTRIES) throw new SecurityError("E_RESOURCE_LIMIT", "Too many workspace entries");
+      if (isIgnoredSegment(entry.name) || isSecretFile(entry.name) || /credentials|\.bak$|\.secret$/i.test(entry.name)) continue;
+      const absolutePath = path.join(currentDir, entry.name);
+      const relativePath = path.relative(root, absolutePath);
+      assertRelativePath(relativePath);
+      const stat = await lstat(absolutePath);
+      if (stat.isSymbolicLink()) continue;
+      if (await realpath(absolutePath) !== absolutePath) continue;
+      if (stat.isDirectory()) {
+        await walk(absolutePath);
+        continue;
+      }
+      if (!stat.isFile() || stat.nlink !== 1 || !isSourceFile(entry.name)) continue;
+      if (stat.size > MAX_FILE_BYTES) {
+        throw new SecurityError("E_RESOURCE_LIMIT", "Code graph source file exceeds the size limit");
+      }
+      if (files.length >= MAX_FILES) {
+        throw new SecurityError("E_RESOURCE_LIMIT", "Code graph exceeds the file limit");
+      }
+      const handle = await open(absolutePath, "r");
+      try {
+        const opened = await handle.stat();
+        if (!opened.isFile() || opened.dev !== stat.dev || opened.ino !== stat.ino || opened.nlink !== 1) throw new SecurityError("E_PATH_FORBIDDEN", "Source changed during scan");
+        const bytes = Buffer.alloc(MAX_FILE_BYTES + 1);
+        let size = 0;
+        while (size < bytes.length) {
+          const {bytesRead} = await handle.read(bytes, size, bytes.length - size, null);
+          if (!bytesRead) break;
+          size += bytesRead;
+        }
+        totalBytes += size;
+        if (size > MAX_FILE_BYTES || totalBytes > MAX_TOTAL_BYTES) throw new SecurityError("E_RESOURCE_LIMIT", "Source scan exceeds byte budget");
+        files.push({ relativePath: relativePath.replace(/\\/g, "/"), absolutePath, content: bytes.subarray(0, size).toString("utf8") });
+      } finally { await handle.close(); }
+    }
+  }
+
+  await walk(root);
+  return files;
+}
+
+function moduleId(relativePath: string): string {
+  return `module:${relativePath}`;
+}
+
+function symbolId(relativePath: string, name: string): string {
+  return `symbol:${relativePath}#${name}`;
+}
+
+type Token = { value: string; kind: "word" | "string" | "punct" };
+// A deliberately conservative scanner, not a full JS/TS AST parser.
+// Skip template interpolation/JSX-like ambiguous constructs rather than invent edges.
+function tokens(content: string): Token[] {
+  const result: Token[] = [];
+  let i = 0;
+  while (i < content.length) {
+    const c = content[i], n = content[i+1];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === "/" && n === "/") { while (i < content.length && content[i] !== "\n") i++; continue; }
+    if (c === "/" && n === "*") {
+      const end = content.indexOf("*/", i+2);
+      if (end < 0) return [];
+      i = end+2; continue;
+    }
+    if (c === "'" || c === '"' || c === "`") {
+      let value = "", escaped = false, closed = false;
+      i++;
+      while (i < content.length) {
+        const ch = content[i++];
+        if (ch === c) { closed = true; break; }
+        if (ch === "\\") { escaped = true; i++; continue; }
+        if (c === "`" && ch === "$" && content[i] === "{") return result; // no nested template grammar in MVP
+        value += ch;
+      }
+      if (!closed) return [];
+      result.push({kind: c === "`" || escaped ? "punct" : "string", value: c === "`" || escaped ? "<literal>" : value});
+      continue;
+    }
+    if (c === "/") {
+      // Ambiguous division/regexp: skip the rest of the line, never interpret regexp text.
+      while (i < content.length && content[i] !== "\n") i++;
+      result.push({kind:"punct",value:";"}); continue;
+    }
+    if (/[A-Za-z_$]/.test(c)) {
+      const start=i++;
+      while (i<content.length && /[A-Za-z0-9_$]/.test(content[i])) i++;
+      result.push({kind:"word",value:content.slice(start,i)}); continue;
+    }
+    result.push({kind:"punct",value:c}); i++;
+  }
+  return result;
+}
+function analyze(content: string) {
+  const names = new Set<string>(), specs = new Set<string>();
+  const ts = tokens(content);
+  const word = (i: number, v: string) => ts[i]?.kind === "word" && ts[i].value === v;
+  const punct = (i: number, v: string) => ts[i]?.kind === "punct" && ts[i].value === v;
+  let nesting = 0;
+  for (let i=0; i<ts.length; i++) {
+    const t=ts[i];
+    if (t.kind === "punct") {
+      if (["{","(","["].includes(t.value)) nesting++;
+      if (["}",")","]"].includes(t.value)) nesting=Math.max(0,nesting-1);
+    }
+    if (nesting !== 0 || !(word(i,"import") || word(i,"export"))) continue;
+    if (punct(i-1,".")) continue;
+    const exp=word(i,"export");
+    if (exp) {
+      const pos=word(i+1,"async") ? i+2 : i+1;
+      if (ts[pos]?.kind === "word" && ["const","let","var","function","class","interface","type","enum"].includes(ts[pos].value) && ts[pos+1]?.kind === "word") names.add(ts[pos+1].value);
+      if (punct(i+1,"{")) {
+        let k=i+2;
+        while(k<ts.length && !punct(k,"}")) {
+          if (ts[k]?.kind === "word" && (k===i+2 || punct(k-1,","))) {
+            const named=word(k+1,"as") && ts[k+2]?.kind === "word" ? ts[k+2].value : ts[k].value;
+            names.add(named);
+          }
+          k++;
+        }
+      }
+      if (!punct(i+1,"{") && !punct(i+1,"*")) continue;
+    } else if (punct(i+1,"(") || punct(i+1,".")) continue;
+    if (!exp && ts[i+1]?.kind === "string") {
+      if (ts[i+1].value.startsWith(".")) specs.add(ts[i+1].value);
+      continue;
+    }
+    for(let k=i+1;k<ts.length && k<i+512;k++) {
+      if (punct(k,";") || word(k,"import") || word(k,"export") || punct(k,"=")) break;
+      if (word(k,"from") && ts[k+1]?.kind === "string") {
+        if(ts[k+1].value.startsWith(".")) specs.add(ts[k+1].value);
+        break;
+      }
+    }
+  }
+  return {names:[...names].sort(), specs:[...specs].sort()};
+}
+
+function resolveRelativeImport(sourcePath: string, specifier: string, known: Set<string>): string | null {
+  const base = path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), specifier));
+  const runtimeExtension = path.posix.extname(base).toLowerCase();
+  const sourceBase = [".js", ".jsx", ".mjs", ".cjs"].includes(runtimeExtension) ? base.slice(0, -runtimeExtension.length) : base;
+  const candidates = [base, sourceBase, ...SOURCE_EXTENSIONS.map((extension) => `${sourceBase}${extension}`), ...SOURCE_EXTENSIONS.map((extension) => `${sourceBase}/index${extension}`)];
+  return candidates.find((candidate) => known.has(candidate)) ?? null;
+}
+
+export async function parseStaticGraph(rootDir: string): Promise<ParsedGraph> {
+  const files = await collectSourceFiles(rootDir);
+  const known = new Set(files.map((file) => file.relativePath));
+  const nodes: GraphNode[] = [];
+  const edges: GraphEdge[] = [];
+
+  for (const file of files) {
+    const module = moduleId(file.relativePath);
+    nodes.push({ nodeId: module, kind: "module", name: file.relativePath, filePath: file.relativePath, moduleId: module });
+    const {names, specs} = /\.[jt]sx$/i.test(file.relativePath) ? {names: [], specs: []} : analyze(file.content);
+    for (const name of names) {
+      nodes.push({ nodeId: symbolId(file.relativePath, name), kind: "symbol", name, filePath: file.relativePath, moduleId: module });
+    }
+    for (const specifier of specs) {
+      const target = resolveRelativeImport(file.relativePath, specifier, known);
+      if (target) edges.push({ fromNodeId: module, toNodeId: moduleId(target), kind: "imports" });
+    }
+  }
+
+  const uniqueEdges = new Map(edges.map((edge) => [`${edge.fromNodeId}\0${edge.toNodeId}\0${edge.kind}`, edge]));
+  if (nodes.length > 100_000 || uniqueEdges.size > 100_000) throw new SecurityError("E_RESOURCE_LIMIT", "Graph exceeds node/edge limits");
+  return { nodes, edges: [...uniqueEdges.values()].sort((a, b) => a.fromNodeId.localeCompare(b.fromNodeId) || a.toNodeId.localeCompare(b.toNodeId)), fileCount: files.length };
+}
+
+export const CODEGRAPH_LIMITS = Object.freeze({ MAX_FILES, MAX_FILE_BYTES });

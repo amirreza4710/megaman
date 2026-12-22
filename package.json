@@ -5,7 +5,8 @@
   "type": "module",
   "bin": {
     "megaman-mcp": "dist/index.js",
-    "megaman": "dist/cli.js"
+    "megaman": "dist/cli.js",
+    "megaman-codegraph-index": "dist/cli/codegraph-index.js"
   },
   "files": [
     "dist",
@@ -45,6 +46,7 @@
   ],
   "scripts": {
     "build": "tsc",
+    "codegraph:index": "node dist/cli/codegraph-index.js",
     "pretest": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",

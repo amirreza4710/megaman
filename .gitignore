@@ -21,3 +21,7 @@ dist/
 .megaman/sessions/
 
 /remote-docs/
+
+# Codegraph local data and sidecars
+.megaman/state/*.sqlite-*
+.megaman/state/*.sqlite.lock

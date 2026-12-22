@@ -93,3 +93,11 @@ variables, trusted Git executable, working tree and concurrent config changes
 remain host trust boundaries. The existing SSH command override means SSH
 transport support must not be inferred; no live SSH or remote-origin test was
 performed. No real sync or permission change occurred.
+
+### Code graph candidate (phase 1)
+- **T-11:** Cross-workspace graph disclosure or accidental database overwrite.
+  Bind owner scope, reject links, use private host-controlled paths and read-only queries.
+- **T-12:** Concurrent writer, incomplete graph or excessive resource use.
+  Exclusive owned lock, transaction, bounded scan and worker, explicit truncation.
+  Remaining risks: crash-stale locks require operator recovery; lexical model is incomplete;
+  no hostile filesystem or network multi-tenant claims.

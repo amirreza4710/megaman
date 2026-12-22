@@ -111,3 +111,11 @@
 - Test: `tests/mcp/sync-megaman-branch.test.ts`. This is not a claim that
   origin authenticity, SSH compatibility, other environment variables or
   concurrent configuration changes are covered.
+
+### AC-08: Code graph scope and local state (T-11)
+Synthetic two-workspace, junction parent, Git exclusion and document boundary
+regressions in tests/codegraph/. Real Windows and remote integration remain unverified.
+
+### AC-09: Code graph contention and incomplete data (T-12)
+Synthetic lock-owner and transaction rollback, ambiguous name, cycle/depth/truncation
+tests in tests/codegraph/repair.test.ts. Hard process interruption remains an open gate.

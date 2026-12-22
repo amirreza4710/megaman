@@ -1,4 +1,4 @@
-import { constants as fsConstants, existsSync, readFileSync, symlinkSync } from "node:fs";
+import { constants as fsConstants, existsSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
 import { mkdir, mkdtemp, open, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -59,7 +59,7 @@ describe("saveCheckpoint path containment (MM-STITCH-PILOT-01)", () => {
     await mkdir(workspace, { recursive: true });
     symlinkSync(workspace, linkedWorkspace, DIR_LINK_TYPE);
 
-    const canonicalWorkspace = await realpath(workspace);
+    const canonicalWorkspace = realpathSync(workspace);
 
     // 1. Direct saveCheckpoint under linked workspace root
     const saved = await saveCheckpoint(
@@ -74,6 +74,9 @@ describe("saveCheckpoint path containment (MM-STITCH-PILOT-01)", () => {
     expect(saved.id).toBe("handoff-2026-12-22T10-00-00-000Z");
     expect(saved.filePath).toBe(
       path.join(canonicalWorkspace, ".megaman", "sessions", `${saved.id}.md`),
+    );
+    expect(await realpath(saved.filePath)).toBe(
+      path.join(await realpath(workspace), ".megaman", "sessions", `${saved.id}.md`),
     );
     expect(existsSync(saved.filePath)).toBe(true);
 

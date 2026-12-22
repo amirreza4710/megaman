@@ -1,9 +1,12 @@
+import { realpathSync } from "node:fs";
+import path from "node:path";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type ServerResponse } from "node:http";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { JSONRPCMessageSchema, SUPPORTED_PROTOCOL_VERSIONS, type JSONRPCMessage } from "@modelcontextprotocol/sdk/types.js";
 import { SecurityError, toStructuredError } from "../security/errors.js";
+import { isContainedWithin } from "../security/pathValidator.js";
 import { registerCodeGraphTools } from "./tools/codegraph-tools.js";
 import { HttpError, parseBody } from "./http-body.js";
 import { RemoteKnowledge, type ServerIdentity } from "./remote-knowledge.js";
@@ -35,11 +38,26 @@ class RemoteTransport extends StreamableHTTPServerTransport {
   }
 }
 
+function resolveWorkspace(directory: string) {
+  const denied = new SecurityError("E_PATH_FORBIDDEN", "Invalid workspace document directory");
+  if (!path.isAbsolute(directory)) throw denied;
+  let workspaceRoot: string, docsRoot: string;
+  try {
+    workspaceRoot = realpathSync.native(process.cwd());
+    docsRoot = realpathSync.native(directory);
+  } catch {
+    throw denied;
+  }
+  if (docsRoot !== workspaceRoot && !isContainedWithin(workspaceRoot, docsRoot)) throw denied;
+  return { workspaceRoot, docsRoot };
+}
+
 export async function startAuthenticatedHttp(identity: ServerIdentity, env = process.env, host = "0.0.0.0") {
   const token = env.MEGAMAN_AUTH_TOKEN ?? "";
   if (!/^[A-Za-z0-9._~+/-]{32,256}={0,2}$/.test(token) || new Set(token).size < 12 ||
       /^(.+)\1+$/.test(token)) throw new Error("Strong host token required");
-  const knowledge = new RemoteKnowledge(env.MEGAMAN_HTTP_DOCS_DIR ?? "",
+  const { workspaceRoot, docsRoot } = resolveWorkspace(env.MEGAMAN_HTTP_DOCS_DIR ?? "");
+  const knowledge = new RemoteKnowledge(docsRoot,
     env.MEGAMAN_HTTP_DOCS?.split(",").map(name => name.trim()) ?? []);
   const expected = digest("Bearer " + token);
   const port = env.PORT ?? env.MEGAMAN_HTTP_PORT ?? "4711";
@@ -104,7 +122,7 @@ export async function startAuthenticatedHttp(identity: ServerIdentity, env = pro
         }
         server = new McpServer(identity);
         knowledge.register(server, identity);
-        registerCodeGraphTools(server);
+        registerCodeGraphTools(server, workspaceRoot);
         const transport = new RemoteTransport({ sessionIdGenerator: undefined, enableJsonResponse: false });
         await server.connect(transport);
         await transport.handleRequest(req, res, body);

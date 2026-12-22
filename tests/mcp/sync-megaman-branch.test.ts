@@ -232,6 +232,103 @@ describe("sync_megaman_branch hardening", () => {
     await expect(access(path.join(workspaceDir, injectedFileName))).resolves.toBeUndefined();
   });
 
+  it.each(["GIT_DIR", "GIT_WORK_TREE", "GIT_SSH_COMMAND", "GIT_EXEC_PATH", "GIT_INDEX_FILE"] as const)(
+    "rejects inherited repository or transport selector %s without touching the checkout",
+    async (key) => {
+      const { rootDir, authorDir, workspaceDir } = await createOriginAndWorkspace("megaman-sync-selector-");
+      const before = await runGit(["rev-parse", "HEAD"], workspaceDir);
+      await writeFile(path.join(authorDir, "update.txt"), "synthetic update\n", "utf8");
+      await runGit(["add", "update.txt"], authorDir);
+      await runGit(["commit", "-m", "synthetic update"], authorDir);
+      await runGit(["push", "origin", "main"], authorDir);
+      const syntheticValue = path.join(rootDir, "synthetic-untrusted-selector");
+      vi.stubEnv(key, syntheticValue);
+      const response = await callSyncBranch(workspaceDir, "main");
+      vi.unstubAllEnvs();
+      expect(response.isError).toBe(true);
+      const body = (response.content[0] as { type: "text"; text: string }).text;
+      expect(JSON.parse(body).error.code).toBe("E_PATH_FORBIDDEN");
+      expect(body).not.toContain(syntheticValue);
+      expect(await runGit(["rev-parse", "HEAD"], workspaceDir)).toBe(before);
+      await expect(access(path.join(workspaceDir, "update.txt"))).rejects.toThrow();
+    },
+  );
+
+  it.each([
+    "ssh://example.invalid/repo.git",
+    "git@example.invalid:repo.git",
+    "http://example.invalid/repo.git",
+    "git://example.invalid/repo.git",
+    "file:///synthetic/repo.git",
+    "https://synthetic-user:synthetic-password@example.invalid/repo.git",
+    "https://example.invalid/repo.git?synthetic-query",
+    "../relative-origin",
+  ])("rejects unsupported origin profile before pull: %s", async (url) => {
+    const { workspaceDir } = await createOriginAndWorkspace("megaman-sync-transport-");
+    const before = await runGit(["rev-parse", "HEAD"], workspaceDir);
+    await runGit(["remote", "set-url", "origin", url], workspaceDir);
+    const response = await callSyncBranch(workspaceDir, "main");
+    expect(response.isError).toBe(true);
+    const result = (response.content[0] as { type: "text"; text: string }).text;
+    expect(JSON.parse(result).error.code).toBe("E_PATH_FORBIDDEN");
+    expect(result).not.toContain(url);
+    expect(await runGit(["rev-parse", "HEAD"], workspaceDir)).toBe(before);
+  });
+
+  it("rejects multiple origin URL values before resolving a remote", async () => {
+    const { workspaceDir, originDir } = await createOriginAndWorkspace("megaman-sync-ambiguous-origin-");
+    await runGit(["config", "--local", "--add", "remote.origin.url", originDir], workspaceDir);
+    const before = await runGit(["rev-parse", "HEAD"], workspaceDir);
+    const response = await callSyncBranch(workspaceDir, "main");
+    expect(response.isError).toBe(true);
+    expect(JSON.parse((response.content[0] as { type: "text"; text: string }).text).error.code).toBe("E_PATH_FORBIDDEN");
+    expect(await runGit(["rev-parse", "HEAD"], workspaceDir)).toBe(before);
+  });
+
+  it("rejects a different checked-out branch without updating it", async () => {
+    const { workspaceDir, authorDir } = await createOriginAndWorkspace("megaman-sync-branch-mismatch-");
+    await runGit(["switch", "-c", "review-fixture"], workspaceDir);
+    const before = await runGit(["rev-parse", "HEAD"], workspaceDir);
+    await writeFile(path.join(authorDir, "remote-update.txt"), "synthetic update\n", "utf8");
+    await runGit(["add", "remote-update.txt"], authorDir);
+    await runGit(["commit", "-m", "remote synthetic update"], authorDir);
+    await runGit(["push", "origin", "main"], authorDir);
+    const response = await callSyncBranch(workspaceDir, "main");
+    expect(response.isError).toBe(true);
+    expect(JSON.parse((response.content[0] as { type: "text"; text: string }).text).error.code).toBe("E_PATH_FORBIDDEN");
+    expect((await runGit(["branch", "--show-current"], workspaceDir)).trim()).toBe("review-fixture");
+    expect(await runGit(["rev-parse", "HEAD"], workspaceDir)).toBe(before);
+    await expect(access(path.join(workspaceDir, "remote-update.txt"))).rejects.toThrow();
+  });
+
+  it("rejects detached HEAD and non-root worktrees", async () => {
+    const { workspaceDir } = await createOriginAndWorkspace("megaman-sync-detached-");
+    await runGit(["checkout", "--detach"], workspaceDir);
+    const detached = await callSyncBranch(workspaceDir, "main");
+    expect(detached.isError).toBe(true);
+    expect(JSON.parse((detached.content[0] as { type: "text"; text: string }).text).error.code).toBe("E_PATH_FORBIDDEN");
+    await runGit(["switch", "main"], workspaceDir);
+    const child = path.join(workspaceDir, "subdir");
+    await mkdir(child);
+    const nested = await callSyncBranch(child, "main");
+    expect(nested.isError).toBe(true);
+    expect(JSON.parse((nested.content[0] as { type: "text"; text: string }).text).error.code).toBe("E_PATH_FORBIDDEN");
+  });
+
+  it("does not merge or rebase a divergent local branch", async () => {
+    const { workspaceDir, authorDir } = await createOriginAndWorkspace("megaman-sync-divergent-");
+    await runGit(["commit", "--allow-empty", "-m", "local fixture"], workspaceDir);
+    const before = await runGit(["rev-parse", "HEAD"], workspaceDir);
+    await writeFile(path.join(authorDir, "remote.txt"), "synthetic remote update\n", "utf8");
+    await runGit(["add", "remote.txt"], authorDir);
+    await runGit(["commit", "-m", "remote fixture"], authorDir);
+    await runGit(["push", "origin", "main"], authorDir);
+    const response = await callSyncBranch(workspaceDir, "main");
+    expect(response.isError).toBe(true);
+    expect(await runGit(["rev-parse", "HEAD"], workspaceDir)).toBe(before);
+    await expect(access(path.join(workspaceDir, "remote.txt"))).rejects.toThrow();
+  });
+
   it("preserves branch validation and whitelist enforcement", async () => {
     const { workspaceDir } = await createOriginAndWorkspace("megaman-sync-validation-");
 

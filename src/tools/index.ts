@@ -38,6 +38,62 @@ function isSafeLocalGitKey(key: string): boolean {
     /^remote\.[a-z0-9_.-]+\.(url|fetch|pushurl)$/.test(normalized) ||
     /^branch\.[a-z0-9_./-]+\.(remote|merge|rebase)$/.test(normalized);
 }
+// The host's executable search path and filesystem remain trust boundaries.
+// Do not pass arbitrary variables, credentials, proxy settings or dynamic-loader
+// overrides to Git. Reject explicit repository/transport selectors rather than
+// silently acting on a different workspace or transport than the caller expects.
+const SYNC_HOST_ENV = new Set([
+  "PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
+]);
+const SYNC_FORBIDDEN_ENV = new Set([
+  "GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE",
+  "GIT_SSH", "GIT_SSH_COMMAND", "GIT_SSH_VARIANT", "GIT_PROXY_COMMAND", "GIT_EXEC_PATH",
+]);
+function restrictedSyncEnv(emptyConfig: string, home: string): NodeJS.ProcessEnv {
+  if (Object.keys(process.env).some((key) => SYNC_FORBIDDEN_ENV.has(key.toUpperCase()))) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Inherited Git repository or transport settings require reviewed manual Git");
+  }
+  return {
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => SYNC_HOST_ENV.has(key.toUpperCase()))),
+    HOME: home,
+    LC_ALL: "C",
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: emptyConfig,
+  };
+}
+
+function isAbsoluteLocalOrigin(value: string): boolean {
+  // Only native absolute paths, not UNC/network-share or file:// URLs.
+  return process.platform === "win32"
+    ? /^[a-zA-Z]:[\\/]/.test(value)
+    : value.startsWith("/") && !value.startsWith("//");
+}
+
+function validatedSyncOrigin(rawValues: string): string {
+  const values = rawValues.split("\0");
+  // --null emits one delimiter. Multiple values/empty values are ambiguous.
+  if (values.length !== 2 || values[1] !== "" || !values[0] || /[\u0000-\u001f\u007f]/.test(values[0])) {
+    throw new SecurityError("E_PATH_FORBIDDEN", "Origin must have one reviewed, supported URL or local repository path");
+  }
+  const value = values[0];
+  if (isAbsoluteLocalOrigin(value)) {
+    try {
+      const real = realpathSync.native(value);
+      if (isAbsoluteLocalOrigin(real) && statSync(real).isDirectory()) return real;
+    } catch { /* No filesystem paths in error responses. */ }
+  } else if (value.startsWith("https://") && !/[\\\s]/.test(value)) {
+    try {
+      const url = new URL(value);
+      if (url.protocol === "https:" && url.hostname && !url.username && !url.password && !url.search && !url.hash) {
+        return url.href;
+      }
+    } catch { /* No untrusted URL in error responses. */ }
+  }
+  throw new SecurityError("E_PATH_FORBIDDEN", "Origin transport requires reviewed manual Git; only credential-free HTTPS or native absolute local paths are supported");
+}
+
 const GIT_PULL_TIMEOUT_MS = 30_000;
 const GIT_PULL_MAX_BUFFER = 1024 * 1024;
 const EMPTY_HOOKS_PATH = process.platform === "win32" ? "NUL" : "/dev/null";
@@ -184,22 +240,11 @@ export function registerTools(server: McpServer): void {
         const emptyGlobalConfig = path.join(configDir, "empty.gitconfig");
         await writeFile(emptyGlobalConfig, "", { flag: "wx", mode: 0o600 });
         const gitOptions = {
-          cwd: process.cwd(),
+          cwd: realpathSync.native(process.cwd()),
           timeout: GIT_PULL_TIMEOUT_MS,
           maxBuffer: GIT_PULL_MAX_BUFFER,
           windowsHide: true,
-          env: {
-            // Use the same restricted config source for inspection and pull.
-            // Global filters and environment-injected config can otherwise run
-            // commands even when the repository-local key preflight succeeds.
-            // Do not mutate the parent process or any user's Git configuration.
-            ...Object.fromEntries(Object.entries(process.env).filter(
-              ([key]) => !/^GIT_CONFIG(?:_|$)/i.test(key),
-            )),
-            GIT_TERMINAL_PROMPT: "0",
-            GIT_CONFIG_NOSYSTEM: "1",
-            GIT_CONFIG_GLOBAL: emptyGlobalConfig,
-          },
+          env: restrictedSyncEnv(emptyGlobalConfig, configDir),
         };
         // Do not follow include/includeIf or return configuration values to the
         // client. Unknown local keys (including filters, drivers, helpers and
@@ -213,6 +258,33 @@ export function registerTools(server: McpServer): void {
         if (keys.some((key) => !isSafeLocalGitKey(key))) {
           throw new SecurityError("E_PATH_FORBIDDEN", "Repository-local Git configuration is outside the approved sync profile; review it before using Git manually");
         }
+        // Restrict the working checkout: a pull updates the current branch,
+        // not necessarily the remote branch supplied as an argument.
+        // Linked worktrees, bare repositories and non-root callers use manual Git.
+        const gitDir = lstatSync(path.join(gitOptions.cwd, ".git"), { throwIfNoEntry: false });
+        if (!gitDir?.isDirectory() || gitDir.isSymbolicLink()) {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Sync requires a standard repository root");
+        }
+        let currentBranch: string;
+        let origin: string;
+        try {
+          const top = await exec("git", ["rev-parse", "--show-toplevel"], gitOptions);
+          if (realpathSync.native(top.stdout.trim()) !== gitOptions.cwd) {
+            throw new SecurityError("E_PATH_FORBIDDEN", "Sync requires a standard repository root");
+          }
+          currentBranch = (await exec("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], gitOptions)).stdout.trim();
+          const remote = await exec("git", ["config", "--local", "--no-includes", "--null", "--get-all", "remote.origin.url"], gitOptions);
+          origin = validatedSyncOrigin(remote.stdout);
+        } catch (e) {
+          if (e instanceof SecurityError) throw e;
+          throw new SecurityError("E_PATH_FORBIDDEN", "Sync checkout or origin cannot be verified");
+        }
+        if (currentBranch !== branchName) {
+          throw new SecurityError("E_PATH_FORBIDDEN", "Checked-out branch must match the requested sync branch");
+        }
+        // Pass the validated origin directly rather than re-resolving its name.
+        // This does not prove the host's identity or pin the remote tip, and
+        // is not a lock against concurrent mutation of the checkout.
         const { stdout } = await exec(
           "git",
           [
@@ -231,18 +303,24 @@ export function registerTools(server: McpServer): void {
             "-c",
             "protocol.https.allow=always",
             "-c",
-            "protocol.http.allow=always",
+            "protocol.http.allow=never",
             "-c",
-            "protocol.ssh.allow=always",
+            "protocol.ssh.allow=never",
             "-c",
-            "protocol.git.allow=always",
+            "protocol.git.allow=never",
             "-c",
             "core.pager=cat",
             "-c",
             "diff.external=",
+            "-c",
+            "http.followRedirects=false",
             "pull",
-            "origin",
-            branchName,
+            "--ff-only",
+            "--no-rebase",
+            "--no-recurse-submodules",
+            "--",
+            origin,
+            `refs/heads/${branchName}`,
           ],
           gitOptions,
         );

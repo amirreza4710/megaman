@@ -17,8 +17,9 @@ A missing entry is not evidence of safety. Indexing does not execute code.
 
 Store only names, relative paths, edges, counts, timestamps and a hash binding
 the DB to the canonical workspace path. Default .megaman/state/codegraph.sqlite;
-an explicit absolute host-controlled path ending in codegraph.sqlite may be
-configured for a private volume. A different workspace cannot use the DB;
+an explicit absolute canonical host-controlled path ending in codegraph.sqlite may be
+configured for a private volume (on Windows use the full real path, not a short-name
+alias or junction). A different workspace cannot use the DB;
 moving the workspace requires rebuilding a new DB. Use a trusted owner-only
 directory and stable filesystem; symlink/hardlink checks are defense in depth,
 not protection against concurrent hostile replacement. Source bytes, secrets,

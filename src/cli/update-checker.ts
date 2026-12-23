@@ -40,19 +40,20 @@ function getCachePath(): string {
 }
 
 export async function fetchLatestVersion(timeoutMs = 1500): Promise<string | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     const res = await fetch(`https://registry.npmjs.org/${PACKAGE_NAME}/latest`, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
     });
-    clearTimeout(timer);
     if (!res.ok) return null;
     const data = (await res.json()) as { version?: string };
     return typeof data.version === "string" ? data.version : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

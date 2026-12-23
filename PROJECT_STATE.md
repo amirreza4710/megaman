@@ -1,5 +1,7 @@
 # Project State
 
+> Source-release candidate v0.3.0; the registry is verified separately. No stable tag or publish by metadata update alone.
+
 > Final closure candidate after merged PR #51: hook-path containment, prompt scan budget and model-facing output coverage, conflict-linter resource budget, drift content comparison, CodeGraph schema order, and existing test race correction. Separate release version PR follows.
 
 > WebUI candidate: limit source reads/scans and keep badge expansion out of tag attributes, existing anchors and code. Based on merged PR #50; pending peer review and CI. npm release remains separate.

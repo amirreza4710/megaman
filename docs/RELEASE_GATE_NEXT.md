@@ -1,7 +1,7 @@
 # Next release gate (candidate)
 
-This is a release preparation change only. The current source version remains
-0.2.6; the suggested next feature/security release is 0.3.0. Do not create a
+This is a release preparation candidate for source version 0.3.0. The last
+verified published npm release before this candidate remains 0.2.6. Do not create a
 stable tag until the release candidate is explicitly approved by the owner
 with its exact main SHA and required checks.
 
@@ -32,10 +32,9 @@ checks the selected ref and never commits directly to main.
 
 ## Remaining release readiness
 
-- Merge reviewed landing/docs work and resolve remaining security risk
-  disposition (checkpoint read containment, authenticated HTTP pre-auth rate
-  limit, known low transitive advisory; trusted host/concurrent mutation remain
-  explicit boundaries).
+- Verify the final security closure PR has merged with exact independent
+  review and green gates; see RELEASE_RISK_DISPOSITION_v0.3.0.md. The trusted
+  local host/workspace and concurrent mutation remain explicit boundaries.
 - Prepare a separate version/changelog/release-notes/metadata PR on a clean base.
 - Verify cross-platform actual candidate runs and review workflow changes;
   Linux local success is not proof that GitHub Actions or Windows passed.

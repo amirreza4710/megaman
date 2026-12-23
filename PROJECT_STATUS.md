@@ -1,5 +1,7 @@
 # Project Status
 
+> **Source version candidate v0.3.0 (2026-12-23):** metadata, changelog and release notes prepared. This source candidate is not proof of publishing; npm v0.2.6 (9 tools) was the last verified package before this candidate. Require exact merged SHA, independent approval, both runner pack/install gates, zero new code findings, owner tag/publish decision, registry artifact and postpublish smoke. See RELEASE_GATE_NEXT.md and RELEASE_RISK_DISPOSITION_v0.3.0.md.
+
 > **Final security closure candidate (2026-12-23):** PR #51 merged at `6cb94f9baeb05be86b3f20e9bd2c0cc12968d951` (tree `f081671415fe3b06654f979a7f64291a67a9b3c8`), Stitch APPROVE and 8/8 PR gates. Remaining verified findings grouped before the separate v0.3.0 release metadata PR; pending independent review and native Windows CI. See `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`.
 
 > **Pending WebUI security candidate (2026-12-23):** PR #50 merged at `d2db6a0f6345a6f5f6fb5c2603e1cf3f623c7ac8` with `f29ee43ad03ae4b097b02a1afb789002994c3f04` tree; Stitch R2 APPROVE and 8/8 PR gates. Candidate bounds Markdown source reads/scans and fixes unsafe badge placeholder restoration. No new release or deployment implied. Pending independent review and cross-platform CI.

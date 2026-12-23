@@ -9,7 +9,11 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
-> Source merged on `main` through `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` (CI `51217505802`, Security `51217505662`, and GitHub Pages `51217505683` green). Published **npm registry `v0.2.6`** (`gitHead 1929484fe2ff2390deb7eb4095993af3a01d6807`) exposes **9 tools** and does **not** include packaged `SOUL.md`, CodeGraph, or authenticated HTTP; **source `main` package configuration `v0.2.6`** exposes 11 stdio tools and 6 authenticated HTTP tools with unpublished `main` changes. Remote HTTP/SSE production deployment is not independently verified.
+> Source release candidate v0.3.0; npm v0.2.6 was the last verified published
+> release before this candidate. This changelog is not proof of publication;
+> release tag, npm integrity and GitHub Release must be verified separately.
+
+## [0.3.0] - 2026-12-23
 
 ### Added
 - Added a bilingual `SOUL.md` behavioral constitution with immutable Layer 1, adaptive Layer 2, Observe → Propose → Confirm evolution, and an optional ignored `SOUL.local.json` override.
@@ -26,6 +30,9 @@ Full release notes (auto-generated from commits) are available on
 - Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
+- Bound checkpoint reads to the validated workspace descriptor and prevent linked checkpoint path escapes.
+- Separate rejected authentication/preflight request budget from authenticated HTTP MCP rate budget; upgrade transitive Hono to 4.13.26.
+- Require two-OS exact package smoke and reproducible release artifact checks, pin publish tooling, and never auto-push release metadata directly to main.
 - Close the remaining release-review findings in the explicit hook installer, model-facing prompt scan budget and outputs, rule-conflict resource budget, managed rule drift verification, and CodeGraph SQLite trusted-schema ordering. Keep worktree/submodule hook installation manual.
 - Bound WebUI Markdown source reads and full-workspace tree/reindex scans; preflight proposed edits against limits and restore HTML badges only in safe text context.
 - Bound persisted RAG JSON cache reads before allocation and on growth (64 MiB vector/chunks; 8 MiB manifest/graph); reject oversize serialized writes before replacing prior files.

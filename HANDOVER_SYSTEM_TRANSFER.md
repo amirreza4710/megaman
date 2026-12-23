@@ -1,5 +1,7 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 
+> Source candidate v0.3.0 is prepared; wait for exact metadata PR gates and owner approval of the exact merged main tag. npm, GitHub Release and deployment are separate outcomes.
+
 > Final closure candidate prior to v0.3.0; review remaining bounded local risks in `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`. No tag/package publication until exact owner decision and all gates.
 
 > Next candidate after merged PR #50: WebUI Markdown byte, file, traversal limits with pre-write scan preflight and badge rendering context separation. Independent review and cross-platform gates pending; no package release.

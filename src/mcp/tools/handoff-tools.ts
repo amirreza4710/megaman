@@ -85,15 +85,17 @@ export function registerHandoffTools(
 ): void {
   const cwd = options?.cwd ?? process.cwd();
 
-  server.tool(
+  server.registerTool(
     "create_handoff",
-    "Create a git-aware session handoff checkpoint in .megaman/sessions/",
     {
-      summary: z.string().min(1).max(1000),
-      nextSteps: z.array(z.string().max(300)).max(10).optional(),
-      relatedDocs: z.array(z.string().max(100)).max(10).optional(),
-      failingTests: z.array(z.string().max(300)).max(20).optional(),
-      openTodos: z.array(z.string().max(300)).max(20).optional(),
+      description: "Create a git-aware session handoff checkpoint in .megaman/sessions/",
+      inputSchema: {
+        summary: z.string().min(1).max(1000),
+        nextSteps: z.array(z.string().max(300)).max(10).optional(),
+        relatedDocs: z.array(z.string().max(100)).max(10).optional(),
+        failingTests: z.array(z.string().max(300)).max(20).optional(),
+        openTodos: z.array(z.string().max(300)).max(20).optional(),
+      },
     },
     async ({ summary, nextSteps, relatedDocs, failingTests, openTodos }) => {
       try {
@@ -130,10 +132,12 @@ export function registerHandoffTools(
     },
   );
 
-  server.tool(
+  server.registerTool(
     "resume_latest_handoff",
-    "Load the latest handoff checkpoint as a compact brief under 400 tokens",
-    {},
+    {
+      description: "Load the latest handoff checkpoint as a compact brief under 400 tokens",
+      inputSchema: {},
+    },
     async () => {
       try {
         const latest = await loadLatestCheckpoint(cwd);

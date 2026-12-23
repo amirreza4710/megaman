@@ -42,10 +42,12 @@ function validateSnapshot(snapshot: {snapshotId:string;createdAt:string;fileCoun
 }
 
 export function registerCodeGraphTools(server: McpServer, rootDir = process.cwd()): void {
-  server.tool(
+  server.registerTool(
     "codegraph_lookup",
-    "Look up exact symbols in the latest local static code graph snapshot",
-    { ...symbolInput.shape, limit: z.number().int().min(1).max(MAX_LIMIT).optional() },
+    {
+      description: "Look up exact symbols in the latest local static code graph snapshot",
+      inputSchema: { ...symbolInput.shape, limit: z.number().int().min(1).max(MAX_LIMIT).optional() },
+    },
     async ({ name, filePath, limit }) => {
       try {
         validateText(name);
@@ -63,10 +65,12 @@ export function registerCodeGraphTools(server: McpServer, rootDir = process.cwd(
     },
   );
 
-  server.tool(
+  server.registerTool(
     "codegraph_blast_radius",
-    "Return direct and indirect reverse dependents from the latest static code graph snapshot",
-    { ...symbolInput.shape, depth: z.number().int().min(1).max(3).default(2), limit: z.number().int().min(1).max(MAX_LIMIT).optional() },
+    {
+      description: "Return direct and indirect reverse dependents from the latest static code graph snapshot",
+      inputSchema: { ...symbolInput.shape, depth: z.number().int().min(1).max(3).default(2), limit: z.number().int().min(1).max(MAX_LIMIT).optional() },
+    },
     async ({ name, filePath, depth, limit }) => {
       try {
         validateText(name);

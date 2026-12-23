@@ -80,6 +80,17 @@ available slots. Do not expose the WebUI as a public service.
 
 برای جلوگیری از مصرف کنترل‌نشدهٔ CPU، حافظه و دیسک، indexer سقف ۱۰٬۰۰۰ فایل Markdown، حداکثر ۱ MiB برای هر فایل و ۲۰ MiB برای کل pass را اعمال می‌کند. عبور از هر سقف با `E_RESOURCE_LIMIT` متوقف می‌شود. passهای هم‌زمان برای هر workspace با mutex سریالی می‌شوند و فایل index با write-then-rename ذخیره می‌شود.
 
+### Persisted local RAG vector cache consistency
+
+The local version-1 vector cache is only reused if file metadata and chunk
+ownership form a complete one-to-one relation. Orphaned, duplicate, missing,
+misowned or malformed entries invalidate the entire cache; no prior in-memory
+snapshot is served on a failed load. The indexer rebuilds from workspace Markdown.
+This checks structural consistency, not authenticity against a malicious local
+writer capable of modifying a coherent cache and source hash. The authenticated
+HTTP snapshot never loads the disk cache. Bounds on persisted JSON byte size
+and the separate WebUI index store remain separate security work.
+
 ### مرز باقی‌ماندهٔ Git sync
 پیش‌بررسی config محلی به‌تنهایی sandbox نیست؛ تنظیمات global، محیط اجرای Git، تغییر هم‌زمان workspace و origin باید تحت کنترل میزبان مورد اعتماد باشند. اجرای sync روی مخزن نامطمئن مجاز نیست. مسدودشدن خروجی پس از pull به معنی rollback نیست. تأیید صریح هر invocation همچنان الزامی است.
 

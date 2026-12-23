@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { SecurityError } from "../security/errors.js";
-import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath } from "../security/pathValidator.js";
+import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath, validateNotePath } from "../security/pathValidator.js";
 import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
 import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
 import type {
@@ -26,6 +26,48 @@ export function toPosix(p: string): string {
   return p.replace(/\\/g, "/");
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/** A cache is only reusable when every declared chunk and its owning file agree. */
+function isConsistentIndex(value: unknown): value is VectorIndexData {
+  if (!isRecord(value) || value.version !== INDEX_VERSION || value.dimension !== EMBEDDING_DIM ||
+      !isRecord(value.files) || !Array.isArray(value.entries)) return false;
+
+  const owners = new Map<string, string>();
+  for (const [filePath, file] of Object.entries(value.files)) {
+    if (validateNotePath(filePath) !== filePath || !isRecord(file) || file.filePath !== filePath ||
+        typeof file.hash !== "string" || !/^[a-f0-9]{64}$/.test(file.hash) ||
+        typeof file.mtimeMs !== "number" || !Number.isFinite(file.mtimeMs) ||
+        !isStringArray(file.chunkIds) || !isStringArray(file.wikilinks) || !isStringArray(file.tags)) return false;
+    for (const id of file.chunkIds) {
+      if (!id || owners.has(id)) return false;
+      owners.set(id, filePath);
+    }
+  }
+
+  for (const entry of value.entries) {
+    if (!isRecord(entry) || !isRecord(entry.chunk) || !Array.isArray(entry.vector) ||
+        entry.vector.length !== EMBEDDING_DIM ||
+        !entry.vector.every((n) => typeof n === "number" && Number.isFinite(n))) return false;
+    const chunk = entry.chunk;
+    if (typeof chunk.id !== "string" || typeof chunk.filePath !== "string" ||
+        owners.get(chunk.id) !== chunk.filePath ||
+        typeof chunk.heading !== "string" || typeof chunk.content !== "string" ||
+        !isStringArray(chunk.wikilinks) || !isStringArray(chunk.tags) ||
+        typeof chunk.startLine !== "number" || !Number.isSafeInteger(chunk.startLine) || chunk.startLine < 1 ||
+        typeof chunk.endLine !== "number" || !Number.isSafeInteger(chunk.endLine) || chunk.endLine < chunk.startLine) return false;
+    // Consume each declared ID exactly once: duplicate or orphan entries fail.
+    owners.delete(chunk.id);
+  }
+  return owners.size === 0;
+}
+
 export class VectorStore {
   public readonly storeDir: string;
   public readonly indexFile: string;
@@ -44,6 +86,9 @@ export class VectorStore {
   }
 
   async load(): Promise<boolean> {
+    // Never serve a previous snapshot if the persisted cache is missing or invalid.
+    this.data = { version: INDEX_VERSION, dimension: EMBEDDING_DIM, files: {}, entries: [] };
+    this.wikilinkIndex = null;
     const checked = assertSafeWorkspacePath(this.rootDir, INDEX_FILE_REL);
     if (!checked.exists) return false;
 
@@ -69,14 +114,14 @@ export class VectorStore {
     }
 
     try {
-      const parsed = JSON.parse(raw) as VectorIndexData;
-      if (parsed && parsed.version === INDEX_VERSION && Array.isArray(parsed.entries)) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isConsistentIndex(parsed)) {
         this.data = parsed;
         this.wikilinkIndex = null;
         return true;
       }
     } catch {
-      // Corrupt or unreadable index; caller can rebuild
+      // Corrupt or inconsistent index; caller can rebuild from the workspace
     }
     return false;
   }

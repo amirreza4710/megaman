@@ -243,3 +243,34 @@ bound mode). A commit OID is not proof of code safety, and heuristic scanners ar
 complete. This is not a sandbox or a proof of race-free behavior or
 production exactly-once execution. P0-04 stays open pending independent
 security and owner disposition; P1-03 operational daemon remains unimplemented.
+
+## Offline v1 lifecycle prototype (internal boundary only)
+
+`src/sync/approved-sync-gate.ts` implements only an internal in-memory tuple
+and approval lifecycle, not the Git state machine above. The trusted host
+must supply ordinary plain data records of already observed canonical
+workspace/.git paths and opaque identities, caller/context, format, exact
+ref and (commit action only) full current/target OIDs. The class validates a
+narrow lexical path/HTTPS subset; it does not call realpath, Git or DNS,
+authenticate these supplied values, verify object type or inspect a tree,
+or demonstrate a human approved anything. It refuses percent-encoded
+origin paths rather than guessing normalization equivalence. The host
+would separately need to verify live state, demonstrate actual human
+authority, execute the restricted state machine and faithfully enforce the
+claim outcome before any remote lookup or mutation.
+
+The host alone owns the clock and ID source, issue/claim calls and IDs;
+they must never be exposed as model/tool input or bearer authorization.
+Lookup and commit scopes are distinct. The in-process synchronous claim
+consumes a known ID before checking scope/time; mismatch, expiry or replay
+cannot retry. TTL is positive and at most five minutes, expiry exclusive.
+Clock failures/regression disable that instance. At most 1024 issued
+records per instance including spent tombstones; no eviction or reuse.
+This is not persistent, cross-process, restart-safe or a security boundary
+against hostile code inside the same process (including arbitrary Proxy
+objects or untrusted host callbacks). A fresh instance does not recover or
+invalidate another instance's IDs. Do not use this class as an authorization
+service or connect it to current MCP tools. Offline synthetic tests cover
+this small primitive only; the remaining Git and host acceptance matrix
+is not implemented or verified. No runtime contract, schema, manifest,
+permissions, existing sync semantics, release or roadmap status changed.

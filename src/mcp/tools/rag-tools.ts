@@ -17,12 +17,14 @@ async function ensureStore(rootDir: string): Promise<VectorStore> {
 }
 
 export function registerRagTools(server: McpServer, rootDir = process.cwd()): void {
-  server.tool(
+  server.registerTool(
     "search_knowledge",
-    "Search local Markdown knowledge base (.megaman/vectors/) using semantic + keyword matching",
     {
-      query: z.string().min(1).max(MAX_INPUT),
-      topK: z.number().int().min(1).max(20).optional(),
+      description: "Search local Markdown knowledge base (.megaman/vectors/) using semantic + keyword matching",
+      inputSchema: {
+        query: z.string().min(1).max(MAX_INPUT),
+        topK: z.number().int().min(1).max(20).optional(),
+      },
     },
     async ({ query, topK }) => {
       try {
@@ -45,12 +47,14 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
     },
   );
 
-  server.tool(
+  server.registerTool(
     "get_related_notes",
-    "Get outgoing [[wikilinks]], incoming backlinks, and semantic neighbors for a note",
     {
-      notePath: z.string().min(1).max(MAX_INPUT),
-      topSemantic: z.number().int().min(0).max(15).optional(),
+      description: "Get outgoing [[wikilinks]], incoming backlinks, and semantic neighbors for a note",
+      inputSchema: {
+        notePath: z.string().min(1).max(MAX_INPUT),
+        topSemantic: z.number().int().min(0).max(15).optional(),
+      },
     },
     async ({ notePath, topSemantic }) => {
       try {

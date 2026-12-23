@@ -208,10 +208,12 @@ export function registerTools(server: McpServer): void {
   const telemetry = new TelemetryEventBus(process.cwd());
 
   // FR-01: read_megaman_doc
-  server.tool(
+  server.registerTool(
     "read_megaman_doc",
-    "Read a whitelisted Megaman document (workspace or bundled)",
-    { docName: z.string().max(MAX_INPUT) },
+    {
+      description: "Read a whitelisted Megaman document (workspace or bundled)",
+      inputSchema: { docName: z.string().max(MAX_INPUT) },
+    },
     async ({ docName }) => {
       try {
         validateDocName(docName);
@@ -231,10 +233,12 @@ export function registerTools(server: McpServer): void {
   );
 
   // FR-02: sync_megaman_branch (requires approval)
-  server.tool(
+  server.registerTool(
     "sync_megaman_branch",
-    `Run git pull on a whitelisted branch. The host MUST obtain explicit user approval for this invocation before calling the tool; approval is not inferred or self-granted by Megaman.${approvalFlavor}`,
-    { branchName: z.string().max(MAX_INPUT) },
+    {
+      description: `Run git pull on a whitelisted branch. The host MUST obtain explicit user approval for this invocation before calling the tool; approval is not inferred or self-granted by Megaman.${approvalFlavor}`,
+      inputSchema: { branchName: z.string().max(MAX_INPUT) },
+    },
     async ({ branchName }) => {
       let configDir: string | undefined;
       try {
@@ -352,10 +356,12 @@ export function registerTools(server: McpServer): void {
   );
 
   // FR-03: get_project_status
-  server.tool(
+  server.registerTool(
     "get_project_status",
-    "Return non-sensitive Megaman MCP server status",
-    {},
+    {
+      description: "Return non-sensitive Megaman MCP server status",
+      inputSchema: {},
+    },
     async () => {
       try {
         const pkg = JSON.parse(await readFile(path.resolve(PACKAGE_ROOT, "package.json"), "utf8"));
@@ -387,10 +393,12 @@ export function registerTools(server: McpServer): void {
   registerCodeGraphTools(server);
 
   // FR-08: check_rule_drift
-  server.tool(
+  server.registerTool(
     "check_rule_drift",
-    "Detect rule drift across synced IDE target files (.cursor, .windsurfrules, CLAUDE.md, etc.)",
-    {},
+    {
+      description: "Detect rule drift across synced IDE target files (.cursor, .windsurfrules, CLAUDE.md, etc.)",
+      inputSchema: {},
+    },
     async () => {
       try {
         telemetry.emit({ type: "tool_call", source: "mcp", message: "check_rule_drift" });
@@ -405,11 +413,13 @@ export function registerTools(server: McpServer): void {
   );
 
   // FR-09: audit_rule_conflicts
-  server.tool(
+  server.registerTool(
     "audit_rule_conflicts",
-    "Scan workspace Markdown rule files for opposing or conflicting directives",
     {
-      similarityThreshold: z.number().min(0).max(1).optional(),
+      description: "Scan workspace Markdown rule files for opposing or conflicting directives",
+      inputSchema: {
+        similarityThreshold: z.number().min(0).max(1).optional(),
+      },
     },
     async ({ similarityThreshold }) => {
       try {

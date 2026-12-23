@@ -273,4 +273,218 @@ describe("TelemetryEventBus", () => {
     expect(bus.getRecent(10)).toHaveLength(0);
     expect(readFileSync(bus.getFilePath(), "utf8")).toBe("");
   });
+
+  describe("getRecent runtime shape validation", () => {
+    const writeHistory = (content: string): string => {
+      const logPath = path.join(tempDir, ".megaman", "activity.jsonl");
+      mkdirSync(path.dirname(logPath), { recursive: true });
+      writeFileSync(logPath, content, "utf8");
+      return logPath;
+    };
+
+    it("accepts all 6 valid event types, optional/nested metadata, custom or empty id/timestamp, and preserves extra keys", () => {
+      const validEvents = [
+        {
+          id: "evt-1",
+          timestamp: "2026-01-01T00:00:00.000Z",
+          type: "tool_call",
+          source: "mcp",
+          message: "call",
+        },
+        {
+          id: "custom-id-2",
+          timestamp: "legacy-2025/12/31 23:59",
+          type: "tool_result",
+          source: "mcp",
+          message: "result",
+          metadata: {},
+        },
+        {
+          id: "",
+          timestamp: "",
+          type: "conflict_detected",
+          source: "",
+          message: "",
+          metadata: {
+            files: ["a.ts", null, ["nested", null]],
+            nullable: null,
+            nested: { ok: true, empty: null },
+          },
+        },
+        {
+          id: "evt-4",
+          timestamp: "1700000000",
+          type: "lint_run",
+          source: "cli",
+          message: "linted",
+          extraFlag: true,
+          extraObj: { version: 2, tags: ["a", null] },
+        },
+        {
+          id: "evt-5",
+          timestamp: "2026-01-01T00:00:05.000Z",
+          type: "security_alert",
+          source: "guard",
+          message: "alert",
+        },
+        {
+          id: "evt-6",
+          timestamp: "2026-01-01T00:00:06.000Z",
+          type: "system",
+          source: "core",
+          message: "ready",
+        },
+      ];
+
+      writeHistory(`${validEvents.map((e) => JSON.stringify(e)).join("\n")}\n`);
+
+      const bus = new TelemetryEventBus(tempDir);
+      const recent = bus.getRecent(20);
+      expect(recent).toEqual(validEvents);
+      expect((recent[3] as unknown as Record<string, unknown>).extraFlag).toBe(true);
+      expect((recent[3] as unknown as Record<string, unknown>).extraObj).toEqual({
+        version: 2,
+        tags: ["a", null],
+      });
+    });
+
+    it("filters malformed JSON, non-object JSON values, missing/wrong-typed fields, invalid type enum, and invalid metadata", () => {
+      const validBefore = {
+        id: "ok-before",
+        timestamp: "2026-01-01T00:00:00.000Z",
+        type: "system",
+        source: "test",
+        message: "valid before",
+      };
+      const validAfter = {
+        id: "ok-after",
+        timestamp: "2026-01-01T00:00:01.000Z",
+        type: "tool_call",
+        source: "test",
+        message: "valid after",
+      };
+
+      const invalidLines = [
+        // Malformed JSON syntax
+        "{not valid json",
+        '{"id":"unterminated"',
+        // Non-object JSON values
+        "null",
+        "[]",
+        '["tool_call"]',
+        "42",
+        "0",
+        '"just a string"',
+        "true",
+        "false",
+        // Missing required fields
+        JSON.stringify({ timestamp: "t", type: "system", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", type: "system", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s" }),
+        // Wrong-typed required fields
+        JSON.stringify({ id: 123, timestamp: "t", type: "system", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: null, type: "system", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: 1, source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: ["s"], message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s", message: { text: "m" } }),
+        // Unknown or wrong-case type enum
+        JSON.stringify({ id: "i", timestamp: "t", type: "unknown", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "SYSTEM", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "Tool_Call", source: "s", message: "m" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "", source: "s", message: "m" }),
+        // Invalid metadata shapes
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s", message: "m", metadata: null }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s", message: "m", metadata: [] }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s", message: "m", metadata: "meta" }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s", message: "m", metadata: 42 }),
+        JSON.stringify({ id: "i", timestamp: "t", type: "system", source: "s", message: "m", metadata: true }),
+      ];
+
+      writeHistory(
+        `${[JSON.stringify(validBefore), ...invalidLines, JSON.stringify(validAfter)].join("\n")}\n`,
+      );
+
+      const bus = new TelemetryEventBus(tempDir);
+      expect(bus.getRecent(100)).toEqual([validBefore, validAfter]);
+    });
+
+    it("does not backfill older lines, preserves order and duplicates, and leaves exact file bytes (blank lines & CRLF) unchanged", () => {
+      const olderValid1 = {
+        id: "old-1",
+        timestamp: "2026-01-01T00:00:01.000Z",
+        type: "system",
+        source: "test",
+        message: "older-1",
+      };
+      const olderValid2 = {
+        id: "old-2",
+        timestamp: "2026-01-01T00:00:02.000Z",
+        type: "system",
+        source: "test",
+        message: "older-2",
+      };
+      const dupValid = {
+        id: "dup-1",
+        timestamp: "2026-01-01T00:00:03.000Z",
+        type: "lint_run",
+        source: "test",
+        message: "same",
+      };
+      const latestValid = {
+        id: "latest-1",
+        timestamp: "2026-01-01T00:00:04.000Z",
+        type: "tool_result",
+        source: "test",
+        message: "latest",
+      };
+
+      const rawContent = [
+        JSON.stringify(olderValid1),
+        "",
+        JSON.stringify(olderValid2),
+        "   ",
+        "null",
+        JSON.stringify(dupValid),
+        JSON.stringify(dupValid),
+        "[1, 2, 3]",
+        JSON.stringify(latestValid),
+        "",
+      ].join("\r\n");
+
+      const logPath = writeHistory(rawContent);
+      const bytesBefore = readFileSync(logPath);
+
+      const bus = new TelemetryEventBus(tempDir);
+      // Last 5 non-empty lines are: null, dupValid, dupValid, [1, 2, 3], latestValid
+      // Must return only the 3 valid items in original order (including duplicate) without backfilling olderValid1/olderValid2.
+      expect(bus.getRecent(5)).toEqual([dupValid, dupValid, latestValid]);
+
+      const bytesAfter = readFileSync(logPath);
+      expect(bytesAfter.equals(bytesBefore)).toBe(true);
+    });
+
+    it("returns [] for all-invalid history, limit = 0, and missing history file", () => {
+      const bus = new TelemetryEventBus(tempDir);
+      // Missing .megaman directory / file
+      expect(bus.getRecent(10)).toEqual([]);
+
+      // All-invalid lines
+      writeHistory(["null", "[]", "123", '"str"', "true", "{bad", '{"type":"unknown"}'].join("\n") + "\n");
+      expect(bus.getRecent(10)).toEqual([]);
+
+      // Valid lines with limit = 0 preserves existing semantics
+      writeHistory(
+        `${JSON.stringify({
+          id: "evt-1",
+          timestamp: "2026-01-01T00:00:00.000Z",
+          type: "system",
+          source: "test",
+          message: "hello",
+        })}\n`,
+      );
+      expect(bus.getRecent(0)).toEqual([]);
+    });
+  });
 });

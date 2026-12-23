@@ -67,8 +67,22 @@ export async function startAuthenticatedHttp(identity: ServerIdentity, env = pro
     if (!origin.startsWith("https://") || new URL(origin).origin !== origin) throw new Error("Invalid origin");
   }
 
-  // One private replica behind a proxy. Bound total work without trusting forwarded IPs.
-  let reset = 0, count = 0, active = 0;
+  // One private replica behind a proxy. Keep the authenticated MCP work budget
+  // separate from cheap unauthenticated rejections and CORS preflights.
+  // Never identify callers by untrusted forwarded IPs or bearer strings.
+  type Budget = "authenticated" | "rejected" | "preflight";
+  let reset = 0, active = 0;
+  let counts: Record<Budget, number> = { authenticated: 0, rejected: 0, preflight: 0 };
+  function takeBudget(budget: Budget): boolean {
+    const now = Date.now();
+    if (now >= reset) {
+      reset = now + 60000;
+      counts = { authenticated: 0, rejected: 0, preflight: 0 };
+    }
+    if (counts[budget] >= 120) return false;
+    counts[budget]++;
+    return true;
+  }
   const http = createServer({ requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 8192 },
     async (req, res) => {
       res.setHeader("Cache-Control", "no-store");
@@ -83,17 +97,21 @@ export async function startAuthenticatedHttp(identity: ServerIdentity, env = pro
         res.writeHead(200, { "Content-Type": "application/json" });
         return res.end('{"ok":true}');
       }
-      const now = Date.now();
-      if (now >= reset) { reset = now + 60000; count = 0; }
-      if (++count > 120) return reject(res, 429);
       if (origin && req.method === "OPTIONS" && req.url === "/mcp") {
+        if (!takeBudget("preflight")) return reject(res, 429);
         res.setHeader("Access-Control-Allow-Methods", "POST");
         res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version");
         res.writeHead(204);
         return res.end();
       }
+      // Classify only after the constant-time digest comparison (input size
+      // is bounded by the HTTP header limit). Rejections never parse the body
+      // or occupy authenticated concurrency slots.
       if (!timingSafeEqual(expected, digest(req.headers.authorization ?? "")) ||
-          req.headersDistinct.authorization?.length !== 1) return reject(res, 401);
+          req.headersDistinct.authorization?.length !== 1) {
+        return reject(res, takeBudget("rejected") ? 401 : 429);
+      }
+      if (!takeBudget("authenticated")) return reject(res, 429);
       if (req.url !== "/mcp") return reject(res, 404);
       if (req.method !== "POST") return reject(res, 405);
       if (active >= 8) return reject(res, 503);

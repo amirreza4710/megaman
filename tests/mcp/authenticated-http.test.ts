@@ -88,14 +88,55 @@ it("limits bodies and rejects unlisted origins", async () => {
   expect((await post("{}", { origin: origin + ".evil.example" })).status).toBe(403);
   expect((await post("x".repeat(65537))).status).toBe(413);
 });
-it("limits requests across sockets", async () => {
+it("isolates rejected credentials from the authenticated and CORS budgets", async () => {
+  await start();
+  for (let i = 0; i < 120; i++) {
+    const res = await post("invalid", { authorization: "Bearer wrong", connection: "close" });
+    expect(res.status).toBe(401);
+    await res.text();
+  }
+  const rejected = await post("invalid", { authorization: "Bearer wrong" });
+  expect(rejected.status).toBe(429);
+  await rejected.text();
+  const preflight = await fetch(url + "/mcp", { method: "OPTIONS", headers: { origin } });
+  expect(preflight.status).toBe(204);
+  expect((await rpc("tools/list")).result.tools).toHaveLength(6);
+}, 20_000);
+it("limits CORS preflights independently without spending the authenticated budget", async () => {
   await start();
   for (let i = 0; i < 120; i++) {
     const res = await fetch(url + "/mcp", { method: "OPTIONS", headers: { origin } });
     expect(res.status).toBe(204);
   }
-  expect((await post("{}")).status).toBe(429);
-});
+  const limited = await fetch(url + "/mcp", { method: "OPTIONS", headers: { origin } });
+  expect(limited.status).toBe(429);
+  await limited.text();
+  expect((await rpc("tools/list")).result.tools).toHaveLength(6);
+  expect((await post("invalid", { authorization: "Bearer wrong" })).status).toBe(401);
+}, 20_000);
+it("enforces the authenticated budget across sockets, then resets it without weakening auth", async () => {
+  const clock = vi.spyOn(Date, "now");
+  const now = Date.now();
+  clock.mockReturnValue(now);
+  try {
+    await start();
+    for (let i = 0; i < 120; i++) {
+      const res = await post("{}", { connection: "close" });
+      expect(res.status).toBe(400);
+      await res.text();
+    }
+    const limited = await post("{}");
+    expect(limited.status).toBe(429);
+    await limited.text();
+    expect((await post("invalid", { authorization: "Bearer wrong" })).status).toBe(401);
+    expect((await fetch(url + "/healthz")).status).toBe(200);
+    clock.mockReturnValue(now + 60001);
+    expect((await rpc("tools/list")).result.tools).toHaveLength(6);
+    expect((await post("invalid", { authorization: "Bearer wrong" })).status).toBe(401);
+  } finally {
+    clock.mockRestore();
+  }
+}, 20_000);
 it("serves health independently of SQLite", async () => {
   vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH", "invalid");
   await start();

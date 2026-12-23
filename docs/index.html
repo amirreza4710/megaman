@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" translate="no">
 <head>
+  <meta name="google" content="notranslate" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Megaman — Shared Local MCP Hub &amp; Rulebook for AI Dev Tools</title>
@@ -21,7 +22,7 @@
             <circle cx="12" cy="12" r="3" fill="#e5a93c" stroke="#e5a93c"></circle>
           </svg>
         </span>
-        <span data-i18n="brandName">Megaman Central Core</span>
+        <span data-i18n="brandName">MegaMan Central Core</span>
         <span class="brand-tag">v0.3.0</span>
       </a>
 
@@ -34,9 +35,9 @@
       </nav>
 
       <div class="lang-switch" role="group" aria-label="Language switcher" data-i18n-aria="langAria">
-        <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
-        <button type="button" class="lang-btn" data-lang="fa" aria-pressed="false">فارسی</button>
-        <button type="button" class="lang-btn" data-lang="ar" aria-pressed="false">العربية</button>
+        <button type="button" class="lang-btn active" data-lang="en" lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-btn" data-lang="fa" lang="fa" aria-pressed="false">فارسی</button>
+        <button type="button" class="lang-btn" data-lang="ar" lang="ar" aria-pressed="false">العربية</button>
       </div>
     </header>
 
@@ -49,15 +50,15 @@
             <span data-i18n="heroBadge">MegaMan · 11 stdio · 6 HTTP</span>
           </div>
 
-          <h1 id="hero-heading" data-i18n="heroTitle">One Shared Rulebook &amp; Handoff Hub for Your AI Dev Tools</h1>
+          <h1 id="hero-heading" data-i18n="heroTitle">Share project rules and pick up where you left off</h1>
 
           <p class="hero-subtitle" data-i18n="heroSubtitle">
-            Connect Cursor, Claude Code, VS Code, or Antigravity to one local MCP server and markdown rulebook. Load rules on demand, hand off Git-backed session state cleanly, and keep mutating sync behind explicit human approval.
+            Connect Cursor, Claude Code, VS Code, or Antigravity to one local MCP server. Read shared Markdown rules, save your progress with Git, and approve each branch sync before it runs.
           </p>
 
           <div class="hero-actions">
             <a class="btn btn-primary" href="#quickstart" data-i18n="ctaPrimary">Get started</a>
-            <a class="btn btn-secondary" href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer" data-i18n="ctaSecondary">GitHub &amp; Docs</a>
+            <a class="btn btn-secondary" href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer" data-i18n="ctaSecondary">GitHub docs</a>
           </div>
 
           <div class="cmd-pill">
@@ -65,7 +66,7 @@
             <button type="button" class="copy-btn" data-copy-target="hero-cmd" data-i18n="copyBtn">Copy</button>
           </div>
 
-          <div class="hero-workflow" aria-label="Context handoff workflow">
+          <div class="hero-workflow" aria-label="Context handoff workflow" data-i18n-aria="workflowAria">
             <div class="workflow-step">
               <span class="workflow-num">01</span>
               <strong data-i18n="wf1Title">Read Canonical Rules</strong>
@@ -99,8 +100,8 @@
             </div>
             <div class="arch-svg-wrap">
               <svg class="arch-svg" viewBox="0 0 520 360" role="img" aria-labelledby="arch-svg-title arch-svg-desc" xmlns="http://www.w3.org/2000/svg">
-                <title id="arch-svg-title">MegaMan Local MCP Central Core and Connected AI Satellite Clients</title>
-                <desc id="arch-svg-desc">Diagram showing MegaMan Central Core local MCP hub serving allowlisted docs (BOOT.md), workspace rules (AGENTS.md), local RAG vault, and explicit human approval gate connected via MCP stdio to Cursor, Claude Code, VS Code, and Antigravity.</desc>
+                <title id="arch-svg-title" data-i18n="diagramTitle">MegaMan Local MCP Central Core and Connected AI Satellite Clients</title>
+                <desc id="arch-svg-desc" data-i18n="diagramDesc">Diagram showing MegaMan Central Core local MCP hub serving allowlisted docs (BOOT.md), workspace rules (AGENTS.md), local RAG vault, and explicit human approval gate connected via MCP stdio to Cursor, Claude Code, VS Code, and Antigravity.</desc>
                 <defs>
                   <radialGradient id="mm-core-glow" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.28" />
@@ -136,20 +137,20 @@
                 <text x="350" y="110" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">MCP</text>
 
                 <rect x="144" y="244" width="52" height="16" rx="8" fill="#0e1628" stroke="#2c446b" />
-                <text x="170" y="255" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">Handoff</text>
+                <text x="170" y="255" text-anchor="middle" fill="#7dd3fc" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700" data-i18n="diagramHandoff">Handoff</text>
 
                 <rect x="316" y="244" width="66" height="16" rx="8" fill="#1e1912" stroke="url(#mm-brass-stroke)" />
-                <text x="349" y="255" text-anchor="middle" fill="#f2be5c" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">Approval</text>
+                <text x="349" y="255" text-anchor="middle" fill="#f2be5c" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700" data-i18n="diagramApproval">Approval</text>
 
                 <!-- Central Hex Core -->
                 <polygon points="260,104 326,142 326,218 260,256 194,218 194,142" fill="url(#mm-hex-fill)" stroke="#00f0ff" stroke-width="2" />
                 <polygon points="260,113 318,146 318,214 260,247 202,214 202,146" fill="none" stroke="#e5a93c" stroke-opacity="0.45" stroke-width="1" />
 
-                <text x="260" y="154" text-anchor="middle" fill="#00f0ff" font-family="ui-monospace, monospace" font-size="11" font-weight="800">MEGAMAN CORE</text>
+                <text x="260" y="154" text-anchor="middle" fill="#00f0ff" font-family="ui-monospace, monospace" font-size="11" font-weight="800" data-i18n="diagramCore">MEGAMAN CORE</text>
                 <text x="260" y="172" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">BOOT.md · AGENTS.md</text>
                 <text x="260" y="188" text-anchor="middle" fill="#cbd5e1" font-family="ui-monospace, monospace" font-size="9">.megaman/vectors/</text>
                 <rect x="214" y="199" width="92" height="20" rx="10" fill="#1d1810" stroke="#e5a93c" stroke-width="1" />
-                <text x="260" y="212" text-anchor="middle" fill="#f2be5c" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700">127.0.0.1 · Gate</text>
+                <text x="260" y="212" text-anchor="middle" fill="#f2be5c" font-family="ui-monospace, monospace" font-size="8.5" font-weight="700" data-i18n="diagramGate">127.0.0.1 · Gate</text>
 
                 <!-- Satellite 1: Cursor (Top Left) -->
                 <g>
@@ -172,7 +173,7 @@
                   <rect x="24" y="274" width="128" height="58" rx="11" fill="#0e1628" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.3" />
                   <circle cx="40" cy="294" r="4" fill="#34d399" />
                   <text x="51" y="298" fill="#f1f5f9" font-family="system-ui, sans-serif" font-size="12" font-weight="700">VS Code</text>
-                  <text x="36" y="317" fill="#a3b4cb" font-family="ui-monospace, monospace" font-size="9">resume_handoff</text>
+                  <text x="36" y="317" fill="#a3b4cb" font-family="ui-monospace, monospace" font-size="7">resume_latest_handoff</text>
                 </g>
 
                 <!-- Satellite 4: Antigravity (Bottom Right) -->
@@ -180,7 +181,7 @@
                   <rect x="368" y="274" width="128" height="58" rx="11" fill="#0e1628" stroke="#e5a93c" stroke-opacity="0.65" stroke-width="1.3" />
                   <circle cx="384" cy="294" r="4" fill="#e5a93c" />
                   <text x="395" y="298" fill="#f1f5f9" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Antigravity</text>
-                  <text x="380" y="317" fill="#f2be5c" font-family="ui-monospace, monospace" font-size="9">sync (approval)</text>
+                  <text x="380" y="317" fill="#f2be5c" font-family="ui-monospace, monospace" font-size="9" data-i18n="diagramSync">sync (approval)</text>
                 </g>
               </svg>
             </div>
@@ -233,7 +234,7 @@
       </section>
 
       <!-- Unified 3-Level Explorer Hub -->
-      <section id="levels-showcase" class="levels-section" aria-label="Unified 3-Level Explorer Hub"></section>
+      <section id="levels-showcase" class="levels-section" aria-label="Unified 3-Level Explorer Hub" data-i18n-aria="explorerAria"></section>
 
       <!-- Simulated Interactive Preview -->
       <section id="preview" aria-labelledby="demo-heading">
@@ -247,12 +248,12 @@
             <span class="sim-tag" data-i18n="simTag">Simulated Preview</span>
             <span data-i18n="simNotice">Client-side walkthrough illustrating expected workflow behavior — not connected to a live MCP server or repository.</span>
           </div>
-          <div class="demo-controls" id="scenario-controls" role="group" aria-label="Simulated scenarios"></div>
+          <div class="demo-controls" id="scenario-controls" role="group" aria-label="Simulated scenarios" data-i18n-aria="scenariosAria"></div>
           <div class="demo-grid">
             <div class="core-box">
               <div>
                 <div class="core-header">
-                  <span class="core-title">BOOT.md + MCP Hub</span>
+                  <span class="core-title" data-i18n="coreTitle">BOOT.md + MCP Hub</span>
                   <span class="sync-pill" data-i18n="syncBadge">Simulated State</span>
                 </div>
                 <p class="core-hint" data-i18n="coreHint">
@@ -364,7 +365,7 @@
           <p class="section-desc" data-i18n="quickSubtitle">Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. Check the installed version before using these features.</p>
         </div>
 
-        <div class="level-tabs setup-tabs" role="tablist" aria-label="Setup methods">
+        <div class="level-tabs setup-tabs" role="tablist" aria-label="Setup methods" data-i18n-aria="setupAria">
           <button type="button" class="tab-btn active" id="tab-setup-prompt" data-setup="prompt" role="tab" aria-selected="true" aria-controls="setup-prompt" tabindex="0" data-i18n="setupTabPrompt">AI-Assisted Prompt</button>
           <button type="button" class="tab-btn" id="tab-setup-cli" data-setup="cli" role="tab" aria-selected="false" aria-controls="setup-cli" tabindex="-1" data-i18n="setupTabCli">1-Line Terminal</button>
           <button type="button" class="tab-btn" id="tab-setup-json" data-setup="json" role="tab" aria-selected="false" aria-controls="setup-json" tabindex="-1" data-i18n="setupTabJson">Manual JSON Config</button>
@@ -409,14 +410,14 @@
       </section>
 
       <!-- Live Changelog & Release Timeline -->
-      <section id="live-changelog" class="timeline-section" aria-label="Live Release Timeline"></section>
+      <section id="live-changelog" class="timeline-section" aria-label="Live Release Timeline" data-i18n-aria="releasesAria"></section>
     </main>
 
     <!-- Footer -->
     <footer>
       <div data-i18n="footerLicense">MIT · @amirreza4710/megaman-mcp</div>
       <div class="footer-links">
-        <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer">npm (latest)</a>
+        <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer" data-i18n="npmLatest">npm (latest)</a>
         <a href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://github.com/amirreza4710/megaman/blob/main/THREAT_MODEL.md" target="_blank" rel="noopener noreferrer">THREAT_MODEL.md</a>
         <a href="https://github.com/amirreza4710/megaman/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>

@@ -28,8 +28,8 @@ describe("Public Landing Page (docs/)", () => {
 
   it("contains an original inline SVG central-core + satellite architecture diagram with accessible metadata", () => {
     expect(html).toMatch(/<svg\b[^>]*class="arch-svg"[^>]*role="img"[^>]*aria-labelledby="arch-svg-title arch-svg-desc"/);
-    expect(html).toContain("<title id=\"arch-svg-title\">");
-    expect(html).toContain("<desc id=\"arch-svg-desc\">");
+    expect(html).toContain("<title id=\"arch-svg-title\" data-i18n=\"diagramTitle\">");
+    expect(html).toContain("<desc id=\"arch-svg-desc\" data-i18n=\"diagramDesc\">");
     expect(html).toContain("MEGAMAN CORE");
     expect(html).toContain("Cursor");
     expect(html).toContain("Claude Code");
@@ -182,6 +182,8 @@ describe("Public Landing Page (docs/)", () => {
     const footerLicense = makeEl("div", { "data-i18n": "footerLicense" });
     const langBtns = ["en", "fa", "ar"].map((lang) => makeEl("button", { class: "lang-btn", "data-lang": lang }));
 
+    const brand = makeEl("span", { "data-i18n": "brandName" });
+    const cta = makeEl("a", { "data-i18n": "ctaSecondary" });
     const docStub = {
       documentElement: { lang: "en", dir: "ltr" },
       title: "",
@@ -189,7 +191,7 @@ describe("Public Landing Page (docs/)", () => {
         return selector === ".brand-tag" ? brandTag : null;
       },
       querySelectorAll(selector: string) {
-        if (selector === "[data-i18n]") return [heroBadge, footerLicense];
+        if (selector === "[data-i18n]") return [heroBadge, footerLicense, brand, cta];
         if (selector === ".lang-btn") return langBtns;
         return [];
       },
@@ -206,15 +208,28 @@ describe("Public Landing Page (docs/)", () => {
       resolveFetch = resolve;
     });
 
+    let saved = "fa";
     vm.runInNewContext(landingJs, {
+      localStorage: {
+        getItem: () => saved,
+        setItem: (_key: string, value: string) => { saved = value; },
+      },
       document: docStub,
       requestAnimationFrame: (cb: () => void) => cb(),
       fetch: () => fetchPromise,
       setTimeout,
     });
 
+    expect(docStub.documentElement.lang).toBe("fa");
+    expect(brand.textContent).toBe("مگامن");
+    expect(cta.textContent).toBe("مستندات گیت‌هاب");
     for (const [idx, expectedDir] of (["ltr", "rtl", "rtl"] as const).entries()) {
+      brand.textContent = "مرکز شهر مگامن";
+      cta.textContent = "مستندات گیت‌هاسب";
       langBtns[idx].listeners.click?.forEach((fn) => fn());
+      expect(saved).toBe(["en", "fa", "ar"][idx]);
+      expect(brand.textContent).toBe(["MegaMan Central Core", "مگامن", "ميغامان"][idx]);
+      expect(cta.textContent).toBe(["GitHub docs", "مستندات گیت‌هاب", "وثائق GitHub"][idx]);
       expect(docStub.documentElement.dir).toBe(expectedDir);
       expect(heroBadge.textContent).toContain("v0.3.0");
       expect(heroBadge.textContent).toContain("11 stdio · 6 HTTP");
@@ -293,6 +308,9 @@ describe("local release timeline", () => {
     const items = displayed.flatMap(release => Object.values(release.sections).flat());
     const literals = (text: string) => text.match(/`[^`]+`/g) ?? [];
     for (const item of items) {
+      const english = translations[item]?.en ?? item;
+      expect(english).not.toMatch(/\p{Script=Arabic}/u);
+      expect(literals(english)).toEqual(literals(item));
       for (const lang of ["fa", "ar"]) {
         const text = translations[item]?.[lang];
         expect(text, item).toMatch(/\p{Script=Arabic}/u);
@@ -316,5 +334,38 @@ describe("local release timeline", () => {
     expect(css).toContain("font-display: swap");
     expect(fs.readFileSync(path.join(fonts, "Vazirmatn.woff2")).toString("ascii", 0, 4)).toBe("wOF2");
     expect(fs.readFileSync(path.join(fonts, "OFL.txt"), "utf8")).toContain("SIL Open Font License, Version 1.1");
+  });
+});
+
+describe("landing language ownership", () => {
+  it("opts out of browser translation and marks each language name", () => {
+    expect(html).toMatch(/<html[^>]+translate="no"/);
+    expect(html).toContain('<meta name="google" content="notranslate"');
+    for (const lang of ["en", "fa", "ar"]) {
+      expect(html).toContain(`data-lang="${lang}" lang="${lang}"`);
+    }
+  });
+
+  it("covers static labels, accessible names, scenarios and explorer content in every locale", () => {
+    const keys = Array.from(html.matchAll(/data-i18n(?:-aria)?="([^"]+)"/g), m => m[1]);
+    const start = landingJs.indexOf("const I18N = ");
+    const end = landingJs.indexOf("\n  };", start);
+    const strings = vm.runInNewContext(landingJs.slice(start, end + 5) + "\nI18N");
+    const context = { window: { MEGAMAN_LEVELS: {} as Record<string, unknown> } };
+    vm.runInNewContext(contentLevelsJs, context);
+    function paths(obj: unknown, prefix = ""): string[] {
+      if (typeof obj === "string") {
+        expect(obj.trim()).not.toBe("");
+        return [prefix];
+      }
+      return Object.entries(obj as object).flatMap(([k, v]) => paths(v, prefix + "." + k)).sort();
+    }
+    for (const pack of [strings, context.window.MEGAMAN_LEVELS]) {
+      expect(JSON.stringify(pack.en)).not.toMatch(/\p{Script=Arabic}/u);
+      for (const lang of ["fa", "ar"]) {
+        expect(paths(pack[lang])).toEqual(paths(pack.en));
+      }
+    }
+    for (const key of keys) expect(strings.en[key], key).toBeTruthy();
   });
 });

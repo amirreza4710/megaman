@@ -82,18 +82,13 @@ jobs:
       - name: Publish verified tarball (Trusted Publishing)
         if: steps.check.outputs.exists == 'false'
         run: npm publish "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" --provenance --access public --registry=https://registry.npmjs.org
+      - name: Wait for exact npm version and tarball
+        timeout-minutes: 5
+        run: |
+          mkdir -p /tmp/megaman-published
+          node .github/scripts/wait-for-published-package.mjs "${{ steps.v.outputs.version }}" /tmp/megaman-published
       - name: Verify published package
         run: |
-          for attempt in 1 2 3 4 5; do
-            PUBLISHED=$(npm view "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" version --registry=https://registry.npmjs.org 2>/dev/null || true)
-            if [ "$PUBLISHED" = "${{ steps.v.outputs.version }}" ]; then
-              break
-            fi
-            sleep 10
-          done
-          test "$PUBLISHED" = "${{ steps.v.outputs.version }}"
-          mkdir -p /tmp/megaman-published
-          npm pack "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" --pack-destination /tmp/megaman-published
           cmp "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" "/tmp/megaman-published/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz"
           npm run release:preflight -- --archive "/tmp/megaman-published/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz"
   release:

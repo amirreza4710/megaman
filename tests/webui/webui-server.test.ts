@@ -2,10 +2,11 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startSecureWebUiServer, type WebUiServerHandle } from "../../src/webui/server/index.js";
 import { MAX_JSON_BODY_BYTES, WEBUI_MARKDOWN_LIMITS } from "../../src/webui/server/routes.js";
 import { resolveSafeMarkdownPath } from "../../src/webui/server/security.js";
+import { MegamanIndexStore } from "../../src/rag/index-store.js";
 import { parseMarkdownNote } from "../../src/rag/markdown-parser.js";
 
 const handles: WebUiServerHandle[] = [];
@@ -436,5 +437,143 @@ describe("Megaman Secure WebUI Server", () => {
     expect(resolveSafeMarkdownPath(tmp, ".GIT/nested/note.md")).toBeNull();
     expect(resolveSafeMarkdownPath(tmp, ".env.md")).toBeNull();
     expect(resolveSafeMarkdownPath(tmp, "notes/secret.key")).toBeNull();
+  });
+
+  it("rejects invalid /api/search topK values with 400 JSON error before calling store.search", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-search-invalid-"));
+    let srv: WebUiServerHandle | undefined;
+    const searchSpy = vi.spyOn(MegamanIndexStore.prototype, "search");
+    try {
+      fs.writeFileSync(
+        path.join(tmp, "note.md"),
+        "---\nid: note-1\ntitle: Search Target\ntype: doc\npriority: normal\nstatus: active\n---\n# Search Target\nneedle token\n",
+        "utf8",
+      );
+      srv = await startSecureWebUiServer(tmp, 0);
+      const base = `http://127.0.0.1:${srv.port}`;
+
+      const reindexRes = await fetch(`${base}/api/reindex`, { method: "POST" });
+      expect(reindexRes.status).toBe(200);
+
+      const invalidQueries = [
+        "?q=needle&topK=-1",
+        "?q=needle&topK=0",
+        "?q=needle&topK=1.5",
+        "?q=needle&topK=21",
+        "?q=needle&topK=1e9",
+        "?q=needle&topK=Infinity",
+        "?q=needle&topK=-Infinity",
+        "?q=needle&topK=NaN",
+        "?q=needle&topK=abc",
+        "?q=needle&topK=",
+        "?q=needle&topK=%20%20%20",
+        "?q=needle&topK=0&topK=5",
+        "?q=&topK=0",
+      ];
+
+      for (const query of invalidQueries) {
+        searchSpy.mockClear();
+        const res = await fetch(`${base}/api/search${query}`);
+        expect(res.status, `expected 400 for ${query}`).toBe(400);
+        expect(res.headers.get("content-type") ?? "", `expected JSON content-type for ${query}`).toContain(
+          "application/json",
+        );
+        expect(await res.json(), `expected exact error body for ${query}`).toEqual({
+          error: "topK must be an integer between 1 and 20",
+        });
+        expect(searchSpy, `store.search should not be called for ${query}`).not.toHaveBeenCalled();
+      }
+
+      const healthRes = await fetch(`${base}/api/health`);
+      expect(healthRes.status).toBe(200);
+    } finally {
+      searchSpy.mockRestore();
+      if (srv) await srv.close();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts valid /api/search topK values, preserves coercion/first-wins/filtering, and skips search on empty q", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-search-valid-"));
+    let srv: WebUiServerHandle | undefined;
+    const searchSpy = vi.spyOn(MegamanIndexStore.prototype, "search");
+    try {
+      for (let i = 1; i <= 25; i++) {
+        const noteType = i % 2 === 0 ? "rule" : "doc";
+        fs.writeFileSync(
+          path.join(tmp, `note-${i}.md`),
+          `---\nid: note-${i}\ntitle: Note ${i}\ntype: ${noteType}\npriority: normal\nstatus: active\n---\n# Note ${i}\ncommonsearchtoken item-${i}\n`,
+          "utf8",
+        );
+      }
+
+      srv = await startSecureWebUiServer(tmp, 0);
+      const base = `http://127.0.0.1:${srv.port}`;
+
+      const reindexRes = await fetch(`${base}/api/reindex`, { method: "POST" });
+      expect(reindexRes.status).toBe(200);
+
+      const validCases: Array<{ query: string; expectedTopK: number }> = [
+        { query: "?q=commonsearchtoken", expectedTopK: 10 },
+        { query: "?q=commonsearchtoken&topK=1", expectedTopK: 1 },
+        { query: "?q=commonsearchtoken&topK=8", expectedTopK: 8 },
+        { query: "?q=commonsearchtoken&topK=20", expectedTopK: 20 },
+        { query: "?q=commonsearchtoken&topK=1.0", expectedTopK: 1 },
+        { query: "?q=commonsearchtoken&topK=1e1", expectedTopK: 10 },
+        { query: "?q=commonsearchtoken&topK=0xA", expectedTopK: 10 },
+        { query: "?q=commonsearchtoken&topK=%205%20", expectedTopK: 5 },
+        { query: "?q=commonsearchtoken&topK=5&topK=0", expectedTopK: 5 },
+      ];
+
+      for (const { query, expectedTopK } of validCases) {
+        searchSpy.mockClear();
+        const res = await fetch(`${base}/api/search${query}`);
+        expect(res.status, `expected 200 for ${query}`).toBe(200);
+        expect(res.headers.get("content-type") ?? "").toContain("application/json");
+        const payload = (await res.json()) as {
+          results: Array<{ chunk: { type: string; filePath: string; content: string }; score: number }>;
+        };
+        expect(searchSpy).toHaveBeenCalledTimes(1);
+        expect(searchSpy).toHaveBeenCalledWith("commonsearchtoken", expectedTopK);
+        expect(payload.results).toHaveLength(expectedTopK);
+        expect(payload.results[0]).toMatchObject({
+          chunk: {
+            type: expect.any(String),
+            filePath: expect.any(String),
+            content: expect.stringContaining("commonsearchtoken"),
+          },
+          score: expect.any(Number),
+        });
+      }
+
+      // Verify type filtering preserves DTO shape and filters results after store.search
+      searchSpy.mockClear();
+      const filteredRes = await fetch(`${base}/api/search?q=commonsearchtoken&topK=20&type=rule`);
+      expect(filteredRes.status).toBe(200);
+      const filteredPayload = (await filteredRes.json()) as {
+        results: Array<{ chunk: { type: string; filePath: string }; score: number }>;
+      };
+      expect(searchSpy).toHaveBeenCalledTimes(1);
+      expect(searchSpy).toHaveBeenCalledWith("commonsearchtoken", 20);
+      expect(filteredPayload.results.length).toBeGreaterThan(0);
+      expect(filteredPayload.results.length).toBeLessThan(20);
+      expect(filteredPayload.results.every((r) => r.chunk.type === "rule")).toBe(true);
+
+      // Verify empty q with valid topK does not call store.search
+      searchSpy.mockClear();
+      const emptyQRes = await fetch(`${base}/api/search?q=&topK=5`);
+      expect(emptyQRes.status).toBe(200);
+      expect(await emptyQRes.json()).toEqual({ results: [] });
+      expect(searchSpy).not.toHaveBeenCalled();
+
+      // Verify /api/health remains healthy
+      const healthRes = await fetch(`${base}/api/health`);
+      expect(healthRes.status).toBe(200);
+      expect(await healthRes.json()).toMatchObject({ status: "ok" });
+    } finally {
+      searchSpy.mockRestore();
+      if (srv) await srv.close();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

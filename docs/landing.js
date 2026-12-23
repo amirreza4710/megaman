@@ -13,7 +13,7 @@
       navPreview: "Preview",
       navQuickstart: "Quickstart",
       navReleases: "Releases",
-      heroBadge: "Local-First MCP Server + Markdown Rulebook · Published v0.2.6",
+      heroBadge: "Local-First MCP Server + Markdown Rulebook · Source {version} (npm: 9 tools)",
       heroTitle: "One Shared Rulebook & Handoff Hub for Your AI Dev Tools",
       heroSubtitle:
         "Connect Cursor, Claude Code, VS Code, or Antigravity to one local MCP server and markdown rulebook. Load rules on demand, hand off Git-backed session state cleanly, and keep mutating sync behind explicit human approval.",
@@ -22,23 +22,23 @@
       copyBtn: "Copy",
       copiedBtn: "Copied",
       wf1Title: "Read Canonical Rules",
-      wf1Desc: "Clients fetch BOOT.md or AGENTS.md on demand via read_megaman_doc.",
+      wf1Desc: "Clients fetch allowlisted docs like BOOT.md via read_megaman_doc, paired with workspace rules in AGENTS.md.",
       wf2Title: "Create & Resume Handoff",
       wf2Desc: "Capture Git-backed checkpoints with create_handoff and resume_latest_handoff.",
       wf3Title: "Approve Before Sync",
       wf3Desc: "sync_megaman_branch requires explicit human approval before changing state.",
       trust1: "Approval gate on sync_megaman_branch",
       trust2: "Local WebUI bound to 127.0.0.1",
-      trust3: "11 MCP tools · Zero external CDN",
+      trust3: "9 npm tools · 11 stdio / 6 auth HTTP on main · Zero CDN",
       archTitle: "megaman-mcp · Hub & Satellites",
-      archBadge: "11 MCP Tools",
+      archBadge: "9 npm · 11 stdio / 6 auth HTTP (main)",
       archCaption:
-        "Local stdio MCP hub serves markdown rules, local RAG search, code-graph lookups, and Git handoffs to connected IDE clients. Remote HTTP mode is optional and network-dependent.",
+        "Published npm (9 MCP tools) serves local stdio markdown rules, local RAG search, and Git handoffs. CodeGraph SQLite (Node 22.13+), 11 stdio tools, and 6 auth HTTP tools are main / source preview (unreleased on npm).",
       problemsKicker: "Why It Exists",
       problemsHeading: "Three Daily Multi-Agent Frustrations, Addressed",
       prob1Title: "Stop Re-Explaining Rules",
       prob1Desc:
-        "Keep project conventions in BOOT.md and AGENTS.md so Cursor, Claude Code, or VS Code can read the same canonical source on demand.",
+        "Serve allowlisted docs like BOOT.md via read_megaman_doc and keep workspace repository rules in AGENTS.md so Cursor, Claude Code, and VS Code stay aligned.",
       prob2Title: "Structured Session Handoffs",
       prob2Desc:
         "Record branch, changed files, failing tests, and open TODOs into a Git-backed handoff brief instead of relying on chat history.",
@@ -58,14 +58,14 @@
       toolSynced: "Reads Hub",
       withoutLabel: "Without Megaman (manual copy-paste & drift)",
       withLabel: "With Megaman (on-demand MCP & explicit handoff)",
-      soulKicker: "Behavioral Constitution",
+      soulKicker: "Behavioral Constitution · main / Source Preview",
       soulHeading: "A Stable Core with Safe Local Customization",
       soulSubtitle:
-        "Packaged SOUL.md separates immutable safety boundaries from optional local preferences without replacing repository contracts or handoffs.",
+        "Available on main / source preview (unreleased in the current npm package). Packaged SOUL.md separates immutable safety boundaries from optional local preferences without replacing repository contracts or handoffs.",
       soulLayer1Title: "Layer 1 — Immutable Moral DNA",
       soulProtected: "Protected",
       soulLayer1Text:
-        "Human agency, honesty, privacy, explicit approval, and prompt-injection resistance stay immutable in the packaged SOUL.md.",
+        "Human agency, honesty, privacy, explicit approval, and prompt-injection resistance stay immutable in the packaged SOUL.md (main / source preview).",
       soulLayer2Title: "Layer 2 — Optional Local Profile",
       soulOptional: "Optional",
       soulLayer2Text:
@@ -83,35 +83,35 @@
       mythTrinityTitle: "The Cultural Trinity",
       mythTrinityText:
         "Arcane bridges craft and technology; One Piece models crews and isolated islands; Naruto points to practice and responsible growth.",
-      mythSoulTitle: "Two-Layer SOUL.md",
+      mythSoulTitle: "Two-Layer SOUL.md (main Preview)",
       mythSoulText:
-        "Packaged Layer 1 stays immutable; local Layer 2 uses SOUL.local.json and evolves through Observe → Propose → Confirm.",
+        "On main / source preview (unreleased on npm): packaged Layer 1 stays immutable; local Layer 2 uses SOUL.local.json and evolves through Observe → Propose → Confirm.",
       storyHeading: "Why \"Megaman\"?",
       storyText:
         "Like Mega Man swapping weapons for each stage while keeping one core, you can switch between Cursor, Claude Code, and VS Code while referencing one shared local rulebook and handoff hub—keeping human approval in charge.",
       quickKicker: "Quickstart",
       quickHeading: "Choose Your Setup Method",
       quickSubtitle:
-        "Requires Node.js 22+. Pick an AI-assisted prompt, a 1-line CLI command, or manual MCP JSON config:",
+        "Baseline CLI/MCP server supports Node.js 22+. Running npx -y @amirreza4710/megaman-mcp installs the published npm release (9 MCP tools) and does not include unreleased main / source preview features (packaged SOUL.md, 6 auth HTTP tools, or CodeGraph SQLite, which requires Node.js 22.13+).",
       setupTabPrompt: "AI-Assisted Prompt",
       setupTabCli: "1-Line Terminal",
       setupTabJson: "Manual JSON Config",
       promptHeader: "Paste into Cursor, Claude Code, Antigravity, or VS Code",
       agentPromptText:
-        "Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md via read_megaman_doc to confirm it works.",
-      footerLicense: "MIT Licensed · @amirreza4710/megaman-mcp v0.2.6",
+        "Install and configure the published @amirreza4710/megaman-mcp npm MCP server (9 tools, command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md via read_megaman_doc to confirm it works.",
+      footerLicense: "MIT Licensed · @amirreza4710/megaman-mcp · Source {version} (see npm for latest release)",
       scenarios: [
         {
           id: "rule",
           label: "Rule Update: TypeScript strict",
           core:
-            "AGENTS.md -> rule: \"Always use TypeScript strict mode; reject implicit any.\"\nCLI check: megaman lint && megaman sync (approval-gated for branch sync)",
+            "AGENTS.md (workspace rules) -> \"Always use TypeScript strict mode; reject implicit any.\"\nBOOT.md (read_megaman_doc) + megaman lint && megaman sync (approval-gated for branch sync)",
           tools: {
             Cursor: {
               without:
                 "You edit .cursorrules manually and forget CLAUDE.md. Later sessions in another tool generate loose untyped helpers.",
               with:
-                "Cursor queries AGENTS.md via read_megaman_doc and megaman sync keeps generated adapter files aligned without silent drift."
+                "Cursor reads BOOT.md via read_megaman_doc, follows workspace rules in AGENTS.md, and megaman sync keeps generated adapter files aligned without silent drift."
             },
             "Claude Code": {
               without:
@@ -212,7 +212,7 @@
       navPreview: "پیش‌نمایش",
       navQuickstart: "شروع سریع",
       navReleases: "نسخه‌ها",
-      heroBadge: "سرور MCP محلی‌محور + دفترچه قوانین مارک‌داون · نسخه منتشرشده v0.2.6",
+      heroBadge: "سرور MCP محلی‌محور + دفترچه قوانین مارک‌داون · منبع {version} (npm: ۹ ابزار)",
       heroTitle: "یک دفترچه قوانین و هاب تحویل کار مشترک برای ابزارهای کدنویسی AI",
       heroSubtitle:
         "ابزارهای Cursor، Claude Code، VS Code و Antigravity را به یک سرور MCP محلی و دفترچه قوانین واحد وصل کنید. قوانین را در صورت نیاز بخوانید، وضعیت جلسه مبتنی بر Git را تمیز تحویل دهید و همگام‌سازی تغییردهنده را پشت تأیید صریح انسان نگه دارید.",
@@ -221,23 +221,23 @@
       copyBtn: "کپی",
       copiedBtn: "کپی شد",
       wf1Title: "خواندن قوانین مرجع",
-      wf1Desc: "کلاینت‌ها فایل BOOT.md یا AGENTS.md را با read_megaman_doc در صورت نیاز می‌خوانند.",
+      wf1Desc: "کلاینت‌ها مستندات مجاز مانند BOOT.md را با read_megaman_doc می‌خوانند و در کنار آن از قوانین مخزن در AGENTS.md پیروی می‌کنند.",
       wf2Title: "ثبت و ادامه Handoff",
       wf2Desc: "چک‌پوینت مبتنی بر Git با create_handoff ثبت و با resume_latest_handoff ادامه می‌یابد.",
       wf3Title: "تأیید پیش از همگام‌سازی",
       wf3Desc: "ابزار sync_megaman_branch پیش از اعمال تغییر نیازمند تأیید صریح انسان است.",
       trust1: "دروازه تأیید روی sync_megaman_branch",
       trust2: "رابط وب محلی مقید به 127.0.0.1",
-      trust3: "۱۱ ابزار MCP · بدون CDN خارجی",
+      trust3: "۹ ابزار npm · ۱۱ stdio و ۶ HTTP احرازهویت‌شده در main · بدون CDN",
       archTitle: "megaman-mcp · هسته و ماهواره‌ها",
-      archBadge: "۱۱ ابزار MCP",
+      archBadge: "۹ npm · ۱۱ stdio / ۶ HTTP (main)",
       archCaption:
-        "هاب محلی MCP قوانین مارک‌داون، جستجوی RAG محلی، گراف کد و تحویل Git را به کلاینت‌های IDE ارائه می‌دهد. استقرار ریموت HTTP اختیاری و وابسته به شبکه است.",
+        "نسخه منتشرشده npm (۹ ابزار MCP) قوانین مارک‌داون محلی، جستجوی RAG محلی و تحویل Git را روی stdio ارائه می‌دهد. CodeGraph SQLite (نیازمند Node 22.13+)، ۱۱ ابزار stdio و ۶ ابزار HTTP احرازهویت‌شده پیش‌نمایش شاخه main / سورس هستند (هنوز در npm منتشر نشده‌اند).",
       problemsKicker: "چرا مگامن؟",
       problemsHeading: "سه چالش روزمره کار با چند ابزار هوش مصنوعی",
       prob1Title: "پایان تکرار قوانین پایه",
       prob1Desc:
-        "قراردادهای پروژه را در BOOT.md و AGENTS.md نگه دارید تا Cursor، Claude Code و VS Code در صورت نیاز از یک منبع مرجع بخوانند.",
+        "مستندات مجاز مانند BOOT.md را از طریق read_megaman_doc در دسترس بگذارید و قوانین مخزن را در AGENTS.md نگه دارید تا Cursor، Claude Code و VS Code همسو بمانند.",
       prob2Title: "تحویل ساختارمند بین جلسات",
       prob2Desc:
         "شاخه Git، فایل‌های تغییریافته، تست‌های ناموفق و کارهای باز را به‌جای اتکا به تاریخچه چت، در گزارش handoff ثبت کنید.",
@@ -257,14 +257,14 @@
       toolSynced: "متصل به هاب",
       withoutLabel: "بدون مگامن (کپی دستی و انحراف قوانین)",
       withLabel: "با مگامن (خواندن درخواستی MCP و handoff صریح)",
-      soulKicker: "قانون رفتاری",
+      soulKicker: "قانون رفتاری · پیش‌نمایش main / سورس",
       soulHeading: "هسته‌ای پایدار با شخصی‌سازی محلی ایمن",
       soulSubtitle:
-        "فایل بسته‌بندی‌شده SOUL.md مرزهای امنیتی تغییرناپذیر را از ترجیحات محلی جدا می‌کند و جایگزین قرارداد مخزن یا handoff نمی‌شود.",
+        "در پیش‌نمایش شاخه main / سورس موجود است (هنوز در پکیج npm منتشر نشده). فایل بسته‌بندی‌شده SOUL.md مرزهای امنیتی تغییرناپذیر را از ترجیحات محلی جدا می‌کند و جایگزین قرارداد مخزن یا handoff نمی‌شود.",
       soulLayer1Title: "لایه ۱ — DNA اخلاقی تغییرناپذیر",
       soulProtected: "محافظت‌شده",
       soulLayer1Text:
-        "اختیار انسان، صداقت، حریم خصوصی، تأیید صریح و مقاومت در برابر prompt injection در SOUL.md بسته‌بندی‌شده ثابت می‌مانند.",
+        "اختیار انسان، صداقت، حریم خصوصی، تأیید صریح و مقاومت در برابر prompt injection در SOUL.md بسته‌بندی‌شده (پیش‌نمایش main / سورس) ثابت می‌مانند.",
       soulLayer2Title: "لایه ۲ — پروفایل محلی اختیاری",
       soulOptional: "اختیاری",
       soulLayer2Text:
@@ -282,35 +282,35 @@
       mythTrinityTitle: "مثلث فرهنگی",
       mythTrinityText:
         "Arcane پل مهارت و فناوری است؛ One Piece الگوی خدمه و جزیره‌های ایزوله است؛ Naruto یادآور تمرین و رشد مسئولانه است.",
-      mythSoulTitle: "SOUL.md دولایه",
+      mythSoulTitle: "SOUL.md دولایه (پیش‌نمایش main)",
       mythSoulText:
-        "لایه ۱ بسته‌بندی‌شده تغییرناپذیر است؛ لایه ۲ محلی از SOUL.local.json استفاده می‌کند و با چرخه Observe → Propose → Confirm تکامل می‌یابد.",
+        "در پیش‌نمایش شاخه main / سورس (هنوز در npm منتشر نشده): لایه ۱ بسته‌بندی‌شده تغییرناپذیر است؛ لایه ۲ محلی از SOUL.local.json استفاده می‌کند و با چرخه Observe → Propose → Confirm تکامل می‌یابد.",
       storyHeading: "چرا «مگامن»؟",
       storyText:
         "درست مثل مگامن که برای هر مرحله سلاح مناسب را انتخاب می‌کند اما هسته واحد را حفظ می‌کند، می‌توانید میان Cursor، Claude Code و VS Code جابه‌جا شوید و به یک دفترچه قوانین محلی و هاب تحویل کار مشترک تکیه کنید—با حفظ کنترل و تأیید انسان.",
       quickKicker: "شروع سریع",
       quickHeading: "روش راه‌اندازی خود را انتخاب کنید",
       quickSubtitle:
-        "نیازمند Node.js 22+ است. پرامپت کمکی برای هوش مصنوعی، دستور تک‌خطی ترمینال یا پیکربندی دستی JSON را انتخاب کنید:",
+        "سرور پایه CLI/MCP از Node.js 22+ پشتیبانی می‌کند. اجرای npx -y @amirreza4710/megaman-mcp نسخه منتشرشده npm (۹ ابزار MCP) را نصب می‌کند و شامل قابلیت‌های منتشرنشده شاخه main (SOUL.md بسته‌بندی‌شده، ۶ ابزار HTTP احرازهویت‌شده یا CodeGraph SQLite که نیازمند Node.js 22.13+ است) نمی‌شود.",
       setupTabPrompt: "پرامپت کمکی AI",
       setupTabCli: "دستور تک‌خطی ترمینال",
       setupTabJson: "پیکربندی دستی JSON",
       promptHeader: "در Cursor، Claude Code، Antigravity یا VS Code جای‌گذاری کنید",
       agentPromptText:
-        "سرور MCP پکیج @amirreza4710/megaman-mcp را با دستور npx -y @amirreza4710/megaman-mcp برای این پروژه پیکربندی کن، وجود Node.js 22+ را بررسی کن و برای اطمینان، فایل BOOT.md را از طریق read_megaman_doc بخوان.",
-      footerLicense: "مجوز MIT · @amirreza4710/megaman-mcp v0.2.6",
+        "نسخه منتشرشده npm سرور MCP پکیج @amirreza4710/megaman-mcp (۹ ابزار، دستور npx -y @amirreza4710/megaman-mcp) را برای این پروژه پیکربندی کن، وجود Node.js 22+ را بررسی کن و برای اطمینان، فایل BOOT.md را از طریق read_megaman_doc بخوان.",
+      footerLicense: "مجوز MIT · @amirreza4710/megaman-mcp · منبع {version} (آخرین نسخه منتشرشده در npm)",
       scenarios: [
         {
           id: "rule",
           label: "تغییر قانون: TypeScript strict",
           core:
-            "AGENTS.md -> rule: \"Always use TypeScript strict mode; reject implicit any.\"\nCLI check: megaman lint && megaman sync (approval-gated for branch sync)",
+            "AGENTS.md (workspace rules) -> \"Always use TypeScript strict mode; reject implicit any.\"\nBOOT.md (read_megaman_doc) + megaman lint && megaman sync (approval-gated for branch sync)",
           tools: {
             Cursor: {
               without:
                 "فایل .cursorrules را دستی ویرایش می‌کنید و CLAUDE.md از قلم می‌افتد؛ جلسات بعدی در ابزار دیگر کد بدون تایپ می‌نویسند.",
               with:
-                "Cursor فایل AGENTS.md را با read_megaman_doc می‌خواند و megaman sync آداپترها را بدون انحراف پنهان هم‌تراز نگه می‌دارد."
+                "Cursor فایل BOOT.md را با read_megaman_doc می‌خواند، از قوانین مخزن در AGENTS.md پیروی می‌کند و megaman sync آداپترها را بدون انحراف پنهان هم‌تراز نگه می‌دارد."
             },
             "Claude Code": {
               without:
@@ -411,7 +411,7 @@
       navPreview: "معاينة",
       navQuickstart: "البدء السريع",
       navReleases: "الإصدارات",
-      heroBadge: "خادم MCP محلي أولاً + دفتر قواعد ماركداون · الإصدار المنشور v0.2.6",
+      heroBadge: "خادم MCP محلي أولاً + دفتر قواعد ماركداون · المصدر {version} (npm: ٩ أدوات)",
       heroTitle: "دفتر قواعد ومركز تسليم سياق مشترك لأدوات البرمجة بالذكاء الاصطناعي",
       heroSubtitle:
         "اربط Cursor وClaude Code وVS Code وAntigravity بخادم MCP محلي واحد ودفتر قواعد ماركداون. اقرأ القواعد عند الطلب، وسلّم حالة الجلسة المدعومة بـ Git بوضوح، وأبقِ مزامنة التغييرات خلف موافقة بشرية صريحة.",
@@ -420,23 +420,23 @@
       copyBtn: "نسخ",
       copiedBtn: "تم النسخ",
       wf1Title: "قراءة القواعد المرجعية",
-      wf1Desc: "يجلب العملاء BOOT.md أو AGENTS.md عند الطلب عبر read_megaman_doc.",
+      wf1Desc: "يجلب العملاء المستندات المسموح بها مثل BOOT.md عبر read_megaman_doc إلى جانب قواعد المستودع في AGENTS.md.",
       wf2Title: "إنشاء واستئناف التسليم",
       wf2Desc: "سجّل نقاط تفتيش مدعومة بـ Git عبر create_handoff واستأنف بـ resume_latest_handoff.",
       wf3Title: "الموافقة قبل المزامنة",
       wf3Desc: "تتطلب أداة sync_megaman_branch موافقة بشرية صريحة قبل تعديل الحالة.",
       trust1: "بوابة موافقة على sync_megaman_branch",
       trust2: "واجهة ويب محلية مقيدة بـ 127.0.0.1",
-      trust3: "١١ أداة MCP · بدون CDN خارجي",
+      trust3: "٩ أدوات npm · ١١ stdio و٦ HTTP موثّقة في main · بدون CDN",
       archTitle: "megaman-mcp · النواة والأقمار",
-      archBadge: "١١ أداة MCP",
+      archBadge: "٩ npm · ١١ stdio / ٦ HTTP (main)",
       archCaption:
-        "يخدم مركز MCP المحلي قواعد الماركداون والبحث الدلالي المحلي ورسم الشيفرة وتسليمات Git لعملاء بيئات التطوير. وضع HTTP البعيد اختياري ويعتمد على الشبكة.",
+        "يقدم إصدار npm المنشور (٩ أدوات MCP) قواعد الماركداون المحلية والبحث الدلالي المحلي وتسليمات Git عبر stdio. أما CodeGraph SQLite (يتطلب Node 22.13+) و١١ أداة stdio و٦ أدوات HTTP موثّقة فهي معاينة لفرع main / المصدر (غير منشورة على npm بعد).",
       problemsKicker: "لماذا ميغامان؟",
       problemsHeading: "ثلاث مشكلات يومية مع أدوات الذكاء الاصطناعي المتعددة",
       prob1Title: "توقف عن تكرار القواعد الأساسية",
       prob1Desc:
-        "احتفظ بقواعد المشروع في BOOT.md وAGENTS.md ليقرأ Cursor وClaude Code وVS Code من نفس المصدر المرجعي عند الطلب.",
+        "وفّر المستندات المسموح بها مثل BOOT.md عبر read_megaman_doc واحتفظ بقواعد المستودع في AGENTS.md ليبقى Cursor وClaude Code وVS Code متوافقين.",
       prob2Title: "تسليم منظم بين الجلسات",
       prob2Desc:
         "وثّق الفرع والملفات المعدّلة والاختبارات الفاشلة والمهام المفتوحة في ملخص تسليم مدعوم بـ Git بدلاً من الاعتماد على سجل الدردشة.",
@@ -456,14 +456,14 @@
       toolSynced: "يقرأ المركز",
       withoutLabel: "بدون ميغامان (نسخ يدوي وانحراف)",
       withLabel: "مع ميغامان (قراءة MCP عند الطلب وتسليم صريح)",
-      soulKicker: "الدستور السلوكي",
+      soulKicker: "الدستور السلوكي · معاينة main / المصدر",
       soulHeading: "نواة مستقرة مع تخصيص محلي آمن",
       soulSubtitle:
-        "يفصل ملف SOUL.md المضمّن الحدود الأخلاقية الثابتة عن التفضيلات المحلية الاختيارية دون استبدال عقود المستودع أو التسليمات.",
+        "متاح في معاينة فرع main / المصدر (غير منشور في حزمة npm الحالية بعد). يفصل ملف SOUL.md المضمّن الحدود الأخلاقية الثابتة عن التفضيلات المحلية الاختيارية دون استبدال عقود المستودع أو التسليمات.",
       soulLayer1Title: "الطبقة ١ — حمض أخلاقي غير قابل للتغيير",
       soulProtected: "محمي",
       soulLayer1Text:
-        "تبقى سلطة الإنسان والصدق والخصوصية والموافقة الصريحة ومقاومة حقن الأوامر ثابتة داخل SOUL.md المضمّن.",
+        "تبقى سلطة الإنسان والصدق والخصوصية والموافقة الصريحة ومقاومة حقن الأوامر ثابتة داخل SOUL.md المضمّن (معاينة main / المصدر).",
       soulLayer2Title: "الطبقة ٢ — ملف شخصي محلي اختياري",
       soulOptional: "اختياري",
       soulLayer2Text:
@@ -481,35 +481,35 @@
       mythTrinityTitle: "الثالوث الثقافي",
       mythTrinityText:
         "Arcane يربط الواقع بالتقنية؛ One Piece يجسد الطواقم والجزر المعزولة؛ Naruto يشير إلى الممارسة والنمو المسؤول.",
-      mythSoulTitle: "SOUL.md من طبقتين",
+      mythSoulTitle: "SOUL.md من طبقتين (معاينة main)",
       mythSoulText:
-        "الطبقة ١ المضمّنة ثابتة؛ والطبقة ٢ المحلية تستخدم SOUL.local.json وتتطور عبر Observe → Propose → Confirm.",
+        "في معاينة فرع main / المصدر (غير منشورة على npm): الطبقة ١ المضمّنة ثابتة؛ والطبقة ٢ المحلية تستخدم SOUL.local.json وتتطور عبر Observe → Propose → Confirm.",
       storyHeading: "لماذا «ميغامان»؟",
       storyText:
         "تماماً مثل ميغامان الذي يبدّل الأسلحة لكل مرحلة مع الحفاظ على نواة واحدة، يمكنك التنقل بين Cursor وClaude Code وVS Code مع الرجوع إلى دفتر قواعد محلي ومركز تسليم مشترك—مع إبقاء الموافقة البشرية صاحبة القرار.",
       quickKicker: "البدء السريع",
       quickHeading: "اختر طريقة الإعداد المناسبة لك",
       quickSubtitle:
-        "يتطلب Node.js 22+. اختر أمراً جاهزاً لوكيل الذكاء الاصطناعي، أو سطراً واحداً في الطرفية، أو إعداد JSON يدوياً:",
+        "يدعم خادم CLI/MCP الأساسي Node.js 22+. تشغيل npx -y @amirreza4710/megaman-mcp يثبّت إصدار npm المنشور (٩ أدوات MCP) ولا يتضمن ميزات معاينة فرع main غير المنشورة (SOUL.md المضمّن، أو ٦ أدوات HTTP موثّقة، أو CodeGraph SQLite الذي يتطلب Node.js 22.13+).",
       setupTabPrompt: "تثبيت عبر Prompt",
       setupTabCli: "سطر واحد في الطرفية",
       setupTabJson: "إعداد JSON يدوي",
       promptHeader: "انسخ وألصق في Cursor أو Claude Code أو Antigravity أو VS Code",
       agentPromptText:
-        "قم بإعداد خادم MCP للحزمة @amirreza4710/megaman-mcp باستخدام الأمر npx -y @amirreza4710/megaman-mcp لهذا المشروع، وتحقق من توفر Node.js 22+، ثم اقرأ ملف BOOT.md عبر read_megaman_doc للتأكد من عمله.",
-      footerLicense: "رخصة MIT · @amirreza4710/megaman-mcp v0.2.6",
+        "قم بإعداد إصدار npm المنشور لخادم MCP للحزمة @amirreza4710/megaman-mcp (٩ أدوات، الأمر npx -y @amirreza4710/megaman-mcp) لهذا المشروع، وتحقق من توفر Node.js 22+، ثم اقرأ ملف BOOT.md عبر read_megaman_doc للتأكد من عمله.",
+      footerLicense: "رخصة MIT · @amirreza4710/megaman-mcp · المصدر {version} (راجع npm لأحدث إصدار منشور)",
       scenarios: [
         {
           id: "rule",
           label: "تحديث قاعدة: TypeScript strict",
           core:
-            "AGENTS.md -> rule: \"Always use TypeScript strict mode; reject implicit any.\"\nCLI check: megaman lint && megaman sync (approval-gated for branch sync)",
+            "AGENTS.md (workspace rules) -> \"Always use TypeScript strict mode; reject implicit any.\"\nBOOT.md (read_megaman_doc) + megaman lint && megaman sync (approval-gated for branch sync)",
           tools: {
             Cursor: {
               without:
                 "تعدّل .cursorrules يدوياً وتنسى CLAUDE.md، فتنتج الجلسات اللاحقة في أداة أخرى شيفرة بدون أنواع صارمة.",
               with:
-                "يقرأ Cursor ملف AGENTS.md عبر read_megaman_doc ويبقي megaman sync ملفات المحولات متوافقة دون انحراف."
+                "يقرأ Cursor ملف BOOT.md عبر read_megaman_doc ويتبع قواعد المستودع في AGENTS.md، ويبقي megaman sync ملفات المحولات متوافقة دون انحراف."
             },
             "Claude Code": {
               without:
@@ -604,6 +604,24 @@
   let currentScenarioIndex = 0;
   let currentTool = "Cursor";
 
+  function normalizeVersionTag(raw) {
+    const trimmed = String(raw || "").trim();
+    const match = trimmed.match(/^v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$/);
+    return match ? "v" + match[1] : null;
+  }
+
+  function readDomSourceVersion() {
+    const tagEl = document.querySelector(".brand-tag");
+    return normalizeVersionTag(tagEl ? tagEl.textContent : "") || "main";
+  }
+
+  let sourceVersion = readDomSourceVersion();
+
+  function formatTranslation(value) {
+    if (typeof value !== "string") return value;
+    return value.includes("{version}") ? value.replace(/\{version\}/g, sourceVersion) : value;
+  }
+
   const scenarioControls = document.getElementById("scenario-controls");
   const corePayload = document.getElementById("core-payload");
   const toolsRow = document.getElementById("tools-row");
@@ -684,14 +702,14 @@
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
       if (t[key] !== undefined) {
-        el.textContent = t[key];
+        el.textContent = formatTranslation(t[key]);
       }
     });
 
     document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
       const key = el.getAttribute("data-i18n-aria");
       if (t[key] !== undefined) {
-        el.setAttribute("aria-label", t[key]);
+        el.setAttribute("aria-label", formatTranslation(t[key]));
       }
     });
 
@@ -770,4 +788,19 @@
   });
 
   applyLanguage("en");
+
+  if (typeof fetch === "function") {
+    fetch("./release-manifest.json")
+      .then((res) => (res && res.ok ? res.json() : null))
+      .then((manifest) => {
+        const nextVersion = normalizeVersionTag(manifest && manifest.version);
+        if (nextVersion && nextVersion !== sourceVersion) {
+          sourceVersion = nextVersion;
+          const tagEl = document.querySelector(".brand-tag");
+          if (tagEl) tagEl.textContent = sourceVersion;
+          applyLanguage(currentLang);
+        }
+      })
+      .catch(() => {});
+  }
 })();

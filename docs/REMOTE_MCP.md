@@ -20,9 +20,16 @@ an Origin header still require bearer authentication for MCP.
 Send JSON-RPC POSTs to `/mcp` with Authorization Bearer, Content-Type
 `application/json` and Accept `application/json, text/event-stream`.
 Stateless responses use SSE over POST. The service accepts 64 KiB per body,
-eight concurrent requests and 120 requests per minute across the replica.
+eight concurrent MCP requests and 120 authenticated requests per minute
+across the replica. Rejected credentials and allowed CORS preflights have
+separate fixed-window budgets of 120 requests per minute each; neither
+consumes the authenticated budget. Excess requests return HTTP 429.
 Unauthenticated GET `/healthz` checks liveness only. Allowed browser
 preflights require no token and dispatch no MCP calls.
+These are per-replica budgets, not per-client quotas or a network-level
+DoS defense. The proxy must independently bound connections and traffic,
+including unauthenticated traffic and spoofed allowed origins that could
+exhaust the preflight budget; forwarded IP headers are not trusted.
 
 The entire remote allowlist is `get_project_status`, `read_megaman_doc`,
 `search_knowledge`, `get_related_notes` (in-memory snapshot), plus

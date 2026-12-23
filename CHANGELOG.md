@@ -26,6 +26,7 @@ Full release notes (auto-generated from commits) are available on
 - Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
+- Bound persisted RAG JSON cache reads before allocation and on growth (64 MiB vector/chunks; 8 MiB manifest/graph); reject oversize serialized writes before replacing prior files.
 - Re-derive disk-loaded RAG chunks, metadata and vectors from readable Markdown before local MCP queries, even on a matching claimed source hash; replace forged entries and drop unverifiable source records.
 - Reject structurally inconsistent local RAG vector caches, including orphaned, duplicate or missing chunks, clear stale cache data on failed load, and rebuild from workspace Markdown.
 - Bound loopback WebUI SSE to 16 active streams, reject excess clients with HTTP 429, disconnect backpressured clients, and close streams on shutdown.

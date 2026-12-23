@@ -94,8 +94,18 @@ unreadable source records are removed. The local MCP tools use this indexing
 path before search. The lower-level cache loader alone is structural only,
 not an authenticity guarantee; concurrent source mutation and a hostile
 workspace writer are not ruled out. The authenticated HTTP snapshot never
-loads the disk cache. Bounds on persisted JSON byte size and the separate
-WebUI index store remain separate security work.
+loads the disk cache.
+
+Persisted JSON loads now enforce descriptor size limits before allocation:
+64 MiB for the local vector index and WebUI chunks, 8 MiB each for the WebUI
+manifest and graph cache. Bounded reads accept at most the observed size plus
+one sentinel byte and fail closed if the cache grows. Writes validate UTF-8
+serialized size before replacing existing cache files; WebUI checks all three
+before the first write. Oversized legacy caches require inspection and
+operator-controlled cleanup/rebuild, not silent deletion. These limits bound
+serialized per-file reads/writes; they do not guarantee a whole-process heap
+limit or bound indexing/JSON serialization memory. The separate WebUI index's
+content authenticity remains a distinct risk.
 
 ### مرز باقی‌ماندهٔ Git sync
 پیش‌بررسی config محلی به‌تنهایی sandbox نیست؛ تنظیمات global، محیط اجرای Git، تغییر هم‌زمان workspace و origin باید تحت کنترل میزبان مورد اعتماد باشند. اجرای sync روی مخزن نامطمئن مجاز نیست. مسدودشدن خروجی پس از pull به معنی rollback نیست. تأیید صریح هر invocation همچنان الزامی است.

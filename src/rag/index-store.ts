@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { SecurityError } from "../security/errors.js";
+import { assertCacheByteLimit, RAG_CACHE_LIMITS, readBoundedCacheSync } from "./cache-bounds.js";
 import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { chunkParsedNote, type StructuredChunk } from "./chunker.js";
 import { computeBm25Score, cosineSimilarity, embedLexicalVector, tokenizeMultilingual } from "./embedder.js";
@@ -65,7 +66,7 @@ export class MegamanIndexStore {
     return after.resolvedPath;
   }
 
-  private readSafeJsonFile(relativeFile: string): string | null {
+  private readSafeJsonFile(relativeFile: string, limit: number): string | null {
     const checked = assertSafeWorkspacePath(this.rootDir, relativeFile);
     if (!checked.exists) return null;
 
@@ -86,7 +87,7 @@ export class MegamanIndexStore {
       if (!stat.isFile()) {
         throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
       }
-      return fs.readFileSync(fd, "utf8");
+      return readBoundedCacheSync(fd, stat.size, limit);
     } finally {
       fs.closeSync(fd);
     }
@@ -129,16 +130,16 @@ export class MegamanIndexStore {
   }
 
   private load(): void {
-    const manifestRaw = this.readSafeJsonFile(MANIFEST_FILE_REL);
+    const manifestRaw = this.readSafeJsonFile(MANIFEST_FILE_REL, RAG_CACHE_LIMITS.webuiManifest);
     if (manifestRaw !== null) {
       this.manifest = JSON.parse(manifestRaw);
     }
-    const vectorsRaw = this.readSafeJsonFile(CHUNKS_FILE_REL);
+    const vectorsRaw = this.readSafeJsonFile(CHUNKS_FILE_REL, RAG_CACHE_LIMITS.webuiChunks);
     if (vectorsRaw !== null) {
       const arr: Array<StructuredChunk & { vector: number[] }> = JSON.parse(vectorsRaw);
       for (const c of arr) this.chunks.set(c.chunkId, c);
     }
-    const graphRaw = this.readSafeJsonFile(GRAPH_FILE_REL);
+    const graphRaw = this.readSafeJsonFile(GRAPH_FILE_REL, RAG_CACHE_LIMITS.webuiGraph);
     if (graphRaw !== null) {
       this.graph = JSON.parse(graphRaw);
     }
@@ -149,9 +150,17 @@ export class MegamanIndexStore {
     assertSafeWorkspacePath(this.rootDir, CHUNKS_FILE_REL);
     assertSafeWorkspacePath(this.rootDir, GRAPH_FILE_REL);
 
-    this.writeSafeJsonFileAtomic(STATE_DIR_REL, MANIFEST_FILE_REL, JSON.stringify(this.manifest, null, 2));
-    this.writeSafeJsonFileAtomic(VECTORS_DIR_REL, CHUNKS_FILE_REL, JSON.stringify(Array.from(this.chunks.values())));
-    this.writeSafeJsonFileAtomic(STATE_DIR_REL, GRAPH_FILE_REL, JSON.stringify(this.graph, null, 2));
+    const manifest = JSON.stringify(this.manifest, null, 2);
+    const chunks = JSON.stringify(Array.from(this.chunks.values()));
+    const graph = JSON.stringify(this.graph, null, 2);
+    // Check every serialized size before the first write so a size rejection
+    // cannot leave the manifest, chunks, and graph at different generations.
+    assertCacheByteLimit(Buffer.byteLength(manifest, "utf8"), RAG_CACHE_LIMITS.webuiManifest);
+    assertCacheByteLimit(Buffer.byteLength(chunks, "utf8"), RAG_CACHE_LIMITS.webuiChunks);
+    assertCacheByteLimit(Buffer.byteLength(graph, "utf8"), RAG_CACHE_LIMITS.webuiGraph);
+    this.writeSafeJsonFileAtomic(STATE_DIR_REL, MANIFEST_FILE_REL, manifest);
+    this.writeSafeJsonFileAtomic(VECTORS_DIR_REL, CHUNKS_FILE_REL, chunks);
+    this.writeSafeJsonFileAtomic(STATE_DIR_REL, GRAPH_FILE_REL, graph);
   }
 
   public indexFiles(files: Array<{ filePath: string; content: string }>): { updated: number; removed: number } {

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { SecurityError } from "../security/errors.js";
+import { assertCacheByteLimit, RAG_CACHE_LIMITS, readBoundedCache } from "./cache-bounds.js";
 import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath, validateNotePath } from "../security/pathValidator.js";
 import { chunkMarkdown, extractTags, extractWikilinks, hashContent } from "./chunker.js";
 import { cosineSimilarity, EMBEDDING_DIM, embedText } from "./embeddings.js";
@@ -107,7 +108,7 @@ export class VectorStore {
         if (!stat.isFile()) {
           throw new SecurityError("E_PATH_FORBIDDEN", "Target path must be a regular file");
         }
-        raw = await handle.readFile({ encoding: "utf8" });
+        raw = await readBoundedCache(handle, stat.size, RAG_CACHE_LIMITS.vectorIndex);
       } finally {
         await handle.close();
       }
@@ -136,6 +137,8 @@ export class VectorStore {
   }
 
   async save(): Promise<void> {
+    const serialized = JSON.stringify(this.data);
+    assertCacheByteLimit(Buffer.byteLength(serialized, "utf8"), RAG_CACHE_LIMITS.vectorIndex);
     const preMkdirDir = assertSafeWorkspaceDirectory(this.rootDir, STORE_DIR_REL);
     await mkdir(preMkdirDir.resolvedPath, { recursive: true });
     const postMkdirDir = assertSafeWorkspaceDirectory(this.rootDir, STORE_DIR_REL);
@@ -143,7 +146,7 @@ export class VectorStore {
 
     const tmpPath = path.join(postMkdirDir.resolvedPath, `index.json.tmp-${randomUUID()}`);
     try {
-      await writeFile(tmpPath, JSON.stringify(this.data), { encoding: "utf8", flag: "wx" });
+      await writeFile(tmpPath, serialized, { encoding: "utf8", flag: "wx" });
     } catch (error) {
       await this.cleanupTempFile(tmpPath);
       throw error;

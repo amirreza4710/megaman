@@ -9,9 +9,7 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
-> Source release candidate v0.3.0; npm v0.2.6 was the last verified published
-> release before this candidate. This changelog is not proof of publication;
-> release tag, npm integrity and GitHub Release must be verified separately.
+- Updated the repository documentation and trilingual landing page for npm 0.3.0.
 
 ## [0.3.0] - 2026-12-23
 
@@ -21,12 +19,12 @@ Full release notes (auto-generated from commits) are available on
 - Added a safe, read-only Soul loader with workspace-boundary, regular-file, size, secret, and prompt-injection guards, plus Vitest coverage.
 - Added `AGENTS.md`, project status/state records, a backward-compatible BOOT contract, localized README references, and an interactive demo card for the two-layer SOUL model.
 - Added regression coverage for RAG exclusion, packaged SOUL resolution, MCP integration, prompt-injection handling, and Layer 1 rendering.
-- Added a bounded local static dependency graph MVP (CodeGraph Phase 1) with `megaman-codegraph-index` CLI and read-only `codegraph_lookup` / `codegraph_blast_radius` MCP tools (bringing source `main` default stdio to 11 tools; not in published npm registry `v0.2.6`), including descriptor validation before reading bytes.
+- Added a bounded local static dependency graph MVP (CodeGraph Phase 1) with `megaman-codegraph-index` CLI and read-only `codegraph_lookup` / `codegraph_blast_radius` MCP tools (11 stdio tools in npm 0.3.0), including descriptor validation before reading bytes.
 - Added opt-in read-only Streamable HTTP transport (`--http`, 4 snapshot tools) and Phase 2A authenticated read-only HTTP/SSE transport (`MEGAMAN_TRANSPORT=http`, 6 read-only tools: 4 snapshot + 2 codegraph queries) with startup workspace-root boundary pinning, separate SQLite volume guidance, and manual private synthetic Gerdoo staging setup (`Dockerfile`, `gerdoo.json`, `docs/REMOTE_MCP.md`; source merged, production deployment not independently verified).
 
 ### Changed
 - Added opt-in `MEGAMAN_CLI_FLAVOR=1` one-line narrative footers only to human-readable handoff creation, doctor warning, and `sync_megaman_branch` approval copy; JSON outputs, schemas, and exit codes remain unchanged.
-- Excluded `SOUL.md` from RAG/vector-memory indexing, hardened Loader reads with bounded file descriptors, configured the authoritative `SOUL.md` as a local `main` package artifact only (not in the published npm registry `v0.2.6` tarball), and removed duplicate Layer 1 rendering.
+- Excluded `SOUL.md` from RAG/vector-memory indexing, hardened Loader reads with bounded file descriptors, configured the authoritative `SOUL.md` as a bundled npm 0.3.0 artifact, and removed duplicate Layer 1 rendering.
 - Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
@@ -169,7 +167,8 @@ Full release notes (auto-generated from commits) are available on
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
 
-[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.2.6...HEAD
+[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/amirreza4710/megaman/compare/v0.2.6...v0.3.0
 [0.2.6]: https://github.com/amirreza4710/megaman/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/amirreza4710/megaman/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/amirreza4710/megaman/compare/v0.2.3...v0.2.4

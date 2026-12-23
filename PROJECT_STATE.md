@@ -1,6 +1,8 @@
 # Project State
 
-> Source-release candidate v0.3.0; the registry is verified separately. No stable tag or publish by metadata update alone.
+> Tag [v0.3.0](https://github.com/amirreza4710/megaman/tree/v0.3.0) points to `4c3d2bdbe394e594948bc14a4a51e2c3e67469bf`. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) includes SOUL.md, 11 default stdio tools and 6 opt-in authenticated read-only HTTP tools. [GitHub Release](https://github.com/amirreza4710/megaman/releases/tag/v0.3.0) is published; the npm and GitHub tarballs match byte-for-byte, SBOM and SHA256SUMS verified. [Release workflow](https://github.com/amirreza4710/megaman/actions/runs/51383003589) passed after the first registry propagation timeout. Published Linux tarball smoke passed; Windows candidate preflight passed (published Windows smoke is separate). Gerdoo production deployment remains unverified.
+
+## Earlier checkpoints
 
 > Final closure candidate after merged PR #51: hook-path containment, prompt scan budget and model-facing output coverage, conflict-linter resource budget, drift content comparison, CodeGraph schema order, and existing test race correction. Separate release version PR follows.
 
@@ -20,17 +22,17 @@
 ## Active Core Decisions (Authoritative)
 
 - `AGENTS.md` is the repository engineering contract.
-- Packaged `SOUL.md` is the immutable authoritative bilingual behavioral constitution configured as a **local `main` package artifact only** (not in the published npm registry `v0.2.6` tarball); workspace copies are ignored at runtime and excluded from RAG/watcher indexing.
+- Packaged `SOUL.md` is the immutable authoritative bilingual behavioral constitution bundled in npm `0.3.0` (not in the historical `0.2.6` tarball); workspace copies are ignored at runtime and excluded from RAG/watcher indexing.
 - `SOUL.local.json` is the only optional, ignored-by-Git local personalization mechanism and is strictly schema-validated for compatible Layer 2 preferences. `SOUL.local.md` is unsupported.
 - Handoff files remain ephemeral session state and are not duplicated into SOUL.
 - Existing approval (`requires_approval: true` on `sync_megaman_branch`), path validation, prompt-injection, and package boundaries remain authoritative.
 - The Cultural Trinity is documented through spoiler-free hooks: Arcane (reality ↔ technology), One Piece (crews and islands), and Naruto (practice and responsible growth), with Megaman Variable Weapon nostalgia as the core metaphor.
 - `MEGAMAN_CLI_FLAVOR=1` is limited to human-readable handoff, doctor-warning, and sync-approval copy; JSON output, schemas, and exit codes remain unchanged.
-- Keep package version (`0.2.6`) and release metadata unchanged until an explicit release task.
+- Keep package version (`0.3.0`) and release metadata unchanged until an explicit release task.
 
-## Adopted Source Decisions (Merged on `main`, Unpublished on npm)
+## Adopted Source Decisions (Included in npm 0.3.0)
 
-The following decisions were previously tracked as local candidates or Draft PRs and are now **merged in `main`** (not present in published npm registry `v0.2.6` @ `1929484f`):
+The following decisions were previously tracked as local candidates or Draft PRs and are now **merged in `main`** and included in npm `0.3.0`; these features were absent in historical npm `0.2.6`:
 
 1. **Approval-Gated Git Sync Conservative Profile & Config Isolation (PR #27–#30 + `a9cee96`)**
    - Local Git configuration must conform to an explicit safe allowlist before pull; nonstandard/executable config (filters, drivers, helpers, includes) is rejected fail-closed.
@@ -42,7 +44,7 @@ The following decisions were previously tracked as local candidates or Draft PRs
    - AC-19 and AC-20 run directly against the root `sync-megaman.ps1` script regardless of working directory and fail closed if the script is absent.
 
 3. **Bounded Local Static Dependency Graph (CodeGraph Phase 1, `8d8c3a0`..`976b783`)**
-   - Exposes `codegraph_lookup` and `codegraph_blast_radius` (source `main` stdio MCP now has 11 tools total; published npm registry `v0.2.6` remains at 9 tools) with descriptor validation before reading bytes. As stated in `AGENTS.md`, CodeGraph is an auxiliary static map only and does not prove safety or authorize changes.
+   - Exposes `codegraph_lookup` and `codegraph_blast_radius` (11 stdio tools in npm `0.3.0`; historical `0.2.6` had 9) with descriptor validation before reading bytes. As stated in `AGENTS.md`, CodeGraph is an auxiliary static map only and does not prove safety or authorize changes.
 
 4. **Read-Only Authenticated HTTP/SSE Transport & Workspace Isolation (Phase 2A, `4659ed0`..`67d25ac`)**
    - Authenticated `MEGAMAN_TRANSPORT=http` exposes 6 read-only tools (4 snapshot tools + 2 read-only graph queries); default stdio on `main` retains all 11 tools.
@@ -60,7 +62,7 @@ The following decisions were previously tracked as local candidates or Draft PRs
 
 - **No filesystem sandbox / residual parent TOCTOU:** `O_NOFOLLOW` protects only the final path component on POSIX (unavailable on Windows, fallback `0`); concurrent local parent-directory replacement (**parent TOCTOU race**) remains outside this guard.
 - **No origin/tip cryptographic binding or race-free Git config:** Origin/SSH authenticity, exact approved commit/tip binding, trusted host executables/filesystem, and concurrent config mutation remain outside the Git sync and collector guards.
-- **Open security disposition items (`P0-04`):** Checkpoint read containment, pre-auth HTTP rate limiting, and residual races remain open for security disposition alongside Git trust boundaries (with PR #38, #39, #40 as merged evidence).
+- **Open security disposition items (`P0-04`):** Checkpoint read and pre-auth rate-limit fixes merged in #44–#46; residual concurrent mutation, Git trust and heuristic scanner boundaries remain. See `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`.
 - **Single-workspace HTTP model:** All Phase 2A bearer token holders share one workspace; not multi-tenant. Legacy `--http` has no application-level auth. Production deployment is not independently verified.
 - **No unapproved external actions:** No merge, npm publish, production deployment, or live Git sync without explicit owner approval.
 
@@ -72,10 +74,10 @@ The established seven proposed roadmap IDs (no invented GitHub issue numbers; fu
 - **`P0-03` (In Progress — `MM-STITCH-P0-03-RECONCILE`):** Docs alignment across `PROJECT_STATUS.md`, `PROJECT_STATE.md`, `HANDOVER_SYSTEM_TRANSFER.md`, and `CHANGELOG.md`.
 - **`P0-04` (Open / Partial Evidence Merged):** Git trust boundary / security disposition (including PR #38, #39, #40 as evidence, checkpoint read containment, pre-auth HTTP rate limiting, and residual races).
 - **`P1-01` (Deferred):** Windows runtime / recovery readiness.
-- **`P1-02` (Proposed):** Package release readiness and scope `0.3.0` candidate, Windows candidate smoke, and release workflow hardening.
+- **`P1-02` (Published npm):** 0.3.0 verified in npm; GitHub assets verified; published Windows smoke is tracked separately.
 - **`P1-03` (Proposed):** Durable read-only evidence recovery/deduplication (synthetic mechanics demonstrated, but operational daemon not implemented).
 - **Separate Phase 2A Deployment / Gerdoo Validation Track (distinct from `P0-01`..`P1-03`):** Operator-approved validation of Phase 2A HTTP/SSE deployment on Gerdoo; production deployment not independently verified.
 
 **Open owner request tracks (strictly open tracks; no unverified release claim):**
 - **Landing UX** — owner request track for landing-page UX improvements.
-- **Prospective `0.3.0`** — owner request track for a prospective `0.3.0` release candidate (scoped under `P1-02`; not released or published).
+- **0.3.0 release follow-up** — registry package published; GitHub assets verified; published Windows smoke is separate.

@@ -45,8 +45,7 @@ All token holders share this one workspace. Keep projects isolated.
 
 ## Build and run the legacy loopback snapshot locally
 
-Prerequisite: Node.js 22+. Build this revision before using the new flag; the
-published v0.2.6 package does not gain this capability until a release is made.
+Use Node.js 22+ and build the checked-out source for these examples. The legacy flag selects a four-tool snapshot. For the six authenticated read-only tools use `MEGAMAN_TRANSPORT=http` without the flag.
 
 ```sh
 npm ci

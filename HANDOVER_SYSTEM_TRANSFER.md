@@ -1,6 +1,8 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 
-> Source candidate v0.3.0 is prepared; wait for exact metadata PR gates and owner approval of the exact merged main tag. npm, GitHub Release and deployment are separate outcomes.
+> Tag [v0.3.0](https://github.com/amirreza4710/megaman/tree/v0.3.0) points to `4c3d2bdbe394e594948bc14a4a51e2c3e67469bf`. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) includes SOUL.md, 11 default stdio tools and 6 opt-in authenticated read-only HTTP tools. [GitHub Release](https://github.com/amirreza4710/megaman/releases/tag/v0.3.0) is published; the npm and GitHub tarballs match byte-for-byte, SBOM and SHA256SUMS verified. [Release workflow](https://github.com/amirreza4710/megaman/actions/runs/51383003589) passed after the first registry propagation timeout. Published Linux tarball smoke passed; Windows candidate preflight passed (published Windows smoke is separate). Gerdoo production deployment remains unverified.
+
+## Earlier checkpoints (historical; pre-0.3.0 evidence and roadmap)
 
 > Final closure candidate prior to v0.3.0; review remaining bounded local risks in `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`. No tag/package publication until exact owner decision and all gates.
 

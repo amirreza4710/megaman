@@ -23,14 +23,16 @@
 
 ## What's New in `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-> This README describes the v0.3.0 source candidate. The previous verified npm package, v0.2.6, had 9 tools; the v0.3.0 package configuration has 11 stdio tools and 6 opt-in authenticated HTTP tools. Verify the installed version against the registry before assuming these features.
+> 11 tools over stdio by default. Enable authenticated HTTP explicitly for 6 read-only tools. The package includes SOUL.md. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. Check the installed version before using these features. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+>
+> **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
 - **Local RAG + Obsidian WebUI (`megaman ui`)**: Local vector search, 2D Knowledge Graph, RTL/LTR support, auto port fallback, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with zero external CDNs, live SSE updates, DNS Rebinding, and Path Traversal guards.
 - **Git Handoff**: Create and resume structured session handoffs across agents and branches (`create_handoff` / `resume_latest_handoff`).
 - **Multi-IDE Sync (`megaman sync`)**: Synchronize rules across Cursor, Windsurf, Claude Code, Copilot, and Antigravity.
 - **Explicit approval for sync**: The mutating `sync_megaman_branch` tool is marked `requires_approval: true` in the manifest and must be approved by the host before invocation.
 - **Conflict Linter (`megaman lint`)**: Detect rule drift and contradictions (`check_rule_drift`, `audit_rule_conflicts`).
-- **9 MCP Tools & `megaman` CLI (`megaman-mcp` + `megaman`)**: Full MCP toolset (`read_megaman_doc`, `sync_megaman_branch`, `get_project_status`, `search_knowledge`, `get_related_notes`, `create_handoff`, `resume_latest_handoff`, `check_rule_drift`, `audit_rule_conflicts`) synced with `mcp-manifest.json` plus `index`, `ui`, `sync`, `doctor`, `lint`, and `handoff` CLI commands.
+- **11 MCP Tools & `megaman` CLI (`megaman-mcp` + `megaman`)**: Full MCP toolset (`read_megaman_doc`, `sync_megaman_branch`, `get_project_status`, `search_knowledge`, `get_related_notes`, `create_handoff`, `resume_latest_handoff`, `check_rule_drift`, `audit_rule_conflicts`, `codegraph_lookup`, `codegraph_blast_radius`) synced with `mcp-manifest.json` plus `index`, `ui`, `sync`, `doctor`, `lint`, and `handoff` CLI commands.
 
 ## Core Pillars
 
@@ -66,7 +68,7 @@ For newcomers, the Cultural Trinity is spoiler-free and easy to enter: `Arcane` 
 ### Method 1 — Let Your AI Install It (15 seconds)
 Copy and paste this prompt into Cursor, Claude, Antigravity, or ChatGPT:
 ```text
-Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.
+Check Node.js 22+ and configure npx -y @amirreza4710/megaman-mcp. Verify 11 stdio tools. First use read_megaman_doc on bundled SOUL.md. Read BOOT.md only if the workspace provides it.
 ```
 
 ### Method 2 — One-line install

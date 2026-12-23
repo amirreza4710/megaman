@@ -1,6 +1,8 @@
 # Project Status
 
-> **Source version candidate v0.3.0 (2026-12-23):** metadata, changelog and release notes prepared. This source candidate is not proof of publishing; npm v0.2.6 (9 tools) was the last verified package before this candidate. Require exact merged SHA, independent approval, both runner pack/install gates, zero new code findings, owner tag/publish decision, registry artifact and postpublish smoke. See RELEASE_GATE_NEXT.md and RELEASE_RISK_DISPOSITION_v0.3.0.md.
+> Tag [v0.3.0](https://github.com/amirreza4710/megaman/tree/v0.3.0) points to `4c3d2bdbe394e594948bc14a4a51e2c3e67469bf`. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) includes SOUL.md, 11 default stdio tools and 6 opt-in authenticated read-only HTTP tools. [GitHub Release](https://github.com/amirreza4710/megaman/releases/tag/v0.3.0) is published; the npm and GitHub tarballs match byte-for-byte, SBOM and SHA256SUMS verified. [Release workflow](https://github.com/amirreza4710/megaman/actions/runs/51383003589) passed after the first registry propagation timeout. Published Linux tarball smoke passed; Windows candidate preflight passed (published Windows smoke is separate). Gerdoo production deployment remains unverified.
+
+## Earlier checkpoints
 
 > **Final security closure candidate (2026-12-23):** PR #51 merged at `6cb94f9baeb05be86b3f20e9bd2c0cc12968d951` (tree `f081671415fe3b06654f979a7f64291a67a9b3c8`), Stitch APPROVE and 8/8 PR gates. Remaining verified findings grouped before the separate v0.3.0 release metadata PR; pending independent review and native Windows CI. See `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`.
 
@@ -14,7 +16,7 @@
 
 > **Pending security candidate (2026-12-23):** WebUI SSE resource bounds, based on merged PR #46, `main` at `0f50153125f706e1738fe2b9950cc9c84e29a8c0` (tree `da1fc9a7526919007a80fa38fb2785610e785820`); related HTTP rate isolation is already merged in PR #45. WebUI now proposes 16 active streams, 429 overflow, backpressure disconnect and shutdown cleanup. Pending independent review and native Windows CI; no release or deployment implied.
 
-## Verified Repository Snapshot (`main`)
+## Historical Repository Snapshot (PR #40; pre-0.3.0)
 
 - **Verified base `main` commit:** `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` (tree `d703bd6973a7116efc4c63c30cdcb5caa69c57ec`, PR #40 merged)
 - **Post-merge workflow evidence on `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f`:**
@@ -25,7 +27,7 @@
   - **Published npm registry `v0.2.6`** (`@amirreza4710/megaman-mcp@0.2.6`, `gitHead 1929484fe2ff2390deb7eb4095993af3a01d6807`): **9 tools**; does **not** include packaged `SOUL.md`, CodeGraph, or authenticated HTTP.
   - **Source `main` package configuration `v0.2.6`** (`package.json`, `server.json`, `mcp-manifest.json`): **11 stdio MCP tools** and **6 authenticated HTTP tools** (`sync_megaman_branch` retains `requires_approval: true`), plus unpublished `main` feature and security changes.
 
-## Delivery State Matrix (Source Merged vs. Package Published vs. Deployment)
+## Historical Delivery State Matrix (before 0.3.0)
 
 | Surface | Status | Verified Details |
 |---|---|---|
@@ -38,8 +40,8 @@
 
 All items below are **merged on `main`** (historical pre-merge verification counts, skips, and compatibility notes are retained for traceability; none remain unmerged local candidates):
 
-1. **Immutable Packaged SOUL & Narrative/Demo Alignment** (`c88cd20`, `eaa3e0a`, `c9310ec`, `62f707d`) — **Merged on `main` (unpublished on npm)**
-   - Packaged `SOUL.md` is the immutable bilingual behavioral constitution configured as a **local `main` package artifact only** (not present in the published npm registry `v0.2.6` tarball); workspace `SOUL.md` copies are ignored at runtime and `SOUL.md` is excluded from RAG collection and watcher indexing.
+1. **Immutable Packaged SOUL & Narrative/Demo Alignment** (`c88cd20`, `eaa3e0a`, `c9310ec`, `62f707d`) — **Merged on `main`; included in npm 0.3.0**
+   - Packaged `SOUL.md` is the immutable bilingual behavioral constitution bundled in npm `0.3.0` (absent from historical npm `0.2.6`); workspace `SOUL.md` copies are ignored at runtime and `SOUL.md` is excluded from RAG collection and watcher indexing.
    - `SOUL.local.json` is the only optional local Layer 2 override (excluded from package and Git); `SOUL.local.md` is unsupported.
    - Descriptor-based bounded SOUL reads, MCP integration tests, render deduplication, spoiler-free mythology/trilingual demo cards, and opt-in `MEGAMAN_CLI_FLAVOR=1` human-readable footers are merged without altering JSON schemas, exit codes, or `requires_approval: true`.
    - Historical milestone validation: build, metadata sync, `npm audit --audit-level=high`, and `git diff --check` passed (**31 test files passed with 1 skipped file, 165 tests passed with 2 skipped**).
@@ -53,7 +55,7 @@ All items below are **merged on `main`** (historical pre-merge verification coun
    - **Inherited Git config isolation (`48f21cb`, `44f329b`, PR #30 / `P0-04`):** Isolates Git sync subprocesses from inherited global/system/env Git config using a private empty regular config file per invocation for POSIX and Windows compatibility. Historical note: **initial PR #30 Windows CI failed in 10 sync tests with `E_INTERNAL` when using the Windows null-device path** before switching to the private empty regular config file. Historical verification: **11 focused tests and 185 full-suite tests passed (34 files, 0 skips)**, build, metadata, audit (0 vulnerabilities), and diff check passed; a two-workspace fixture verified no change to manual Git config or unrelated workspace.
    - **Conservative sync profile (`a9cee96`):** Restricts approval-gated sync to standard repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates (direct source pulls may not update remote-tracking refs), while preserving the public schema and `requires_approval: true`.
 
-4. **Bounded Local Static Dependency Graph MVP (CodeGraph Phase 1)** (`8d8c3a0`, `4483c9c`, `d016679`, `976b783`) — **Merged on `main` (unpublished on npm)**
+4. **Bounded Local Static Dependency Graph MVP (CodeGraph Phase 1)** (`8d8c3a0`, `4483c9c`, `d016679`, `976b783`) — **Merged on `main`; included in npm 0.3.0**
    - Adds `megaman-codegraph-index` CLI and read-only MCP tools `codegraph_lookup` and `codegraph_blast_radius` (bringing source `main` stdio MCP total to 11 tools; not present in published npm registry `v0.2.6`), with descriptor validation before reading bytes and Windows canonical fixture paths.
 
 5. **Read-Only Remote MCP HTTP/SSE Transport & Gerdoo Staging Prep (Phase 2A)** (`7bd7088`, `4659ed0`, `71c3e77`, `71ac91f`, `67d25ac`) — **Merged in source; production deployment not independently verified**
@@ -74,14 +76,14 @@ All items below are **merged on `main`** (historical pre-merge verification coun
 
 - **Not a filesystem or OS sandbox / residual races:** Path containment (`saveCheckpoint`, RAG/WebUI/doc-read) is defense-in-depth for trusted local workspaces, not an OS/filesystem sandbox. `O_NOFOLLOW` guards only the final path component on POSIX (and falls back to `0` on Windows); concurrent local parent-directory replacement (**parent TOCTOU race**) remains outside this guard.
 - **Git sync & collector compatibility trade-offs and open trust boundaries (`P0-04`):** Conservative profiles intentionally reject nonstandard local Git config, inherited repository/SSH selectors, **linked worktrees**, **global credential helpers**, **URL rewrites**, **LFS**, **checkout filters/settings**, **line endings**, **`safe.directory`**, and SSH/custom auth, and **omit submodule inspection**; direct source pulls may not update remote-tracking refs. Workflows requiring those must use separately reviewed manual Git. Origin/SSH authenticity, exact approved commit/tip binding, trusted host executables/filesystem, and concurrent config mutation remain outside this guard.
-- **Open security disposition items (`P0-04`):** In addition to Git trust boundaries (with PR #38, #39, #40 as merged evidence) and residual races, **checkpoint read containment** and **pre-auth HTTP rate limiting** remain open for security disposition.
+- **Security disposition (`P0-04`):** Checkpoint read and pre-auth rate-limit fixes merged in #44–#46; residual concurrent mutation, Git trust and heuristic scanner boundaries remain. See `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`.
 - **Remote HTTP/SSE boundaries:** Single-workspace / single-corpus model (not multi-tenant; all token holders share one workspace). Legacy `--http` has no application-level auth; Phase 2A requires host-injected `MEGAMAN_AUTH_TOKEN`, TLS termination, and a separate read-only SQLite volume. Heuristic secret and prompt-injection scanners are not a substitute for manual review. Production deployment is not independently verified.
-- **Windows runtime baseline & unpublished package delta:** Current Windows runtime outside CI remains unverified (`P0-01` / deferred `P1-01`). Post-`1929484f` `main` fixes and features are unpublished on npm (registry `v0.2.6` has 9 tools without SOUL/CodeGraph/HTTP). `npm audit --audit-level=high` passes with 0 high/critical issues; 1 pre-existing low-severity advisory remains to be triaged before any prospective release.
+- **Windows runtime baseline:** Current Windows runtime outside CI remains unverified (`P0-01` / deferred `P1-01`). Published npm `0.3.0` bundles SOUL/CodeGraph and authenticated HTTP; the release-gate audit found zero vulnerabilities. Published Windows smoke is tracked separately.
 
 ## Next Step (Proposed Roadmap & Open Owner Tracks)
 
 See the dependency-aware proposed task list (**`P0-01` through `P0-04`**, **`P1-01` through `P1-03`**, plus the separate **Phase 2A deployment / Gerdoo validation** track) in `HANDOVER_SYSTEM_TRANSFER.md`.
-- **Active task:** **`P0-03` (`MM-STITCH-P0-03-RECONCILE`)** — docs-only reconciliation Draft PR awaiting independent MegaMan review (no merge, release, publish, or deployment).
+- **Active task:** post-release documentation and landing alignment; preserve the immutable npm artifact; continue published Windows smoke separately.
 - **Open owner tracks (no unverified release claim):**
   - **Landing UX** — open owner request track for landing-page UX improvements.
-  - **Prospective `0.3.0`** — open owner request track for scoping a prospective `0.3.0` release candidate (tracked under `P1-02`; no release or publish has occurred).
+  - **0.3.0 release follow-up** — npm published; GitHub assets verified; published Windows smoke is separate.

@@ -1,5 +1,5 @@
-import { constants as fsConstants } from "node:fs";
-import { mkdir, open, readdir, readFile, unlink, type FileHandle } from "node:fs/promises";
+import { constants as fsConstants, type BigIntStats } from "node:fs";
+import { mkdir, open, opendir, lstat, unlink, type FileHandle } from "node:fs/promises";
 import path from "node:path";
 import { SecurityError } from "../security/errors.js";
 import {
@@ -14,6 +14,8 @@ const MEGAMAN_REL_DIR = ".megaman";
 const SESSIONS_DIR_SEGMENTS = [MEGAMAN_REL_DIR, "sessions"] as const;
 const SESSIONS_REL_DIR = path.join(...SESSIONS_DIR_SEGMENTS);
 const DEFAULT_WIKILINKS: string[] = [];
+const MAX_CHECKPOINT_BYTES = 1_048_576;
+const MAX_SESSION_ENTRIES = 10_000;
 // Portable fallback: O_NOFOLLOW is undefined on Windows, so it resolves to 0 there.
 // Note: O_NOFOLLOW only protects the final path component on POSIX; it does not
 // prevent a concurrent local attacker from replacing a parent directory component.
@@ -293,9 +295,11 @@ export async function saveCheckpoint(
   input: CheckpointInput,
   cwd: string = process.cwd(),
 ): Promise<SavedCheckpoint> {
-  await ensureSafeWorkspaceDirectoryChain(cwd, SESSIONS_DIR_SEGMENTS);
-
   const { id, metadata, markdown } = serializeCheckpoint(input);
+  if (Buffer.byteLength(markdown, "utf8") > MAX_CHECKPOINT_BYTES) {
+    throw new SecurityError("E_RESOURCE_LIMIT", "Checkpoint exceeds the size limit");
+  }
+  await ensureSafeWorkspaceDirectoryChain(cwd, SESSIONS_DIR_SEGMENTS);
   const relFilePath = path.join(SESSIONS_REL_DIR, `${id}.md`);
 
   // Re-validate each parent directory and final target right before opening.
@@ -352,21 +356,89 @@ export async function saveCheckpoint(
   return { id, filePath: targetCheck.resolvedPath, metadata, markdown };
 }
 
+function sameObject(a: BigIntStats, b: BigIntStats): boolean {
+  return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+}
+
+function safeCheckpointStat(stat: BigIntStats): boolean {
+  return stat.isFile() && stat.nlink === 1n && stat.ino !== 0n;
+}
+
+/**
+ * Read only the latest checkpoint in the canonical workspace, with single-link
+ * regular-file descriptor validation and bounded reads. A genuinely absent
+ * sessions directory is empty; unsafe or changed objects fail closed.
+ * This remains defense-in-depth, not a filesystem sandbox against a privileged
+ * concurrent local process changing parent directories or file contents.
+ */
 export async function loadLatestCheckpoint(
   cwd: string = process.cwd(),
 ): Promise<LoadedCheckpoint | null> {
-  const sessionsDir = path.resolve(cwd, SESSIONS_REL_DIR);
-  let entries: string[];
+  const sessions = assertSafeWorkspaceDirectory(cwd, SESSIONS_REL_DIR);
+  if (!sessions.exists) return null;
+  const denied = new SecurityError("E_PATH_FORBIDDEN", "Checkpoint path is unsafe or changed");
+  let handle: FileHandle | undefined;
   try {
-    entries = await readdir(sessionsDir);
-  } catch {
-    return null;
+    const initialDir = await lstat(sessions.resolvedPath, { bigint: true });
+    if (!initialDir.isDirectory() || initialDir.ino === 0n) throw denied;
+    let latest: string | undefined;
+    let count = 0;
+    for await (const entry of await opendir(sessions.resolvedPath)) {
+      if (++count > MAX_SESSION_ENTRIES) {
+        throw new SecurityError("E_RESOURCE_LIMIT", "Too many checkpoint directory entries");
+      }
+      if (entry.name.endsWith(".md") && (latest === undefined || entry.name > latest)) latest = entry.name;
+    }
+    const checkSessions = async () => {
+      const current = assertSafeWorkspaceDirectory(cwd, SESSIONS_REL_DIR);
+      if (!current.exists || current.resolvedPath !== sessions.resolvedPath ||
+          !sameObject(initialDir, await lstat(current.resolvedPath, { bigint: true }))) throw denied;
+    };
+    await checkSessions();
+    if (latest === undefined) return null;
+
+    const relative = path.join(SESSIONS_REL_DIR, latest);
+    const target = assertSafeWorkspacePath(cwd, relative);
+    if (!target.exists || !isContainedWithin(sessions.resolvedPath, target.resolvedPath)) throw denied;
+    const before = await lstat(target.resolvedPath, { bigint: true });
+    if (!safeCheckpointStat(before)) throw denied;
+    if (before.size > BigInt(MAX_CHECKPOINT_BYTES)) {
+      throw new SecurityError("E_RESOURCE_LIMIT", "Checkpoint exceeds the size limit");
+    }
+    const flags = fsConstants.O_RDONLY |
+      (process.platform === "win32" ? 0 : O_NOFOLLOW | fsConstants.O_NONBLOCK);
+    handle = await open(target.resolvedPath, flags);
+    const opened = await handle.stat({ bigint: true });
+    const checkFile = async () => {
+      await checkSessions();
+      const named = assertSafeWorkspacePath(cwd, relative);
+      if (!named.exists || named.resolvedPath !== target.resolvedPath) throw denied;
+      const stats = await lstat(named.resolvedPath, { bigint: true });
+      const current = await handle!.stat({ bigint: true });
+      if (![stats, opened, current].every(safeCheckpointStat) ||
+          ![stats, opened, current].every(stat => sameObject(before, stat)) ||
+          ![stats, opened, current].every(stat => stat.size === before.size &&
+            stat.mtimeNs === before.mtimeNs && stat.ctimeNs === before.ctimeNs)) throw denied;
+    };
+    await checkFile();
+    const bytes = Buffer.alloc(MAX_CHECKPOINT_BYTES + 1);
+    let size = 0;
+    while (size < bytes.length) {
+      const { bytesRead } = await handle.read(bytes, size, bytes.length - size, null);
+      if (!bytesRead) break;
+      size += bytesRead;
+    }
+    if (size > MAX_CHECKPOINT_BYTES) {
+      throw new SecurityError("E_RESOURCE_LIMIT", "Checkpoint exceeds the size limit");
+    }
+    await checkFile();
+    if (BigInt(size) !== before.size) throw denied;
+    return parseCheckpointMarkdown(bytes.subarray(0, size).toString("utf8"), target.resolvedPath);
+  } catch (error) {
+    if (error instanceof SecurityError) throw error;
+    // Do not surface raw host paths from filesystem errors.
+    throw denied;
+  } finally {
+    await handle?.close().catch(() => undefined);
   }
-
-  const mdFiles = entries.filter((name) => name.endsWith(".md")).sort().reverse();
-  if (mdFiles.length === 0) return null;
-
-  const latestPath = path.join(sessionsDir, mdFiles[0]);
-  const raw = await readFile(latestPath, "utf8");
-  return parseCheckpointMarkdown(raw, latestPath);
 }

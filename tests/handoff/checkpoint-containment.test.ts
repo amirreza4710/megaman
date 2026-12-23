@@ -1,5 +1,5 @@
 import { constants as fsConstants, existsSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
-import { mkdir, mkdtemp, open, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readdir, readFile, realpath, rm, writeFile, link, rename, truncate } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -409,5 +409,114 @@ describe("saveCheckpoint path containment (MM-STITCH-PILOT-01)", () => {
 
     expect(closedOnBadStat).toBe(true);
     expect(await readdir(path.join(ws, ".megaman", "sessions"))).toEqual([]);
+  });
+});
+
+describe("loadLatestCheckpoint path containment and size bounds", () => {
+  const relative = path.join(".megaman", "sessions");
+  const latest = "handoff-2026-12-22T10-00-00-000Z.md";
+
+  it.each([".megaman", "sessions"])("rejects linked %s directory with no external summary", async (component) => {
+    const parent = await makeTempDir("megaman-cp-read-dir-");
+    const workspace = path.join(parent, "workspace");
+    const outside = path.join(parent, "outside");
+    await mkdir(path.join(outside, "sessions"), { recursive: true });
+    await writeFile(path.join(outside, latest), "SYNTHETIC_EXTERNAL_CANARY");
+    await writeFile(path.join(outside, "sessions", latest), "SYNTHETIC_EXTERNAL_CANARY");
+    await mkdir(workspace);
+    if (component === ".megaman") {
+      symlinkSync(outside, path.join(workspace, ".megaman"), DIR_LINK_TYPE);
+    } else {
+      await mkdir(path.join(workspace, ".megaman"));
+      symlinkSync(outside, path.join(workspace, relative), DIR_LINK_TYPE);
+    }
+    await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({code: "E_PATH_FORBIDDEN"});
+    expect(vi.mocked(open)).not.toHaveBeenCalled();
+    const logs: string[] = [];
+    expect(await runCli(["handoff", "resume"], {cwd: workspace, stdout: msg => logs.push(msg)})).toBe(1);
+    expect(logs.join("\n")).toContain("E_PATH_FORBIDDEN");
+    expect(logs.join("\n")).not.toContain("SYNTHETIC_EXTERNAL_CANARY");
+    expect(logs.join("\n")).not.toContain(parent);
+  });
+
+  it.each(["symlink", "hardlink", "directory"])("rejects latest %s without falling back to an older checkpoint", async (kind) => {
+    const parent = await makeTempDir("megaman-cp-read-file-");
+    const workspace = path.join(parent, "workspace");
+    const sessions = path.join(workspace, relative);
+    await mkdir(sessions, {recursive: true});
+    const outside = path.join(parent, "outside.md");
+    await writeFile(outside, "SYNTHETIC_EXTERNAL_CANARY");
+    await writeFile(path.join(sessions, "handoff-2025.md"), "older");
+    const target = path.join(sessions, latest);
+    if (kind === "symlink") symlinkSync(outside, target, "file");
+    else if (kind === "hardlink") await link(outside, target);
+    else await mkdir(target);
+    await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({code: "E_PATH_FORBIDDEN"});
+    expect(vi.mocked(open)).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversize checkpoint before open, and oversize save before creating directories", async () => {
+    const workspace = await makeTempDir("megaman-cp-read-size-");
+    const target = path.join(workspace, relative, latest);
+    await mkdir(path.dirname(target), {recursive: true});
+    await writeFile(target, "");
+    await truncate(target, 1_048_577);
+    await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({ code: "E_RESOURCE_LIMIT" });
+    expect(vi.mocked(open)).not.toHaveBeenCalled();
+    const fresh = await makeTempDir("megaman-cp-write-size-");
+    await expect(saveCheckpoint({ summary: "x".repeat(1_048_577), git: SYNTHETIC_GIT }, fresh))
+      .rejects.toMatchObject({code: "E_RESOURCE_LIMIT"});
+    expect(existsSync(path.join(fresh, ".megaman"))).toBe(false);
+  });
+
+  it("rejects replacement between validation and open and closes descriptor", async () => {
+    const workspace = await makeTempDir("megaman-cp-read-race-");
+    const target = path.join(workspace, relative, latest);
+    await mkdir(path.dirname(target), {recursive: true});
+    await writeFile(target, "before");
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let closeSpy: ReturnType<typeof vi.spyOn> | undefined;
+    let readSpy: ReturnType<typeof vi.spyOn> | undefined;
+    vi.mocked(open).mockImplementationOnce(async (file, flags, mode) => {
+      await rename(target, target + ".old");
+      await writeFile(target, "SYNTHETIC_REPLACEMENT");
+      const handle = await actual.open(file, flags, mode);
+      closeSpy = vi.spyOn(handle, "close");
+      readSpy = vi.spyOn(handle, "read");
+      return handle;
+    });
+    await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({code: "E_PATH_FORBIDDEN"});
+    expect(closeSpy).toHaveBeenCalledOnce();
+    expect(readSpy).not.toHaveBeenCalled();
+  });
+
+  it("loads real checkpoint through linked workspace root; MCP rejects linked sessions with no host path leak", async () => {
+    const parent = await makeTempDir("megaman-cp-read-mcp-");
+    const workspace = path.join(parent, "ws");
+    const linked = path.join(parent, "linked");
+    await mkdir(workspace);
+    symlinkSync(workspace, linked, DIR_LINK_TYPE);
+    const saved = await saveCheckpoint({ summary: "safe synthetic", git: SYNTHETIC_GIT, now: new Date("2026-12-22T10:00:00Z") }, linked);
+    const result = await loadLatestCheckpoint(linked);
+    expect(result?.metadata.summary).toBe("safe synthetic");
+    expect(result?.filePath).toBe(saved.filePath);
+    const outside = path.join(parent, "outside");
+    await mkdir(outside);
+    await writeFile(path.join(outside, latest), "SYNTHETIC_EXTERNAL_CANARY");
+    await rename(path.join(workspace, relative), path.join(workspace, ".megaman", "old"));
+    symlinkSync(outside, path.join(workspace, relative), DIR_LINK_TYPE);
+    const server = new McpServer({ name: "test-megaman", version: "0.2.6" });
+    registerHandoffTools(server, {cwd: workspace});
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({name: "test-client", version: "1.0.0"});
+    try {
+      await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+      const res = await client.callTool({ name: "resume_latest_handoff", arguments: {} });
+      expect(res.isError).toBe(true);
+      const text = JSON.stringify(res.content);
+      expect(text).toContain("E_PATH_FORBIDDEN");
+      expect(text).not.toContain(parent);
+      expect(text).not.toContain("SYNTHETIC_EXTERNAL_CANARY");
+    } finally { await Promise.all([client.close(), server.close()]); }
   });
 });

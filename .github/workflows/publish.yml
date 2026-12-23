@@ -5,28 +5,43 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
+  preflight:
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+    uses: ./.github/workflows/release-preflight.yml
+    permissions:
+      contents: read
   publish:
+    needs: preflight
     name: Publish (OIDC)
     if: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
     runs-on: ubuntu-24.04
     environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@0a44ba7841725637a19e28fa30b79a866c81b0a6 # v4.0.4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22"
+          node-version: "22.23.5"
           cache: "npm"
+      - name: Verify tagged commit is on main
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
       - name: Upgrade npm for OIDC Trusted Publishing (>=11.5.1)
-        run: npm install -g npm@latest
+        run: npm install -g npm@11.21.3
       - name: Extract version
         id: v
         run: |
           PKG_VER=$(node -p "require('./package.json').version")
           TAG_VER="${GITHUB_REF_NAME#v}"
+          [[ "$PKG_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           if [ "$PKG_VER" != "$TAG_VER" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PKG_VER"
             exit 1
@@ -37,47 +52,37 @@ jobs:
           fi
           echo "tag=$TAG_VER" >> "$GITHUB_OUTPUT"
           echo "version=$PKG_VER" >> "$GITHUB_OUTPUT"
-      - name: Check if version already published (skip guard)
+      - name: Check if version already published (skip guard; fail closed on registry error)
         id: check
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
         run: |
-          set +e
-          npm view "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" version \
-            --registry=https://registry.npmjs.org > /dev/null 2>&1
-          EXISTS=$?
-          set -e
-          if [ "$EXISTS" -eq "0" ]; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Version ${{ steps.v.outputs.version }} already on npm — skipping publish."
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
+          npm view @amirreza4710/megaman-mcp versions --json --registry=https://registry.npmjs.org > /tmp/megaman-versions.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const versions = JSON.parse(fs.readFileSync("/tmp/megaman-versions.json","utf8"));
+          if (!Array.isArray(versions) || !versions.every(v => typeof v === "string")) throw new Error("Invalid registry metadata");
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "exists=" + versions.includes(process.env.VERSION) + "\n");
+          NODE
       - name: Install dependencies
-        if: steps.check.outputs.exists == 'false'
         run: npm ci
       - name: Check release metadata
-        if: steps.check.outputs.exists == 'false'
         run: npm run sync:meta:check
       - name: Build
-        if: steps.check.outputs.exists == 'false'
         run: npm run build
       - name: Run tests (security gate)
-        if: steps.check.outputs.exists == 'false'
         run: npm test
       - name: Run npm audit (hard gate)
-        if: steps.check.outputs.exists == 'false'
         run: npm audit --audit-level=high
-      - name: Create and inspect release tarball
-        if: steps.check.outputs.exists == 'false'
+      - name: Create and inspect exact release tarball
         run: |
           mkdir -p /tmp/megaman-release
           npm pack --json --ignore-scripts --pack-destination /tmp/megaman-release
-          tar -tzf "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" \
-            | grep -E '^package/(dist/(cli|index)\.js|server\.json|mcp-manifest\.json)$'
-      - name: Publish to npm (Trusted Publishing)
+          npm run release:preflight -- --archive "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz"
+      - name: Publish verified tarball (Trusted Publishing)
         if: steps.check.outputs.exists == 'false'
-        run: npm publish --provenance --access public --registry=https://registry.npmjs.org
+        run: npm publish "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" --provenance --access public --registry=https://registry.npmjs.org
       - name: Verify published package
-        if: steps.check.outputs.exists == 'false'
         run: |
           for attempt in 1 2 3 4 5; do
             PUBLISHED=$(npm view "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" version --registry=https://registry.npmjs.org 2>/dev/null || true)
@@ -87,7 +92,13 @@ jobs:
             sleep 10
           done
           test "$PUBLISHED" = "${{ steps.v.outputs.version }}"
-          mkdir -p /tmp/megaman-published /tmp/megaman-published/extracted
+          mkdir -p /tmp/megaman-published
           npm pack "@amirreza4710/megaman-mcp@${{ steps.v.outputs.version }}" --pack-destination /tmp/megaman-published
-          tar -xzf "/tmp/megaman-published/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" -C /tmp/megaman-published/extracted
-          node /tmp/megaman-published/extracted/package/dist/cli.js --help
+          cmp "/tmp/megaman-release/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz" "/tmp/megaman-published/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz"
+          npm run release:preflight -- --archive "/tmp/megaman-published/amirreza4710-megaman-mcp-${{ steps.v.outputs.version }}.tgz"
+  release:
+    needs: publish
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write

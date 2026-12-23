@@ -55,6 +55,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "audit": "npm audit --audit-level=high",
+    "release:preflight": "node .github/scripts/verify-release-candidate.mjs",
     "sync:meta": "node scripts/sync-release-metadata.mjs",
     "sync:meta:check": "node scripts/sync-release-metadata.mjs --check",
     "version": "node scripts/sync-release-metadata.mjs && git add server.json mcp-manifest.json assets/ docs/ THREAT_MODEL.md SECURITY.md SECURITY_ABUSE_CASES.md README.md README.en.md README.ar.md"

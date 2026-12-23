@@ -576,4 +576,183 @@ describe("Megaman Secure WebUI Server", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("bounds /api/activity limit to positive integers capped at 500 with 50 fallback and no file mutation", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-activity-limit-"));
+    let srv: WebUiServerHandle | undefined;
+    try {
+      const telemetryDir = path.join(tmp, ".megaman");
+      const activityPath = path.join(telemetryDir, "activity.jsonl");
+      fs.mkdirSync(telemetryDir, { recursive: true });
+
+      const seededEvents = Array.from({ length: 600 }, (_, index) => {
+        const seq = index + 1;
+        return {
+          id: `evt-${String(seq).padStart(3, "0")}`,
+          timestamp: new Date(Date.UTC(2026, 0, 1, 0, 0, seq)).toISOString(),
+          type: "system" as const,
+          source: "activity-limit-test",
+          message: `seeded event ${seq}`,
+          metadata: { seq },
+        };
+      });
+      const seededContent = `${seededEvents.map((event) => JSON.stringify(event)).join("\n")}\n`;
+      fs.writeFileSync(activityPath, seededContent, "utf8");
+      const expectedFileBytes = fs.readFileSync(activityPath);
+
+      srv = await startSecureWebUiServer(tmp, 0);
+      const base = `http://127.0.0.1:${srv.port}`;
+
+      const cases: Array<{ query: string; expectedCount: number }> = [
+        // Default, boundary, and upper cap
+        { query: "", expectedCount: 50 },
+        { query: "?limit=1", expectedCount: 1 },
+        { query: "?limit=50", expectedCount: 50 },
+        { query: "?limit=500", expectedCount: 500 },
+        { query: "?limit=501", expectedCount: 500 },
+        { query: "?limit=1e9", expectedCount: 500 },
+        { query: "?limit=1e308", expectedCount: 500 },
+        // Invalid and fractional values fall back to 50
+        { query: "?limit=1.5", expectedCount: 50 },
+        { query: "?limit=0", expectedCount: 50 },
+        { query: "?limit=-1", expectedCount: 50 },
+        { query: "?limit=Infinity", expectedCount: 50 },
+        { query: "?limit=-Infinity", expectedCount: 50 },
+        { query: "?limit=NaN", expectedCount: 50 },
+        { query: "?limit=abc", expectedCount: 50 },
+        { query: "?limit=", expectedCount: 50 },
+        { query: "?limit=%20%20%20", expectedCount: 50 },
+        // Valid Number(...) integer notations
+        { query: "?limit=1.0", expectedCount: 1 },
+        { query: "?limit=1e1", expectedCount: 10 },
+        { query: "?limit=0xA", expectedCount: 10 },
+        { query: "?limit=%205%20", expectedCount: 5 },
+        // Repeated query parameter first-wins semantics
+        { query: "?limit=5&limit=501", expectedCount: 5 },
+        { query: "?limit=0&limit=5", expectedCount: 50 },
+      ];
+
+      for (const { query, expectedCount } of cases) {
+        const res = await fetch(`${base}/api/activity${query}`);
+        expect(res.status, `expected 200 for ${query || "(omitted)"}`).toBe(200);
+        expect(res.headers.get("content-type") ?? "", `expected JSON content-type for ${query || "(omitted)"}`).toContain(
+          "application/json",
+        );
+        const payload = (await res.json()) as { events: typeof seededEvents };
+        expect(payload, `expected exact tail of ${expectedCount} events for ${query || "(omitted)"}`).toEqual({
+          events: seededEvents.slice(-expectedCount),
+        });
+        expect(
+          fs.readFileSync(activityPath).equals(expectedFileBytes),
+          `expected activity.jsonl bytes unchanged after ${query || "(omitted)"}`,
+        ).toBe(true);
+      }
+
+      const healthRes = await fetch(`${base}/api/health`);
+      expect(healthRes.status).toBe(200);
+      expect(await healthRes.json()).toMatchObject({ status: "ok" });
+    } finally {
+      if (srv) await srv.close();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves /api/activity last-N nonempty line filtering without backfill on mixed invalid tail", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-activity-mixed-"));
+    let srv: WebUiServerHandle | undefined;
+    try {
+      const telemetryDir = path.join(tmp, ".megaman");
+      const activityPath = path.join(telemetryDir, "activity.jsonl");
+      fs.mkdirSync(telemetryDir, { recursive: true });
+
+      const validPrefix = Array.from({ length: 590 }, (_, index) => {
+        const seq = index + 1;
+        return {
+          id: `prefix-${String(seq).padStart(3, "0")}`,
+          timestamp: new Date(Date.UTC(2026, 0, 2, 0, 0, seq)).toISOString(),
+          type: "tool_call" as const,
+          source: "mixed-tail-test",
+          message: `prefix event ${seq}`,
+        };
+      });
+
+      const validTail1 = {
+        id: "tail-valid-1",
+        timestamp: "2026-01-02T01:00:01.000Z",
+        type: "tool_result" as const,
+        source: "mixed-tail-test",
+        message: "tail valid 1",
+      };
+      const validTail2 = {
+        id: "tail-valid-2",
+        timestamp: "2026-01-02T01:00:02.000Z",
+        type: "lint_run" as const,
+        source: "mixed-tail-test",
+        message: "tail valid 2",
+      };
+      const validTail3 = {
+        id: "tail-valid-3",
+        timestamp: "2026-01-02T01:00:03.000Z",
+        type: "system" as const,
+        source: "mixed-tail-test",
+        message: "tail valid 3",
+      };
+
+      // Last 10 nonempty lines: 3 valid events mixed with 7 malformed/invalid-shape entries
+      const tailLines = [
+        JSON.stringify(validTail1),
+        "{not-valid-json",
+        JSON.stringify({ id: "bad-type", timestamp: "2026-01-02T01:00:00.000Z", type: "invalid_type", source: "x", message: "y" }),
+        "",
+        "   ",
+        JSON.stringify({ id: "missing-message", timestamp: "2026-01-02T01:00:00.000Z", type: "system", source: "x" }),
+        JSON.stringify(validTail2),
+        JSON.stringify(["not", "an", "object"]),
+        JSON.stringify({ id: "bad-meta", timestamp: "2026-01-02T01:00:00.000Z", type: "system", source: "x", message: "y", metadata: ["bad"] }),
+        "null",
+        JSON.stringify(validTail3),
+        "{\"truncated\": true",
+        "",
+      ];
+
+      const rawContent = `${[...validPrefix.map((e) => JSON.stringify(e)), ...tailLines].join("\n")}\n`;
+      fs.writeFileSync(activityPath, rawContent, "utf8");
+      const expectedFileBytes = fs.readFileSync(activityPath);
+
+      srv = await startSecureWebUiServer(tmp, 0);
+      const base = `http://127.0.0.1:${srv.port}`;
+
+      // limit=10 slices last 10 nonempty lines and returns only the 3 valid ones in order (no backfill from prefix)
+      const tailRes = await fetch(`${base}/api/activity?limit=10`);
+      expect(tailRes.status).toBe(200);
+      expect(tailRes.headers.get("content-type") ?? "").toContain("application/json");
+      expect(await tailRes.json()).toEqual({
+        events: [validTail1, validTail2, validTail3],
+      });
+      expect(fs.readFileSync(activityPath).equals(expectedFileBytes)).toBe(true);
+
+      // limit=501 caps at 500 nonempty lines (490 from prefix + 10 tail lines -> 493 valid events)
+      const cappedRes = await fetch(`${base}/api/activity?limit=501`);
+      expect(cappedRes.status).toBe(200);
+      expect(await cappedRes.json()).toEqual({
+        events: [...validPrefix.slice(-490), validTail1, validTail2, validTail3],
+      });
+      expect(fs.readFileSync(activityPath).equals(expectedFileBytes)).toBe(true);
+
+      // limit=1.5 falls back to 50 nonempty lines (40 from prefix + 10 tail lines -> 43 valid events)
+      const fracRes = await fetch(`${base}/api/activity?limit=1.5`);
+      expect(fracRes.status).toBe(200);
+      expect(await fracRes.json()).toEqual({
+        events: [...validPrefix.slice(-40), validTail1, validTail2, validTail3],
+      });
+      expect(fs.readFileSync(activityPath).equals(expectedFileBytes)).toBe(true);
+
+      const healthRes = await fetch(`${base}/api/health`);
+      expect(healthRes.status).toBe(200);
+      expect(await healthRes.json()).toMatchObject({ status: "ok" });
+    } finally {
+      if (srv) await srv.close();
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

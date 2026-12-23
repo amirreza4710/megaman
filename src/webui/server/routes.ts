@@ -444,7 +444,8 @@ export function createApiHandler(
 
     if (pathname === "/api/activity" && method === "GET") {
       const limit = Number(url.searchParams.get("limit") ?? "50");
-      const events = telemetry.getRecent(Number.isFinite(limit) && limit > 0 ? limit : 50);
+      const effectiveLimit = Number.isInteger(limit) && limit > 0 ? Math.min(limit, 500) : 50;
+      const events = telemetry.getRecent(effectiveLimit);
       sendJson(res, 200, { events });
       return true;
     }

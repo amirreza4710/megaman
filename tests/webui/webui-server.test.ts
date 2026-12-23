@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { startSecureWebUiServer, type WebUiServerHandle } from "../../src/webui/server/index.js";
-import { MAX_JSON_BODY_BYTES } from "../../src/webui/server/routes.js";
+import { MAX_JSON_BODY_BYTES, WEBUI_MARKDOWN_LIMITS } from "../../src/webui/server/routes.js";
 import { resolveSafeMarkdownPath } from "../../src/webui/server/security.js";
 import { parseMarkdownNote } from "../../src/rag/markdown-parser.js";
 
@@ -104,6 +104,63 @@ describe("Megaman Secure WebUI Server", () => {
       (r) => r.json() as Promise<{ results: unknown[] }>
     );
     expect(searchRes.results.length).toBeGreaterThan(0);
+  });
+
+  it("rejects oversized Markdown reads and full-workspace scans without losing health", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-bounds-"));
+    tmpDirs.push(tmp);
+    const fd = fs.openSync(path.join(tmp, "large.md"), "wx+");
+    try { fs.ftruncateSync(fd, 1024 * 1024 + 1); } finally { fs.closeSync(fd); }
+    const srv = await startSecureWebUiServer(tmp, 0);
+    handles.push(srv);
+    const base = `http://127.0.0.1:${srv.port}`;
+    for (const [url, method] of [["/api/file?path=large.md", "GET"], ["/api/tree", "GET"], ["/api/reindex", "POST"]]) {
+      const res = await fetch(base + url, { method });
+      expect(res.status).toBe(413);
+      expect(await res.json()).toMatchObject({ code: "E_RESOURCE_LIMIT" });
+    }
+    expect((await fetch(base + "/api/health")).status).toBe(200);
+  });
+
+  it("preflights workspace limits before editing or creating a note", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-bounds-edit-"));
+    tmpDirs.push(tmp);
+    const existing = path.join(tmp, "existing.md");
+    fs.writeFileSync(existing, "# Original", { flag: "wx" });
+    const fd = fs.openSync(path.join(tmp, "large.md"), "wx+");
+    try { fs.ftruncateSync(fd, WEBUI_MARKDOWN_LIMITS.maxFileBytes + 1); } finally { fs.closeSync(fd); }
+    const srv = await startSecureWebUiServer(tmp, 0);
+    handles.push(srv);
+    const base = `http://127.0.0.1:${srv.port}`;
+    const put = (notePath: string, content: string) => fetch(base + "/api/file", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: notePath, content }),
+    });
+    expect((await put("existing.md", "# Changed")).status).toBe(413);
+    expect((await fetch(base + "/api/file?path=existing.md").then(r => r.json())).content).toBe("# Original");
+    const create = await fetch(base + "/api/file/create", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: "new.md", title: "New" }),
+    });
+    expect(create.status).toBe(413);
+    expect((await fetch(base + "/api/file?path=new.md")).status).toBe(404);
+    // Replacing the oversized target itself is a supported remediation.
+    expect((await put("large.md", "# Small")).status).toBe(200);
+    expect((await fetch(base + "/api/tree")).status).toBe(200);
+  });
+
+  it("rejects aggregate Markdown bytes even when every note is within the individual cap", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-bounds-total-"));
+    tmpDirs.push(tmp);
+    const limits = WEBUI_MARKDOWN_LIMITS;
+    for (let i = 0; i <= limits.maxTotalBytes / limits.maxFileBytes; i++) {
+      const fd = fs.openSync(path.join(tmp, `note-${i}.md`), "wx+");
+      try { fs.ftruncateSync(fd, limits.maxFileBytes); } finally { fs.closeSync(fd); }
+    }
+    const srv = await startSecureWebUiServer(tmp, 0);
+    handles.push(srv);
+    expect((await rawRequest(srv.port, "/api/tree")).status).toBe(413);
+    expect((await rawRequest(srv.port, "/api/health")).status).toBe(200);
   });
 
   it("rejects oversized JSON request bodies with 413 Payload Too Large", async () => {

@@ -10,15 +10,27 @@ import { resolveSafeMarkdownPath } from "./security.js";
 import type { SseHub } from "./sse-hub.js";
 
 export const MAX_JSON_BODY_BYTES = 1024 * 1024; // 1 MiB
+export const WEBUI_MARKDOWN_LIMITS = Object.freeze({
+  maxFileBytes: 1024 * 1024,
+  maxTotalBytes: 20 * 1024 * 1024,
+  maxFiles: 10_000,
+  maxEntries: 50_000,
+  maxDepth: 64,
+});
 
 const O_NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0;
+const O_NONBLOCK = fs.constants.O_NONBLOCK ?? 0;
 const ALLOWED_NOTE_TYPES = new Set(["doc", "rule", "module", "decision", "session"]);
 const YAML_SPECIAL_RE = /^[\s"'`!%&*?|>{}\[\],#@-]|[:#]|\s$/;
 
-function readRegularFileNoFollow(filePath: string): string {
+function resourceLimit(message: string): SecurityError {
+  return new SecurityError("E_RESOURCE_LIMIT", message);
+}
+
+function readRegularFileNoFollow(filePath: string, maxBytes: number = WEBUI_MARKDOWN_LIMITS.maxFileBytes): string {
   let fd: number;
   try {
-    fd = fs.openSync(filePath, fs.constants.O_RDONLY | O_NOFOLLOW);
+    fd = fs.openSync(filePath, fs.constants.O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
   } catch (err) {
     const code = (err as NodeJS.ErrnoException)?.code;
     if (code === "ENOENT") {
@@ -35,13 +47,29 @@ function readRegularFileNoFollow(filePath: string): string {
     if (!stat.isFile()) {
       throw new HttpError(403, "Forbidden path");
     }
-    return fs.readFileSync(fd, "utf8");
+    if (stat.size > maxBytes) throw resourceLimit("Markdown read exceeds byte limit");
+    // Allocate at most the observed size plus a sentinel. A growing file is
+    // rejected rather than extending the read.
+    const buffer = Buffer.allocUnsafe(stat.size + 1);
+    let total = 0;
+    while (total < buffer.length) {
+      const count = fs.readSync(fd, buffer, total, buffer.length - total, null);
+      if (count === 0) break;
+      total += count;
+    }
+    if (total > stat.size) throw resourceLimit("Markdown file grew while reading");
+    const content = buffer.subarray(0, total).toString("utf8");
+    if (Buffer.byteLength(content, "utf8") > maxBytes) throw resourceLimit("Markdown text exceeds byte limit");
+    return content;
   } finally {
     fs.closeSync(fd);
   }
 }
 
 function writeRegularFileNoFollow(filePath: string, content: string): void {
+  if (Buffer.byteLength(content, "utf8") > WEBUI_MARKDOWN_LIMITS.maxFileBytes) {
+    throw resourceLimit("Markdown write exceeds byte limit");
+  }
   const flags = fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_TRUNC | O_NOFOLLOW;
   let fd: number;
   try {
@@ -173,21 +201,56 @@ function readJsonBody(req: IncomingMessage, maxBytes: number = MAX_JSON_BODY_BYT
   });
 }
 
-function collectMarkdownFiles(workspaceRoot: string): Array<{ filePath: string; content: string }> {
+function collectMarkdownFiles(
+  workspaceRoot: string,
+  replacement?: { filePath: string; content: string },
+): Array<{ filePath: string; content: string }> {
   const results: Array<{ filePath: string; content: string }> = [];
-  const walk = (dir: string) => {
-    if (!fs.existsSync(dir)) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist") continue;
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else if (entry.isFile() && entry.name.endsWith(".md")) {
-        const rel = path.relative(workspaceRoot, full).replace(/\\/g, "/");
-        results.push({ filePath: rel, content: fs.readFileSync(full, "utf8") });
+  const limits = WEBUI_MARKDOWN_LIMITS;
+  const canonicalRoot = fs.realpathSync(workspaceRoot);
+  const ignored = new Set(["node_modules", ".git", "dist"]);
+  const replacementRel = replacement ? path.relative(canonicalRoot, replacement.filePath).replace(/\\/g, "/") : "";
+  let totalBytes = 0;
+  let entriesSeen = 0;
+  let replacementSeen = false;
+  const add = (filePath: string, content: string) => {
+    const bytes = Buffer.byteLength(content, "utf8");
+    if (bytes > limits.maxFileBytes || bytes > limits.maxTotalBytes - totalBytes) {
+      throw resourceLimit("Markdown scan exceeds byte limit");
+    }
+    if (results.length >= limits.maxFiles) throw resourceLimit("Markdown scan exceeds file limit");
+    totalBytes += bytes;
+    results.push({ filePath, content });
+  };
+  const walk = (dir: string, depth: number) => {
+    if (depth > limits.maxDepth) throw resourceLimit("Markdown scan exceeds directory depth limit");
+    const handle = fs.opendirSync(dir);
+    try {
+      for (let entry = handle.readSync(); entry; entry = handle.readSync()) {
+        if (++entriesSeen > limits.maxEntries) throw resourceLimit("Markdown scan exceeds directory entry limit");
+        if (ignored.has(entry.name)) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full, depth + 1);
+        else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) {
+          const rel = path.relative(canonicalRoot, full).replace(/\\/g, "/");
+          const safe = resolveSafeMarkdownPath(canonicalRoot, rel);
+          if (!safe) continue; // Match the direct file API's existing workspace/secret policy.
+          if (replacement && path.relative(safe, replacement.filePath) === "") {
+            add(rel, replacement.content);
+            replacementSeen = true;
+          } else {
+            add(rel, readRegularFileNoFollow(safe, Math.min(limits.maxFileBytes, limits.maxTotalBytes - totalBytes)));
+          }
+        }
       }
+    } finally {
+      handle.closeSync();
     }
   };
-  walk(workspaceRoot);
+  walk(canonicalRoot, 0);
+  if (replacement && !replacementSeen && !replacementRel.split("/").some(segment => ignored.has(segment))) {
+    add(replacementRel, replacement.content);
+  }
   return results;
 }
 
@@ -215,7 +278,7 @@ export function createApiHandler(
       }
       if (err instanceof SecurityError) {
         if (!res.headersSent && !res.writableEnded) {
-          const status = err.code === "E_PATH_FORBIDDEN" ? 403 : 400;
+          const status = err.code === "E_PATH_FORBIDDEN" ? 403 : err.code === "E_RESOURCE_LIMIT" ? 413 : 400;
           sendJson(res, status, { error: err.message, code: err.code });
         } else if (!res.writableEnded) {
           res.end();
@@ -305,9 +368,11 @@ export function createApiHandler(
         sendJson(res, 403, { error: "Forbidden path" });
         return true;
       }
+      // Preflight workspace limits with the proposed content before changing disk.
+      const files = collectMarkdownFiles(workspaceRoot, { filePath: safe, content });
       fs.mkdirSync(path.dirname(safe), { recursive: true });
       writeRegularFileNoFollow(safe, content);
-      const stats = store.indexFiles(collectMarkdownFiles(workspaceRoot));
+      const stats = store.indexFiles(files);
       sse.broadcast("file-updated", { path: rel, ...stats });
       sendJson(res, 200, { ok: true, path: rel, ...stats });
       return true;
@@ -327,9 +392,10 @@ export function createApiHandler(
       const rawType = typeof body.type === "string" ? body.type.trim().toLowerCase() : "";
       const type = ALLOWED_NOTE_TYPES.has(rawType) ? rawType : "doc";
       const content = `---\nid: ${formatYamlScalar(id)}\ntitle: ${formatYamlScalar(title)}\ntype: ${type}\npriority: normal\nstatus: active\n---\n\n# ${title}\n\n`;
+      const files = collectMarkdownFiles(workspaceRoot, { filePath: safe, content });
       fs.mkdirSync(path.dirname(safe), { recursive: true });
       writeRegularFileNoFollow(safe, content);
-      store.indexFiles(collectMarkdownFiles(workspaceRoot));
+      store.indexFiles(files);
       sse.broadcast("file-updated", { path: rel, created: true });
       sendJson(res, 201, { ok: true, path: rel, content });
       return true;

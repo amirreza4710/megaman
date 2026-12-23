@@ -24,10 +24,10 @@ export function getMarkdownScript(): string {
           .replace(/<br\\s*\\/?>/gi, "\\n");
       }
 
-      function extractHtmlBadges(md, badges) {
-        const stashBadge = (html) => {
-          const id = "@@BADGE_" + badges.length + "@@";
-          badges.push(html);
+      function extractHtmlBadges(md, badges, prefix) {
+        const stashBadge = (html, original) => {
+          const id = prefix + badges.length + "@@";
+          badges.push({ html, original: escHtml(original) });
           return id;
         };
 
@@ -50,17 +50,17 @@ export function getMarkdownScript(): string {
                   escHtml(href) +
                   '" target="_blank" rel="noopener noreferrer">' +
                   safeLabel +
-                  "</a>"
+                  "</a>", full
               );
             }
-            return stashBadge('<span class="md-badge">' + safeLabel + "</span>");
+            return stashBadge('<span class="md-badge">' + safeLabel + "</span>", full);
           }
         );
 
         out = out.replace(/<img\\b([^>]*)\\/?>/gi, (full, imgAttrs) => {
           const alt = extractAttr(imgAttrs, "alt").trim();
           if (!alt) return full;
-          return stashBadge('<span class="md-badge">' + escHtml(alt) + "</span>");
+          return stashBadge('<span class="md-badge">' + escHtml(alt) + "</span>", full);
         });
 
         return out;
@@ -153,7 +153,14 @@ export function getMarkdownScript(): string {
       function renderMarkdown(md) {
         const cleaned = stripHtmlLayoutWrappers(md);
         const badges = [];
-        const withBadges = extractHtmlBadges(cleaned, badges);
+        // Allocate a marker namespace absent from the input; literal placeholders
+        // cannot reference a generated badge. No marker is restored as HTML in
+        // an attribute, code span, or existing link.
+        const occupied = new Set(Array.from(cleaned.matchAll(/@@MM_BADGE_([0-9]+)_/g), (m) => m[1]));
+        let n = 0;
+        while (occupied.has(String(n))) n++;
+        const badgePrefix = "@@MM_BADGE_" + n + "_";
+        const withBadges = extractHtmlBadges(cleaned, badges, badgePrefix);
         const escaped = escHtml(withBadges);
         const codeBlocks = [];
         const withPlaceholders = escaped.replace(/\`\`\`([\\s\\S]*?)\`\`\`/g, (_, code) => {
@@ -246,7 +253,21 @@ export function getMarkdownScript(): string {
           i++;
         }
 
-        return out.join("").replace(/@@BADGE_(\\d+)@@/g, (_, idx) => badges[Number(idx)] || "");
+        let literalDepth = 0;
+        const marker = new RegExp(badgePrefix + "([0-9]+)@@", "g");
+        // All input markup/attributes have been escaped above; these tags are
+        // renderer-generated. Restore badge HTML only in text-node context.
+        return out.join("").replace(/<[^>]*>|[^<]+/g, (part) => {
+          const isTag = part.startsWith("<");
+          if (isTag && /^<\\/(?:code|a)>/i.test(part)) literalDepth = Math.max(0, literalDepth - 1);
+          const rendered = part.replace(marker, (match, idx) => {
+            const badge = badges[Number(idx)];
+            if (!badge) return match;
+            return isTag || literalDepth > 0 ? badge.original : badge.html;
+          });
+          if (isTag && /^<(?:code|a)(?:[ >])/i.test(part)) literalDepth++;
+          return rendered;
+        });
       }
 
       window.megamanEscHtml = escHtml;

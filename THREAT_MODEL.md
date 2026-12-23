@@ -179,3 +179,28 @@ Ordinary repositories remain supported; custom filters (including Git LFS),
 includes, and alternate checkout configuration require separately reviewed manual
 Git. The trusted Git executable, repository metadata/filesystem and concurrent
 configuration mutation remain trust boundaries; this is not a sandbox.
+
+
+### WebUI Markdown preview and bounded source scan (candidate)
+
+The local WebUI previously read entire Markdown files for direct preview and
+workspace tree/reindex; generated HTML badge placeholders could also be restored
+inside a quoted link attribute. The candidate bounds each opened regular
+Markdown file at 1 MiB and a workspace scan at 20 MiB of decoded UTF-8, 10,000
+Markdown files, 50,000 visited directory entries and depth 64. Descriptor size
+is checked before allocation, a one-byte sentinel rejects growth, and descriptors
+and directory handles close in finally. Direct and scanned reads apply the
+existing workspace/secret path policy. PUT and create preflight proposed source
+content before filesystem mutation; the oversized target itself can be replaced
+with valid content. Limit failures return HTTP 413 with E_RESOURCE_LIMIT.
+
+The renderer reserves a marker namespace absent from input, expands badge
+HTML only in generated text-node context, and restores escaped original text
+inside tag attributes, code and existing anchors. This is a targeted fix, not a
+general-purpose Markdown sanitizer or proof of absence of all XSS.
+
+Residual: this caps per-read/source-scan bytes, not total JS heap, parser or
+linter complexity. The pre-write source snapshot is not an atomic filesystem
+transaction, and existing concurrent parent-directory mutation and separate
+WebUI persisted-cache authenticity remain trust boundaries. Other endpoints
+such as conflict scanning are outside this source-scan change.

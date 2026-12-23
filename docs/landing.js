@@ -2,23 +2,37 @@
 (function () {
   const I18N = {
     en: {
+      workflowAria: "Context handoff workflow",
+      explorerAria: "Unified 3-Level Explorer Hub",
+      scenariosAria: "Simulated scenarios",
+      setupAria: "Setup methods",
+      releasesAria: "Live Release Timeline",
+      coreTitle: "BOOT.md + MCP Hub",
+      npmLatest: "npm (latest)",
+      diagramTitle: "MegaMan Local MCP Central Core and Connected AI Satellite Clients",
+      diagramDesc: "Diagram showing MegaMan Central Core local MCP hub serving allowlisted docs (BOOT.md), workspace rules (AGENTS.md), local RAG vault, and explicit human approval gate connected via MCP stdio to Cursor, Claude Code, VS Code, and Antigravity.",
+      diagramCore: "MEGAMAN CORE",
+      diagramApproval: "Approval",
+      diagramHandoff: "Handoff",
+      diagramGate: "127.0.0.1 · Gate",
+      diagramSync: "sync (approval)",
       dir: "ltr",
       title: "Megaman — Shared Local MCP Hub & Rulebook for AI Dev Tools",
       skipLink: "Skip to main content",
       navAria: "Primary navigation",
       langAria: "Language switcher",
-      brandName: "Megaman Central Core",
+      brandName: "MegaMan Central Core",
       navWorkflow: "Workflow",
       navExplorer: "Explorer",
       navPreview: "Preview",
       navQuickstart: "Quickstart",
       navReleases: "Releases",
       heroBadge: "MegaMan · Source {version} · 11 stdio · 6 HTTP",
-      heroTitle: "One Shared Rulebook & Handoff Hub for Your AI Dev Tools",
+      heroTitle: "Share project rules and pick up where you left off",
       heroSubtitle:
-        "Connect Cursor, Claude Code, VS Code, or Antigravity to one local MCP server and markdown rulebook. Load rules on demand, hand off Git-backed session state cleanly, and keep mutating sync behind explicit human approval.",
+        "Connect Cursor, Claude Code, VS Code, or Antigravity to one local MCP server. Read shared Markdown rules, save your progress with Git, and approve each branch sync before it runs.",
       ctaPrimary: "Get started",
-      ctaSecondary: "GitHub & Docs",
+      ctaSecondary: "GitHub docs",
       copyBtn: "Copy",
       copiedBtn: "Copied",
       wf1Title: "Read Canonical Rules",
@@ -202,35 +216,48 @@
     },
 
     fa: {
+      workflowAria: "مراحل تحویل کار",
+      explorerAria: "آشنایی با امکانات در سه سطح",
+      scenariosAria: "سناریوهای شبیه‌سازی‌شده",
+      setupAria: "روش‌های راه‌اندازی",
+      releasesAria: "تاریخچهٔ نسخه‌ها",
+      coreTitle: "مرکز MCP و BOOT.md",
+      npmLatest: "آخرین نسخه در npm",
+      diagramTitle: "ارتباط مگامن با ابزارهای هوش مصنوعی",
+      diagramDesc: "مگامن از طریق MCP محلی به Cursor، Claude Code، VS Code و Antigravity متصل است. ابزارها اسناد مجاز و قواعد مشترک را می‌خوانند و همگام‌سازی شاخه به تأیید کاربر نیاز دارد.",
+      diagramCore: "هستهٔ مگامن",
+      diagramApproval: "تأیید",
+      diagramHandoff: "تحویل",
+      diagramGate: "127.0.0.1 · محلی",
+      diagramSync: "همگام‌سازی با تأیید",
       dir: "rtl",
-      title: "مگامن — هاب محلی MCP و دفترچه قوانین مشترک برای ابزارهای AI",
+      title: "مگامن | قواعد مشترک و تحویل کار بین ابزارهای برنامه‌نویسی",
       skipLink: "پرش به محتوای اصلی",
       navAria: "ناوبری اصلی",
       langAria: "انتخاب زبان",
-      brandName: "هسته مرکزی مگامن",
-      navWorkflow: "جریان کار",
-      navExplorer: "کاوشگر",
+      brandName: "مگامن",
+      navWorkflow: "روش کار",
+      navExplorer: "امکانات",
       navPreview: "پیش‌نمایش",
       navQuickstart: "شروع سریع",
       navReleases: "نسخه‌ها",
-      heroBadge: "MegaMan · سورس {version} · 11 stdio · 6 HTTP",
-      heroTitle: "یک دفترچه قوانین و هاب تحویل کار مشترک برای ابزارهای کدنویسی AI",
-      heroSubtitle:
-        "ابزارهای Cursor، Claude Code، VS Code و Antigravity را به یک سرور MCP محلی و دفترچه قوانین واحد وصل کنید. قوانین را در صورت نیاز بخوانید، وضعیت جلسه مبتنی بر Git را تمیز تحویل دهید و همگام‌سازی تغییردهنده را پشت تأیید صریح انسان نگه دارید.",
+      heroBadge: "مگامن · نسخهٔ {version} · 11 stdio · 6 HTTP",
+      heroTitle: "قواعد پروژه را یک‌بار بنویسید و کار را در هر ابزار ادامه دهید",
+      heroSubtitle: "ابزارهای Cursor، Claude Code، VS Code و Antigravity را به یک سرور محلی MCP وصل کنید. همه از قواعد مشترک پروژه استفاده می‌کنند. وضعیت کار را با Git ذخیره کنید و همگام‌سازی شاخه را فقط با تأیید خودتان انجام دهید.",
       ctaPrimary: "شروع سریع",
-      ctaSecondary: "گیت‌هاب و مستندات",
+      ctaSecondary: "مستندات گیت‌هاب",
       copyBtn: "کپی",
       copiedBtn: "کپی شد",
-      wf1Title: "خواندن قوانین مرجع",
+      wf1Title: "خواندن قواعد پروژه",
       wf1Desc: "کلاینت‌ها مستندات مجاز مانند BOOT.md را با read_megaman_doc می‌خوانند و در کنار آن از قوانین مخزن در AGENTS.md پیروی می‌کنند.",
-      wf2Title: "ثبت و ادامه Handoff",
-      wf2Desc: "چک‌پوینت مبتنی بر Git با create_handoff ثبت و با resume_latest_handoff ادامه می‌یابد.",
+      wf2Title: "ذخیره و ادامهٔ کار",
+      wf2Desc: "با create_handoff وضعیت کار و اطلاعات Git را ثبت کنید و با resume_latest_handoff از همان‌جا ادامه دهید.",
       wf3Title: "تأیید پیش از همگام‌سازی",
       wf3Desc: "ابزار sync_megaman_branch پیش از اعمال تغییر نیازمند تأیید صریح انسان است.",
-      trust1: "دروازه تأیید روی sync_megaman_branch",
-      trust2: "رابط وب محلی مقید به 127.0.0.1",
+      trust1: "تأیید کاربر پیش از اجرای sync_megaman_branch",
+      trust2: "رابط وب محلی روی 127.0.0.1",
       trust3: "11 stdio · 6 HTTP · بدون CDN",
-      archTitle: "megaman-mcp · هسته و ماهواره‌ها",
+      archTitle: "اتصال مگامن به ابزارهای برنامه‌نویسی",
       archBadge: "11 stdio · 6 HTTP",
       archCaption:
         "حالت پیش‌فرض stdio دارای 11 ابزار است. با فعال‌سازی اختیاری HTTP و احراز هویت، 6 ابزار فقط‌خواندنی در دسترس‌اند. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+",
@@ -239,30 +266,29 @@
       prob1Title: "پایان تکرار قوانین پایه",
       prob1Desc:
         "مستندات مجاز مانند BOOT.md را از طریق read_megaman_doc در دسترس بگذارید و قوانین مخزن را در AGENTS.md نگه دارید تا Cursor، Claude Code و VS Code همسو بمانند.",
-      prob2Title: "تحویل ساختارمند بین جلسات",
+      prob2Title: "ادامهٔ کار در جلسهٔ بعد",
       prob2Desc:
         "شاخه Git، فایل‌های تغییریافته، تست‌های ناموفق و کارهای باز را به‌جای اتکا به تاریخچه چت، در گزارش handoff ثبت کنید.",
-      prob3Title: "کشف انحراف و تعارض قوانین",
+      prob3Title: "شناسایی ناهماهنگی و تعارض قواعد",
       prob3Desc:
         "با megaman lint و megaman doctor کپی‌های قدیمی و دستورات متناقض را پیش از افت کیفیت خروجی شناسایی کنید.",
       demoKicker: "پیش‌نمایش شبیه‌سازی‌شده",
-      demoHeading: "مرور یک سناریوی تحویل کانتکست",
-      demoSubtitle:
-        "یک سناریو و ابزار هوش مصنوعی انتخاب کنید تا تکرار دستی را با جریان کار دفترچه قوانین MCP و handoff مقایسه کنید.",
+      demoHeading: "تحویل کار بین ابزارها را امتحان کنید",
+      demoSubtitle: "یک سناریو و یک ابزار را انتخاب کنید تا تفاوت انتقال دستی اطلاعات و استفاده از مگامن را ببینید.",
       simTag: "پیش‌نمایش شبیه‌سازی‌شده",
       simNotice:
         "این بخش یک نمایش تعاملی سمت مرورگر برای توضیح جریان کار است و به سرور MCP یا مخزن زنده متصل نیست.",
       syncBadge: "وضعیت شبیه‌سازی‌شده",
-      coreHint: "محتوای مرجع و گزارش handoff که کلاینت‌های متصل در صورت نیاز می‌خوانند:",
-      pickToolHint: "بررسی یک کلاینت نمونه:",
-      toolSynced: "متصل به هاب",
-      withoutLabel: "بدون مگامن (کپی دستی و انحراف قوانین)",
-      withLabel: "با مگامن (خواندن درخواستی MCP و handoff صریح)",
+      coreHint: "قواعد و خلاصهٔ کاری که ابزارهای متصل می‌توانند بخوانند",
+      pickToolHint: "ابزار مورد نظر را انتخاب کنید",
+      toolSynced: "اتصال شبیه‌سازی‌شده",
+      withoutLabel: "بدون مگامن و با انتقال دستی اطلاعات",
+      withLabel: "با مگامن و تحویل کار از طریق MCP",
       soulKicker: "قواعد رفتاری",
       soulHeading: "هسته‌ای پایدار با شخصی‌سازی محلی ایمن",
       soulSubtitle:
         "فایل SOUL.md در بسته قرار دارد. ترجیحات اختیاری را در SOUL.local.json ذخیره کنید.",
-      soulLayer1Title: "لایه ۱ — DNA اخلاقی تغییرناپذیر",
+      soulLayer1Title: "لایهٔ اول — اصول ثابت",
       soulProtected: "محافظت‌شده",
       soulLayer1Text:
         "حریم خصوصی، اختیار کاربر و تأیید صریح در لایهٔ اول ثابت‌اند.",
@@ -270,10 +296,9 @@
       soulOptional: "اختیاری",
       soulLayer2Text:
         "ترجیحات کاری اعتبارسنجی‌شده با اسکیما در SOUL.local.json (نادیده‌گرفته‌شده در Git) نگهداری می‌شوند و در صورت خطا به پیش‌فرض امن برمی‌گردند.",
-      mythologyKicker: "نقشه هویت",
+      mythologyKicker: "داستان مگامن",
       mythologyHeading: "هسته‌ای که پشت ابزارهاست",
-      mythologySubtitle:
-        "نقشه‌ای بدون اسپویلر از فرهنگ مگامن، مقیاس نام‌گذاری و قانون رفتاری دولایه.",
+      mythologySubtitle: "با الهام‌های داستانی و دلیل نام‌گذاری بخش‌های مگامن آشنا شوید، بدون اینکه داستان‌ها لو بروند.",
       mythCoreTitle: "هسته مگامن",
       mythCoreText:
         "الهام از سیستم سلاح متغیر: برای هر مرحله ابزار مناسب را انتخاب کن، اما هسته اخلاقی و اختیار انسان را ثابت نگه دار.",
@@ -293,14 +318,14 @@
       quickHeading: "روش راه‌اندازی خود را انتخاب کنید",
       quickSubtitle:
         "Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. پیش از استفاده، نسخهٔ نصب‌شده را بررسی کنید.",
-      setupTabPrompt: "پرامپت کمکی AI",
+      setupTabPrompt: "راهنمای نصب با هوش مصنوعی",
       setupTabCli: "دستور تک‌خطی ترمینال",
       terminalHeader: "ترمینال (Node.js 22+)",
       setupTabJson: "پیکربندی دستی JSON",
       promptHeader: "در Cursor، Claude Code، Antigravity یا VS Code جای‌گذاری کنید",
       agentPromptText:
         "وجود Node.js 22+ را بررسی و npx -y @amirreza4710/megaman-mcp را تنظیم کن. فهرست 11 ابزار stdio را بررسی کن. ابتدا با read_megaman_doc فایل SOUL.md همراه بسته را بخوان. فقط اگر پروژه BOOT.md دارد آن را هم بخوان.",
-      footerLicense: "MIT · @amirreza4710/megaman-mcp · سورس {version}",
+      footerLicense: "MIT · @amirreza4710/megaman-mcp · نسخهٔ منبع {version}",
       scenarios: [
         {
           id: "rule",
@@ -394,7 +419,7 @@
               without:
                 "ویرایش‌های سریع در VS Code از تصمیمات معماری ثبت‌شده در Claude Code فاصله می‌گیرند.",
               with:
-                "VS Code از همان هاب محلی استفاده می‌کند و هر همگام‌سازی شاخه منتظر تأیید صریح انسان می‌ماند."
+                "VS Code از همان سرور محلی استفاده می‌کند و هر همگام‌سازی شاخه منتظر تأیید صریح انسان می‌ماند."
             }
           }
         }
@@ -402,23 +427,36 @@
     },
 
     ar: {
+      workflowAria: "خطوات تسليم العمل",
+      explorerAria: "استكشاف الميزات على ثلاثة مستويات",
+      scenariosAria: "سيناريوهات محاكاة",
+      setupAria: "طرق الإعداد",
+      releasesAria: "سجلّ الإصدارات",
+      coreTitle: "مركز MCP وملف BOOT.md",
+      npmLatest: "أحدث إصدار على npm",
+      diagramTitle: "اتصال ميغامان بأدوات الذكاء الاصطناعي",
+      diagramDesc: "يربط خادم MCP المحلي أدوات Cursor وClaude Code وVS Code وAntigravity بالوثائق المسموحة والقواعد المشتركة. تتطلّب مزامنة الفرع موافقة المستخدم.",
+      diagramCore: "نواة ميغامان",
+      diagramApproval: "موافقة",
+      diagramHandoff: "تسليم",
+      diagramGate: "127.0.0.1 · محلي",
+      diagramSync: "مزامنة بموافقة",
       dir: "rtl",
       title: "ميغامان — مركز MCP محلي ودفتر قواعد مشترك لأدوات تطوير AI",
       skipLink: "انتقل إلى المحتوى الرئيسي",
       navAria: "التنقل الرئيسي",
       langAria: "مبدل اللغة",
-      brandName: "النواة المركزية ميغامان",
+      brandName: "ميغامان",
       navWorkflow: "سير العمل",
-      navExplorer: "المستكشف",
+      navExplorer: "الميزات",
       navPreview: "معاينة",
-      navQuickstart: "البدء السريع",
+      navQuickstart: "ابدأ الآن",
       navReleases: "الإصدارات",
       heroBadge: "MegaMan · المصدر {version} · 11 stdio · 6 HTTP",
-      heroTitle: "دفتر قواعد ومركز تسليم سياق مشترك لأدوات البرمجة بالذكاء الاصطناعي",
-      heroSubtitle:
-        "اربط Cursor وClaude Code وVS Code وAntigravity بخادم MCP محلي واحد ودفتر قواعد ماركداون. اقرأ القواعد عند الطلب، وسلّم حالة الجلسة المدعومة بـ Git بوضوح، وأبقِ مزامنة التغييرات خلف موافقة بشرية صريحة.",
+      heroTitle: "اكتب قواعد مشروعك مرة واحدة وتابع العمل في أي أداة",
+      heroSubtitle: "اربط Cursor وClaude Code وVS Code وAntigravity بخادم MCP محلي واحد. استخدم قواعد المشروع نفسها واحفظ حالة العمل عبر Git. تتطلّب مزامنة الفرع موافقتك الصريحة.",
       ctaPrimary: "ابدأ الآن",
-      ctaSecondary: "GitHub والوثائق",
+      ctaSecondary: "وثائق GitHub",
       copyBtn: "نسخ",
       copiedBtn: "تم النسخ",
       wf1Title: "قراءة القواعد المرجعية",
@@ -493,7 +531,7 @@
       quickHeading: "اختر طريقة الإعداد المناسبة لك",
       quickSubtitle:
         "Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. تحقّق من الإصدار المثبّت قبل استخدام هذه الميزات.",
-      setupTabPrompt: "تثبيت عبر Prompt",
+      setupTabPrompt: "التثبيت بمساعدة الذكاء الاصطناعي",
       setupTabCli: "سطر واحد في الطرفية",
       terminalHeader: "الطرفية (Node.js 22+)",
       setupTabJson: "إعداد JSON يدوي",
@@ -603,7 +641,13 @@
   };
 
   const TOOL_NAMES = ["Cursor", "Claude Code", "Antigravity", "VS Code"];
+  const languageKey = "megaman.landing.language";
+  const validLanguage = lang => ["en", "fa", "ar"].includes(lang);
   let currentLang = "en";
+  try {
+    const saved = localStorage.getItem(languageKey);
+    if (validLanguage(saved)) currentLang = saved;
+  } catch { /* Storage can be blocked in private browsing. */ }
   let currentScenarioIndex = 0;
   let currentTool = "Cursor";
 
@@ -636,7 +680,7 @@
     if (!copyLive) return;
     copyLive.textContent = "";
     requestAnimationFrame(() => {
-      copyLive.textContent = msg;
+      if (msg === I18N[currentLang].copiedBtn) copyLive.textContent = msg;
     });
   }
 
@@ -695,17 +739,33 @@
   }
 
   function applyLanguage(lang) {
-    if (!I18N[lang]) return;
+    if (!validLanguage(lang)) return;
     currentLang = lang;
     const t = I18N[lang];
     document.documentElement.lang = lang;
     document.documentElement.dir = t.dir;
     document.title = t.title;
+    if (copyLive) copyLive.textContent = "";
+    const tag = document.querySelector(".brand-tag");
+    if (tag) tag.textContent = sourceVersion;
 
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       const key = el.getAttribute("data-i18n");
       if (t[key] !== undefined) {
-        el.textContent = formatTranslation(t[key]);
+        const value = formatTranslation(t[key]);
+        if (t.dir === "rtl" && key === "heroSubtitle") {
+          // Isolate product names without inserting invisible characters into copied text.
+          const parts = value.split(/(Cursor|Claude Code|VS Code|Antigravity|MCP|Git)/);
+          el.replaceChildren(...parts.map((part, index) => {
+            if (index % 2 === 0) return part;
+            const name = document.createElement("bdi");
+            name.dir = "ltr";
+            name.textContent = part;
+            return name;
+          }));
+        } else {
+          el.textContent = value;
+        }
       }
     });
 
@@ -727,7 +787,10 @@
 
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      applyLanguage(btn.getAttribute("data-lang"));
+      const lang = btn.getAttribute("data-lang");
+      if (!validLanguage(lang)) return;
+      applyLanguage(lang);
+      try { localStorage.setItem(languageKey, lang); } catch { /* In-memory switching still works. */ }
     });
   });
 
@@ -790,7 +853,7 @@
     });
   });
 
-  applyLanguage("en");
+  applyLanguage(currentLang);
 
   if (typeof fetch === "function") {
     fetch("./release-manifest.json")

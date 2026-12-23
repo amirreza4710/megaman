@@ -1406,6 +1406,15 @@ footer {
   color: var(--cyan);
 }
 
+/* Keep technical labels isolated from surrounding RTL prose. */
+.brand-tag, [data-i18n="archBadge"], .lang-switch { direction: ltr; unicode-bidi: isolate; }
+.lang-btn:lang(fa), .lang-btn:lang(ar),
+[dir="rtl"] .arch-svg text[data-i18n],
+[dir="rtl"] .core-payload { font-family: var(--font-rtl); }
+[dir="rtl"] .core-payload { direction: rtl; text-align: start; }
+[dir="rtl"] [data-i18n="terminalHeader"] { direction: rtl; }
+[dir="rtl"] [data-i18n="heroTitle"] { letter-spacing: normal; line-height: 1.5; }
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .hero {
@@ -1443,6 +1452,8 @@ footer {
   }
 
   .top-nav {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     width: 100%;
     order: 3;
     border-top: 1px solid var(--border);
@@ -1451,8 +1462,18 @@ footer {
   }
 
   .top-nav a {
+    display: grid;
+    place-items: center;
+    grid-column: span 2;
+    min-height: 44px;
+    text-align: center;
+    overflow-wrap: anywhere;
     font-size: 0.81rem;
-    padding: 0.3rem 0.5rem;
+    padding: 0.25rem;
+  }
+
+  .top-nav a:nth-last-child(-n+2) {
+    grid-column: span 3;
   }
 
   .lang-switch {
@@ -1461,6 +1482,7 @@ footer {
   }
 
   .lang-btn {
+    min-height: 44px;
     flex: 1;
     text-align: center;
     padding: 0.36rem 0.4rem;

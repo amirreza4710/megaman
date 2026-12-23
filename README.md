@@ -25,14 +25,16 @@
 
 ## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-> این README نسخه سورس ۰.۳.۰ را توصیف می‌کند. بستهٔ قبلیِ تأییدشده در npm نسخه 0.2.6 با ۹ ابزار بود؛ پیکربندی 0.3.0 دارای ۱۱ ابزار stdio و ۶ ابزار HTTP احرازشده اختیاری است. نسخه نصب‌شده را با رجیستری بررسی کنید.
+> حالت پیش‌فرض stdio دارای 11 ابزار است. با فعال‌سازی اختیاری HTTP و احراز هویت، 6 ابزار فقط‌خواندنی در دسترس‌اند. فایل SOUL.md در بسته قرار دارد. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. پیش از استفاده، نسخهٔ نصب‌شده را بررسی کنید. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+>
+> **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
 - **RAG محلی + رابط وب Obsidian (`megaman ui`)**: جستجوی برداری محلی، گراف دانش دوبعدی (2D Knowledge Graph)، پشتیبانی کامل RTL/LTR، پورت خودکار با fallback و رابط کاربری سه‌ستونه تیره روی `127.0.0.1` بدون هیچ CDN خارجی، همراه با به‌روزرسانی زنده SSE و محافظت در برابر DNS Rebinding و Path Traversal.
 - **تحویل کانتکست مبتنی بر گیت (`Git Handoff`)**: ایجاد و بازیابی آنی وضعیت جلسه در بین ایجنت‌ها و شاخه‌ها (`create_handoff` / `resume_latest_handoff`).
 - **همگام‌سازی چند-IDE (`Multi-IDE Sync`)**: هم‌ترازی خودکار قوانین بین Cursor، Windsurf، Claude Code، Copilot و Antigravity (`megaman sync`).
 - **Approval شفاف برای sync**: ابزار تغییردهندهٔ `sync_megaman_branch` در manifest با `requires_approval: true` مشخص شده و باید پیش از فراخوانی توسط میزبان از کاربر تأیید شود.
 - **لینتر تعارض قوانین (`Conflict Linter`)**: کشف انحراف و تضاد بین فایل‌های قوانین (`check_rule_drift`، `audit_rule_conflicts` و `megaman lint`).
-- **۹ ابزار MCP و CLI یکپارچه (`megaman-mcp` و `megaman`)**: مجموعه کامل ابزارهای MCP (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`) همگام با `mcp-manifest.json` و دستورات `index`، `ui`، `sync`، `doctor`، `lint` و `handoff`.
+- **۱۱ ابزار MCP و CLI یکپارچه (`megaman-mcp` و `megaman`)**: مجموعه کامل ابزارهای MCP (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`, `codegraph_lookup`, `codegraph_blast_radius`) همگام با `mcp-manifest.json` و دستورات `index`، `ui`، `sync`، `doctor`، `lint` و `handoff`.
 
 ## ساختار ستون‌های اصلی (Core Pillars)
 
@@ -79,7 +81,7 @@
 ### Method 1 — Let Your AI Install It (Easiest, 15 seconds)
 Copy this prompt and paste it into **Cursor**, **Claude**, **Antigravity**, or **ChatGPT**:
 ```text
-Install and configure the @amirreza4710/megaman-mcp MCP server (command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md to confirm it works.
+وجود Node.js 22+ را بررسی و npx -y @amirreza4710/megaman-mcp را تنظیم کن. فهرست 11 ابزار stdio را بررسی کن. ابتدا با read_megaman_doc فایل SOUL.md همراه بسته را بخوان. فقط اگر پروژه BOOT.md دارد آن را هم بخوان.
 ```
 
 ### Method 2 — One-line install
@@ -119,14 +121,7 @@ Then configure: `"command": "node"`, `"args": ["/path/to/megaman/dist/index.js"]
 
 ### ChatGPT / Remote MCP (experimental)
 
-حالت اختیاری Streamable HTTP با فرمان `node dist/index.js --http` فقط چهار
-ابزار خواندنی و اسناد Markdown انتخاب‌شده را در اختیار کلاینت راه دور می‌گذارد.
-نسخه محلی stdio و ۹ ابزار آن بدون تغییر باقی می‌مانند. برای راه‌اندازی امن،
-تست و اتصال به ChatGPT با Secure MCP Tunnel یا HTTPS، راهنمای
-[Remote MCP](docs/REMOTE_MCP.md) را مطالعه کنید. این قابلیت نیاز به build همین
-نسخه دارد و تا زمان انتشار در بستهٔ npm قبلی در دسترس نیست.
-
-
+حالت قدیمی `--http` چهار ابزار خواندنی دارد. برای دسترسی به شش ابزار فقط‌خواندنی با احراز هویت، `MEGAMAN_TRANSPORT=http` را بدون این پرچم تنظیم کنید. جزئیات راه‌اندازی و محدودیت‌ها در [راهنمای اتصال](docs/REMOTE_MCP.md) آمده است.
 
 ## Auto-Handoff & Git Hooks (`doctor --pre-exit` / `--pre-commit`)
 

@@ -217,6 +217,7 @@ describe("Public Landing Page (docs/)", () => {
       langBtns[idx].listeners.click?.forEach((fn) => fn());
       expect(docStub.documentElement.dir).toBe(expectedDir);
       expect(heroBadge.textContent).toContain("v0.3.0");
+      expect(heroBadge.textContent).toContain("11 stdio · 6 HTTP");
       expect(footerLicense.textContent).toContain("v0.3.0");
       expect(heroBadge.textContent).not.toContain("{version}");
       expect(footerLicense.textContent).not.toContain("{version}");
@@ -228,6 +229,7 @@ describe("Public Landing Page (docs/)", () => {
     expect(brandTag.textContent).toBe("v0.4.0");
     expect(heroBadge.textContent).toContain("v0.4.0");
     expect(footerLicense.textContent).toContain("v0.4.0");
+    expect(footerLicense.textContent).not.toMatch(/npm/i);
   });
 
   it("keeps read_megaman_doc citations aligned with WHITELISTED_DOCS and excludes AGENTS.md as a read_megaman_doc argument", () => {
@@ -249,21 +251,33 @@ describe("Public Landing Page (docs/)", () => {
     }
   });
 
-  it("distinguishes published npm (9 tools) from main preview (11 stdio + 6 auth HTTP, SOUL.md, CodeGraph Node 22.13+) across EN, FA, and AR", () => {
-    expect(landingJs).toContain("npm: 9 tools");
-    expect(landingJs).toContain("npm: ۹ ابزار");
-    expect(landingJs).toContain("npm: ٩ أدوات");
-    expect(landingJs).toContain("Node 22.13+");
-    expect(landingJs).toContain("Node.js 22.13+");
-    expect(landingJs).toContain("6 auth HTTP");
-    expect(landingJs).toContain("main / Source Preview");
-    expect(landingJs).toContain("پیش‌نمایش main / سورس");
-    expect(landingJs).toContain("معاينة main / المصدر");
+  it("keeps the three setup prompts and static fallback usable on a clean install", () => {
+    const prompts = [...landingJs.matchAll(/agentPromptText:\s*"([^"]+)"/g)].map(match => match[1]);
+    expect(prompts).toHaveLength(3);
+    expect(html).toContain(prompts[0]);
+    expect(WHITELISTED_DOCS.has("SOUL.md")).toBe(true);
+    for (const [i, file] of ["README.en.md", "README.md", "README.ar.md"].entries()) {
+      const readme = fs.readFileSync(path.join(ROOT, file), "utf8");
+      expect(readme).toContain(prompts[i]);
+      expect(prompts[i]).toMatch(/read_megaman_doc.*SOUL\.md.*BOOT\.md/);
+      expect(readme).toContain("requires_approval");
+      for (const tool of manifest.tools) expect(readme).toContain(tool.name);
+    }
+  });
 
-    expect(contentLevelsJs).toContain("Node 22.13+");
-    expect(contentLevelsJs).toContain("6 auth HTTP");
-    expect(contentLevelsJs).toContain("9 Published npm MCP Tools");
-    expect(contentLevelsJs).toContain("۹ ابزار منتشرشده در npm");
-    expect(contentLevelsJs).toContain("٩ أدوات MCP منشورة على npm");
+  it("keeps default stdio and optional HTTP counts independent of the npm latest tag", () => {
+    for (const bundle of [html, landingJs, contentLevelsJs]) {
+      expect(bundle).toContain("11 stdio · 6 HTTP");
+      expect(bundle).toContain("22.13+");
+      expect(bundle).toContain("SOUL.md");
+      expect(bundle).not.toMatch(/(?:9|۹|٩) (?:npm|tools|ابزار|أدوات)|unreleased on npm|main preview/i);
+      expect(bundle).not.toMatch(/\.innerHTML\s*=/);
+    }
+    const context = { window: { MEGAMAN_LEVELS: {} as Record<string, { levels: { advanced: { headline: string } } }> } };
+    vm.runInNewContext(contentLevelsJs, context);
+    for (const lang of ["en", "fa", "ar"]) {
+      expect(context.window.MEGAMAN_LEVELS[lang].levels.advanced.headline).toBe("11 stdio · 6 HTTP");
+    }
+    expect(landingJs).not.toMatch(/\{version\}[^"\n]*npm/i);
   });
 });

@@ -25,14 +25,16 @@
 
 ## أبرز ميزات الإصدار `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-> يصف هذا الملف المصدر v0.3.0. كانت حزمة npm السابقة الموثقة v0.2.6 تتضمن 9 أدوات؛ ويضم إعداد v0.3.0 إحدى عشرة أداة stdio وست أدوات HTTP مصادق عليها اختيارياً. تحقق من الإصدار المثبت عبر السجل.
+> يوفّر stdio افتراضيًا 11 أداة. عند تفعيل HTTP اختياريًا مع المصادقة تتاح 6 أدوات للقراءة فقط. تتضمن الحزمة ملف SOUL.md. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. تحقّق من الإصدار المثبّت قبل استخدام هذه الميزات. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+>
+> **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
 - **RAG محلي + واجهة ويب Obsidian (`megaman ui`)**: بحث متجهي محلي، رسم بياني للمعرفة ثنائي الأبعاد (2D Knowledge Graph)، دعم RTL/LTR، منفذ تلقائي (auto port fallback)، وواجهة داكنة ثلاثية الأجزاء على `127.0.0.1` بدون أي CDN خارجي، مع تحديثات SSE المباشرة وحماية ضد DNS Rebinding وPath Traversal.
 - **تسليم السياق عبر Git (`Git Handoff`)**: إنشاء واستئناف ملخصات الجلسات بين الوكلاء والفروع (`create_handoff` / `resume_latest_handoff`).
 - **مزامنة البيئات المتعددة (`megaman sync`)**: مزامنة القواعد عبر Cursor وWindsurf وClaude Code وCopilot وAntigravity.
 - **موافقة صريحة للمزامنة**: الأداة المغيّرة `sync_megaman_branch` محددة بـ `requires_approval: true` ويجب أن يوافق المضيف عليها قبل الاستدعاء.
 - **مدقق تعارض القواعد (`megaman lint`)**: اكتشاف انحراف القواعد والتعارضات (`check_rule_drift`، `audit_rule_conflicts`).
-- **٩ أدوات MCP وواجهة سطر أوامر `megaman` (`megaman-mcp` و`megaman`)**: مجموعة أدوات MCP متكاملة (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`) متوافقة مع `mcp-manifest.json` وأوامر `index` و`ui` و`sync` و`doctor` و`lint` و`handoff`.
+- **١١ أداة MCP وواجهة سطر أوامر `megaman` (`megaman-mcp` و`megaman`)**: مجموعة أدوات MCP متكاملة (`read_megaman_doc`، `sync_megaman_branch`، `get_project_status`، `search_knowledge`، `get_related_notes`، `create_handoff`، `resume_latest_handoff`، `check_rule_drift`، `audit_rule_conflicts`, `codegraph_lookup`, `codegraph_blast_radius`) متوافقة مع `mcp-manifest.json` وأوامر `index` و`ui` و`sync` و`doctor` و`lint` و`handoff`.
 
 ## هيكل الركائز الأساسية (Core Pillars)
 
@@ -68,7 +70,7 @@
 ### الطريقة الأولى — تثبيت تلقائي عبر الذكاء الاصطناعي (١٥ ثانية)
 انسخ هذا الأمر وأعطه لأي أداة مثل Cursor أو Claude أو Antigravity أو ChatGPT:
 ```text
-قم بتثبيت وإعداد خادم MCP للحزمة @amirreza4710/megaman-mcp باستخدام الأمر npx -y @amirreza4710/megaman-mcp لهذا المشروع، وتأكد من توفر Node.js 22+، ثم اقرأ ملف BOOT.md للتحقق من نجاح الاتصال.
+تحقّق من Node.js 22+ واضبط npx -y @amirreza4710/megaman-mcp. تحقّق من وجود 11 أداة stdio. استخدم read_megaman_doc أولًا لقراءة SOUL.md المضمّن. اقرأ BOOT.md فقط إذا كان موجودًا في مساحة العمل.
 ```
 
 ### الطريقة الثانية — التثبيت بسطر واحد

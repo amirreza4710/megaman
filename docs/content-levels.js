@@ -1,4 +1,4 @@
-/* Aligned with release-manifest.json (published npm vs main / source preview) — Unified 3-Level Explorer Hub */
+/* Source capabilities from release-manifest.json */
 window.MEGAMAN_LEVELS = {
   en: {
     sectionTitle: "Explore by Technical Depth",
@@ -84,18 +84,18 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "9 npm Tools + main Preview (11 stdio & 6 auth HTTP, CodeGraph)",
-        lead: "Published npm ships 9 schema-validated MCP tools (`Node 22+`), local RAG in `.megaman/vectors/`, and approval-gated `sync_megaman_branch`. Current `main` / source preview (unreleased on npm) adds 2 CodeGraph tools (`11 stdio` total, `Node 22.13+`), `6 auth HTTP` tools, and packaged `SOUL.md`.",
+        headline: "11 stdio · 6 HTTP",
+        lead: "11 tools over stdio by default. Enable authenticated HTTP explicitly for 6 read-only tools. The package includes SOUL.md.",
         takeaways: [
-          "9 Published npm MCP Tools (Node 22+)",
-          "main Preview: 11 stdio + 6 auth HTTP",
+          "11 stdio · Node 22+",
+          "6 HTTP · Authenticated, read-only",
           "CodeGraph SQLite Requires Node 22.13+"
         ],
         cards: [
           {
-            tag: "npm (9) + main Preview (11 stdio)",
-            title: "Published npm vs main MCP Surface",
-            body: "The first 9 Zod-validated tools ship in published npm (`sync_megaman_branch` requires approval). `codegraph_lookup` and `codegraph_blast_radius` (`11 stdio` total) plus `6 auth HTTP` tools are `main` / source preview (unreleased on npm):",
+            tag: "MCP",
+            title: "Default stdio tools",
+            body: "The host must approve sync_megaman_branch before each call.",
             chips: [
               "read_megaman_doc",
               "sync_megaman_branch",
@@ -109,18 +109,18 @@ window.MEGAMAN_LEVELS = {
               "codegraph_lookup",
               "codegraph_blast_radius"
             ],
-            footer: "9 npm · 11 stdio / 6 auth HTTP (main)"
+            footer: "11 stdio · 6 HTTP"
           },
           {
-            tag: "Local RAG & CodeGraph Preview",
-            title: "Local RAG (npm) & CodeGraph SQLite (main, Node 22.13+)",
-            body: "Local vector index in `.megaman/vectors/` with incremental `.md` re-indexing ships in npm (`Node 22+`). CodeGraph SQLite (`codegraph_lookup` / `codegraph_blast_radius`) is a `main` / source preview requiring `Node 22.13+`.",
+            tag: "RAG · CodeGraph",
+            title: "CodeGraph SQLite · Node 22.13+",
+            body: "Search Markdown locally in .megaman/vectors/. codegraph_lookup · codegraph_blast_radius",
             footer: "Node 22+ Baseline · Node 22.13+ CodeGraph"
           },
           {
             tag: "Security Controls",
-            title: "Hardened Local WebUI & main Auth HTTP Preview",
-            body: "Local WebUI binds to `127.0.0.1` with `Host`/`Origin` DNS-rebinding guards, `.md` path-traversal checks, strict `CSP`, and zero external CDNs. Authenticated HTTP transport (`6 auth HTTP` tools) and packaged `SOUL.md` are `main` / source preview (unreleased on npm).",
+            title: "WebUI · HTTP",
+            body: "WebUI · 127.0.0.1 · CSP. 11 tools over stdio by default. Enable authenticated HTTP explicitly for 6 read-only tools.",
             footer: "STRIDE · Abuse Cases · OIDC"
           }
         ],
@@ -216,18 +216,18 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "۹ ابزار npm + پیش‌نمایش main (۱۱ ابزار stdio و ۶ HTTP احرازهویت‌شده، CodeGraph)",
-        lead: "نسخه منتشرشده npm شامل ۹ ابزار MCP معتبر با اسکیما (`Node 22+`)، موتور RAG محلی در `.megaman/vectors/` و تأیید صریح روی `sync_megaman_branch` است. پیش‌نمایش شاخه `main` / سورس (هنوز در npm منتشر نشده) ۲ ابزار CodeGraph (جمعاً `11 stdio`، نیازمند `Node 22.13+`)، `6 auth HTTP` و `SOUL.md` بسته‌بندی‌شده را اضافه می‌کند.",
+        headline: "11 stdio · 6 HTTP",
+        lead: "حالت پیش‌فرض stdio دارای 11 ابزار است. با فعال‌سازی اختیاری HTTP و احراز هویت، 6 ابزار فقط‌خواندنی در دسترس‌اند. فایل SOUL.md در بسته قرار دارد.",
         takeaways: [
-          "۹ ابزار منتشرشده در npm (Node 22+)",
-          "پیش‌نمایش main: ۱۱ stdio + ۶ HTTP احرازهویت‌شده",
+          "11 stdio · Node 22+",
+          "6 HTTP · احراز هویت، فقط‌خواندنی",
           "CodeGraph SQLite نیازمند Node 22.13+"
         ],
         cards: [
           {
-            tag: "npm (۹) + پیش‌نمایش main (۱۱ stdio)",
-            title: "تفاوت نسخه منتشرشده npm و پیش‌نمایش main",
-            body: "۹ ابزار اول در نسخه منتشرشده npm قرار دارند (`sync_megaman_branch` نیازمند تأیید است). ابزارهای `codegraph_lookup` و `codegraph_blast_radius` (جمعاً `11 stdio`) و همچنین `6 auth HTTP` پیش‌نمایش شاخه `main` / سورس هستند (هنوز در npm منتشر نشده‌اند):",
+            tag: "MCP",
+            title: "ابزارهای پیش‌فرض stdio",
+            body: "میزبان باید هر فراخوانی sync_megaman_branch را از قبل تأیید کند.",
             chips: [
               "read_megaman_doc",
               "sync_megaman_branch",
@@ -241,18 +241,18 @@ window.MEGAMAN_LEVELS = {
               "codegraph_lookup",
               "codegraph_blast_radius"
             ],
-            footer: "۹ npm · ۱۱ stdio / ۶ HTTP (main)"
+            footer: "11 stdio · 6 HTTP"
           },
           {
-            tag: "RAG محلی و پیش‌نمایش CodeGraph",
-            title: "RAG محلی (npm) و CodeGraph SQLite (main، Node 22.13+)",
-            body: "ذخیره بردارها در `.megaman/vectors/` با بازایندکس افزایشی فایل‌های `.md` در npm (`Node 22+`) موجود است. موتور CodeGraph SQLite (`codegraph_lookup` و `codegraph_blast_radius`) پیش‌نمایش شاخه `main` / سورس است و به `Node 22.13+` نیاز دارد.",
+            tag: "RAG · CodeGraph",
+            title: "CodeGraph SQLite · Node 22.13+",
+            body: "جست‌وجوی محلی Markdown در .megaman/vectors/. codegraph_lookup · codegraph_blast_radius",
             footer: "پایه Node 22+ · CodeGraph نیازمند Node 22.13+"
           },
           {
             tag: "کنترل‌های امنیتی",
-            title: "رابط وب محلی سخت‌سازی‌شده و پیش‌نمایش HTTP احرازهویت‌شده",
-            body: "رابط وب محلی مقید به `127.0.0.1` با محافظ `Host`/`Origin`، محدودیت مسیر `.md`، سیاست `CSP` و بدون CDN خارجی در npm عرضه می‌شود. ترنسپورت HTTP احرازهویت‌شده (`6 auth HTTP`) و `SOUL.md` بسته‌بندی‌شده پیش‌نمایش `main` / سورس هستند (هنوز در npm منتشر نشده‌اند).",
+            title: "WebUI · HTTP",
+            body: "WebUI · 127.0.0.1 · CSP. حالت پیش‌فرض stdio دارای 11 ابزار است. با فعال‌سازی اختیاری HTTP و احراز هویت، 6 ابزار فقط‌خواندنی در دسترس‌اند.",
             footer: "STRIDE · تست‌های سوءاستفاده · OIDC"
           }
         ],
@@ -348,18 +348,18 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "٩ أدوات npm + معاينة main (١١ stdio و٦ HTTP موثّقة، CodeGraph)",
-        lead: "يضم إصدار npm المنشور ٩ أدوات MCP محققة بالمخطط (`Node 22+`) ومحرك RAG محلي في `.megaman/vectors/` وموافقة صريحة على `sync_megaman_branch`. أما معاينة فرع `main` / المصدر (غير منشورة على npm بعد) فتضيف أداتي CodeGraph (بإجمالي `11 stdio`، يتطلب `Node 22.13+`) و`6 auth HTTP` وملف `SOUL.md` المضمّن.",
+        headline: "11 stdio · 6 HTTP",
+        lead: "يوفّر stdio افتراضيًا 11 أداة. عند تفعيل HTTP اختياريًا مع المصادقة تتاح 6 أدوات للقراءة فقط. تتضمن الحزمة ملف SOUL.md.",
         takeaways: [
-          "٩ أدوات MCP منشورة على npm (Node 22+)",
-          "معاينة main: ١١ stdio + ٦ HTTP موثّقة",
+          "11 stdio · Node 22+",
+          "6 HTTP · مصادقة، قراءة فقط",
           "CodeGraph SQLite يتطلب Node 22.13+"
         ],
         cards: [
           {
-            tag: "npm (٩) + معاينة main (١١ stdio)",
-            title: "إصدار npm المنشور مقابل معاينة main",
-            body: "الأدوات الـ ٩ الأولى متوفرة في إصدار npm المنشور (تتطلب `sync_megaman_branch` موافقة صريحة). أما `codegraph_lookup` و`codegraph_blast_radius` (بإجمالي `11 stdio`) و`6 auth HTTP` فهي معاينة لفرع `main` / المصدر (غير منشورة على npm بعد):",
+            tag: "MCP",
+            title: "أدوات stdio الافتراضية",
+            body: "يجب أن يوافق المضيف مسبقًا على كل استدعاء لأداة sync_megaman_branch.",
             chips: [
               "read_megaman_doc",
               "sync_megaman_branch",
@@ -373,18 +373,18 @@ window.MEGAMAN_LEVELS = {
               "codegraph_lookup",
               "codegraph_blast_radius"
             ],
-            footer: "٩ npm · ١١ stdio / ٦ HTTP (main)"
+            footer: "11 stdio · 6 HTTP"
           },
           {
-            tag: "RAG محلي ومعاينة CodeGraph",
-            title: "RAG محلي (npm) وCodeGraph SQLite (main، Node 22.13+)",
-            body: "فهرس المتجهات المحلي في `.megaman/vectors/` مع إعادة الفهرسة التدريجية لملفات `.md` متاح في npm (`Node 22+`). أما CodeGraph SQLite (`codegraph_lookup` و`codegraph_blast_radius`) فهو معاينة لفرع `main` / المصدر ويتطلب `Node 22.13+`.",
+            tag: "RAG · CodeGraph",
+            title: "CodeGraph SQLite · Node 22.13+",
+            body: "ابحث محليًا في Markdown ضمن .megaman/vectors/. codegraph_lookup · codegraph_blast_radius",
             footer: "الأساس Node 22+ · CodeGraph يتطلب Node 22.13+"
           },
           {
             tag: "الضوابط الأمنية",
-            title: "واجهة ويب محلية محصّنة ومعاينة HTTP الموثّقة في main",
-            body: "ترتبط الواجهة المحلية بـ `127.0.0.1` مع حماية `Host`/`Origin` ضد DNS Rebinding وفحص مسار `.md` وسياسة `CSP` صارمة وبدون CDN خارجي. أما نقل HTTP الموثّق (`6 auth HTTP`) و`SOUL.md` المضمّن فهما معاينة لفرع `main` / المصدر (غير منشورة على npm بعد).",
+            title: "WebUI · HTTP",
+            body: "WebUI · 127.0.0.1 · CSP. يوفّر stdio افتراضيًا 11 أداة. عند تفعيل HTTP اختياريًا مع المصادقة تتاح 6 أدوات للقراءة فقط.",
             footer: "STRIDE · حالات إساءة الاستخدام · OIDC"
           }
         ],

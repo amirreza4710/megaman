@@ -46,7 +46,7 @@
         <div class="hero-copy">
           <div class="hero-eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span data-i18n="heroBadge">Local-First MCP Server + Markdown Rulebook · Published npm: 9 tools</span>
+            <span data-i18n="heroBadge">MegaMan · 11 stdio · 6 HTTP</span>
           </div>
 
           <h1 id="hero-heading" data-i18n="heroTitle">One Shared Rulebook &amp; Handoff Hub for Your AI Dev Tools</h1>
@@ -86,7 +86,7 @@
           <ul class="trust-strip">
             <li class="trust-pill trust-pill-accent" data-i18n="trust1">Approval gate on sync_megaman_branch</li>
             <li class="trust-pill" data-i18n="trust2">Local WebUI bound to 127.0.0.1</li>
-            <li class="trust-pill" data-i18n="trust3">9 npm tools · 11 stdio / 6 auth HTTP on main · Zero CDN</li>
+            <li class="trust-pill" data-i18n="trust3">11 stdio · 6 HTTP · No CDN</li>
           </ul>
         </div>
 
@@ -95,7 +95,7 @@
           <figure class="arch-card">
             <div class="arch-card-head">
               <span class="arch-card-title" data-i18n="archTitle">megaman-mcp · Hub &amp; Satellites</span>
-              <span class="arch-card-badge" data-i18n="archBadge">9 npm · 11 stdio / 6 auth HTTP (main)</span>
+              <span class="arch-card-badge" data-i18n="archBadge">11 stdio · 6 HTTP</span>
             </div>
             <div class="arch-svg-wrap">
               <svg class="arch-svg" viewBox="0 0 520 360" role="img" aria-labelledby="arch-svg-title arch-svg-desc" xmlns="http://www.w3.org/2000/svg">
@@ -184,9 +184,7 @@
                 </g>
               </svg>
             </div>
-            <figcaption class="arch-caption" data-i18n="archCaption">
-              Published npm (9 MCP tools) serves local stdio markdown rules, local RAG search, and Git handoffs. CodeGraph SQLite (Node 22.13+), 11 stdio tools, and 6 auth HTTP tools are main / source preview (unreleased on npm).
-            </figcaption>
+            <figcaption class="arch-caption" data-i18n="archCaption">11 tools over stdio by default. Enable authenticated HTTP explicitly for 6 read-only tools. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+</figcaption>
           </figure>
         </div>
       </section>
@@ -287,9 +285,9 @@
       <!-- Behavioral Constitution (SOUL) -->
       <section aria-labelledby="soul-heading">
         <div class="section-head">
-          <div class="section-kicker" data-i18n="soulKicker">Behavioral Constitution · main / Source Preview</div>
+          <div class="section-kicker" data-i18n="soulKicker">Behavioral rules</div>
           <h2 id="soul-heading" data-i18n="soulHeading">A Stable Core with Safe Local Customization</h2>
-          <p class="section-desc" data-i18n="soulSubtitle">Available on main / source preview (unreleased in the current npm package). Packaged SOUL.md separates immutable safety boundaries from optional local preferences without replacing repository contracts or handoffs.</p>
+          <p class="section-desc" data-i18n="soulSubtitle">The package includes SOUL.md. Keep optional preferences in SOUL.local.json.</p>
         </div>
         <div class="panel soul-grid">
           <div class="core-box">
@@ -297,7 +295,7 @@
               <span class="core-title" data-i18n="soulLayer1Title">Layer 1 — Immutable Moral DNA</span>
               <span class="sync-pill sync-pill-safe" data-i18n="soulProtected">Protected</span>
             </div>
-            <p class="section-desc" data-i18n="soulLayer1Text">Human agency, honesty, privacy, explicit approval, and prompt-injection resistance stay immutable in the packaged SOUL.md (main / source preview).</p>
+            <p class="section-desc" data-i18n="soulLayer1Text">Privacy, user control and explicit approval stay fixed in the first layer.</p>
           </div>
           <div class="core-box">
             <div class="core-header">
@@ -342,8 +340,8 @@
             <div class="card-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             </div>
-            <h3 data-i18n="mythSoulTitle">Two-Layer SOUL.md (main Preview)</h3>
-            <p data-i18n="mythSoulText">On main / source preview (unreleased on npm): packaged Layer 1 stays immutable; local Layer 2 uses SOUL.local.json and evolves through Observe → Propose → Confirm.</p>
+            <h3 data-i18n="mythSoulTitle">Two layers of SOUL.md</h3>
+            <p data-i18n="mythSoulText">Privacy, user control and explicit approval stay fixed in the first layer. Keep optional preferences in SOUL.local.json.</p>
           </article>
         </div>
       </section>
@@ -363,7 +361,7 @@
         <div class="section-head">
           <div class="section-kicker" data-i18n="quickKicker">Quickstart</div>
           <h2 id="quickstart-heading" data-i18n="quickHeading">Choose Your Setup Method</h2>
-          <p class="section-desc" data-i18n="quickSubtitle">Baseline CLI/MCP server supports Node.js 22+. Running npx -y @amirreza4710/megaman-mcp installs the published npm release (9 MCP tools) and does not include unreleased main / source preview features (packaged SOUL.md, 6 auth HTTP tools, or CodeGraph SQLite, which requires Node.js 22.13+).</p>
+          <p class="section-desc" data-i18n="quickSubtitle">Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. Check the installed version before using these features.</p>
         </div>
 
         <div class="level-tabs setup-tabs" role="tablist" aria-label="Setup methods">
@@ -378,7 +376,7 @@
               <span data-i18n="promptHeader">Paste into Cursor, Claude Code, Antigravity, or VS Code</span>
               <button type="button" class="copy-btn" data-copy-target="agent-prompt-text" data-i18n="copyBtn">Copy</button>
             </div>
-            <div class="prompt-block" id="agent-prompt-text" data-i18n="agentPromptText">Install and configure the published @amirreza4710/megaman-mcp npm MCP server (9 tools, command: npx -y @amirreza4710/megaman-mcp) for this project, verify Node.js 22+ is available, and read BOOT.md via read_megaman_doc to confirm it works.</div>
+            <div class="prompt-block" id="agent-prompt-text" data-i18n="agentPromptText">Check Node.js 22+ and configure npx -y @amirreza4710/megaman-mcp. Verify 11 stdio tools. First use read_megaman_doc on bundled SOUL.md. Read BOOT.md only if the workspace provides it.</div>
           </div>
         </div>
 
@@ -416,7 +414,7 @@
 
     <!-- Footer -->
     <footer>
-      <div data-i18n="footerLicense">MIT Licensed · @amirreza4710/megaman-mcp</div>
+      <div data-i18n="footerLicense">MIT · @amirreza4710/megaman-mcp</div>
       <div class="footer-links">
         <a href="https://www.npmjs.com/package/@amirreza4710/megaman-mcp" target="_blank" rel="noopener noreferrer">npm (latest)</a>
         <a href="https://github.com/amirreza4710/megaman" target="_blank" rel="noopener noreferrer">GitHub</a>

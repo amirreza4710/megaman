@@ -38,6 +38,43 @@ export type TelemetryListener = (event: TelemetryEvent) => void;
 
 const MAX_EVENTS = 500;
 const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;
+const VALID_TELEMETRY_EVENT_TYPES: ReadonlySet<string> = new Set<TelemetryEventType>([
+  "tool_call",
+  "tool_result",
+  "conflict_detected",
+  "lint_run",
+  "security_alert",
+  "system",
+]);
+
+function isValidTelemetryEvent(value: unknown): value is TelemetryEvent {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+  if (
+    typeof candidate.id !== "string" ||
+    typeof candidate.timestamp !== "string" ||
+    typeof candidate.source !== "string" ||
+    typeof candidate.message !== "string" ||
+    typeof candidate.type !== "string" ||
+    !VALID_TELEMETRY_EVENT_TYPES.has(candidate.type)
+  ) {
+    return false;
+  }
+
+  if (
+    candidate.metadata !== undefined &&
+    (typeof candidate.metadata !== "object" ||
+      candidate.metadata === null ||
+      Array.isArray(candidate.metadata))
+  ) {
+    return false;
+  }
+
+  return true;
+}
 
 function isContainedWithin(parentReal: string, childReal: string): boolean {
   const rel = path.relative(parentReal, childReal);
@@ -339,7 +376,10 @@ export class TelemetryEventBus {
     const events: TelemetryEvent[] = [];
     for (const line of slice) {
       try {
-        events.push(JSON.parse(line) as TelemetryEvent);
+        const parsed: unknown = JSON.parse(line);
+        if (isValidTelemetryEvent(parsed)) {
+          events.push(parsed);
+        }
       } catch {
         // Skip malformed JSONL lines
       }

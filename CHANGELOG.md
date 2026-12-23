@@ -9,23 +9,30 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
+> Source merged on `main` through `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` (CI `51217505802`, Security `51217505662`, and GitHub Pages `51217505683` green). Package version remains `v0.2.6` on npm until an explicit release; remote HTTP/SSE is merged in source only (not deployed).
+
 ### Added
 - Added a bilingual `SOUL.md` behavioral constitution with immutable Layer 1, adaptive Layer 2, Observe → Propose → Confirm evolution, and an optional ignored `SOUL.local.json` override.
 - Added spoiler-free Megaman mythology guidance: Variable Weapon System nostalgia, the Megabit → Megabyte → Megarecords naming scale, and Arcane / One Piece / Naruto newcomer hooks across the core docs and trilingual demo.
 - Added a safe, read-only Soul loader with workspace-boundary, regular-file, size, secret, and prompt-injection guards, plus Vitest coverage.
 - Added `AGENTS.md`, project status/state records, a backward-compatible BOOT contract, localized README references, and an interactive demo card for the two-layer SOUL model.
 - Added regression coverage for RAG exclusion, packaged SOUL resolution, MCP integration, prompt-injection handling, and Layer 1 rendering.
+- Added a bounded local static dependency graph MVP (CodeGraph Phase 1) with `megaman-codegraph-index` CLI and read-only `codegraph_lookup` / `codegraph_blast_radius` MCP tools (bringing default stdio to 11 tools), including descriptor validation before reading bytes.
+- Added opt-in read-only Streamable HTTP transport (`--http`, 4 snapshot tools) and Phase 2A authenticated read-only HTTP/SSE transport (`MEGAMAN_TRANSPORT=http`, 6 read-only tools: 4 snapshot + 2 codegraph queries) with startup workspace-root boundary pinning, separate SQLite volume guidance, and manual private synthetic Gerdoo staging setup (`Dockerfile`, `gerdoo.json`, `docs/REMOTE_MCP.md`; source merged, not deployed).
 
 ### Changed
 - Added opt-in `MEGAMAN_CLI_FLAVOR=1` one-line narrative footers only to human-readable handoff creation, doctor warning, and `sync_megaman_branch` approval copy; JSON outputs, schemas, and exit codes remain unchanged.
 - Excluded `SOUL.md` from RAG/vector-memory indexing, hardened Loader reads with bounded file descriptors, included the authoritative SOUL in npm packages, and removed duplicate Layer 1 rendering.
+- Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
+- Enforced symlink-safe canonical workspace containment across `TelemetryEventBus` (with Windows-compatible `ftruncateSync`), rule sync, `read_megaman_doc`, WebUI file API (rejecting symlinks, secrets, and `.git` paths), and RAG stores, plus serialized Windows vector store commits.
 - Restrict approval-gated sync to ordinary repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates. Reject inherited repository/SSH selectors and refuse unsupported transports; private/custom profiles require separately reviewed manual Git.
-- Isolate sync from inherited global and injected Git configuration with a temporary empty regular config file; global credential helpers, URL rewrites, checkout filters and line-ending settings no longer apply to the tool. Nonstandard/auth-dependent workflows require a reviewed manual flow; ordinary Git configuration is not changed.
-- Reject nonstandard repository-local Git configuration before an approval-gated sync, including executable filters, drivers, helpers and config includes; suppress unsafe pull output while acknowledging possible workspace changes.
-- Run AC-19 and AC-20 against the root PowerShell sync script; fail if the script is missing instead of silently skipping the security gate.
-- Harden `saveCheckpoint` in `src/handoff/checkpoint-store.ts` to validate each parent directory (`.megaman` and `.megaman/sessions`) against the canonical workspace root before creation and again before write, reject symlinks/junctions/dangling links and file collisions with `E_PATH_FORBIDDEN`, and create checkpoints via exclusive safe open (`O_WRONLY | O_CREAT | O_EXCL` plus `O_NOFOLLOW` where supported) with handle closure and partial-file cleanup in `finally` (MM-STITCH-PILOT-01).
+- Isolate sync from inherited global and injected Git configuration with a temporary empty regular config file (POSIX and Windows compatible); global credential helpers, URL rewrites, checkout filters, and line-ending settings no longer apply to the tool. Nonstandard/auth-dependent workflows require a reviewed manual flow; ordinary Git configuration is not changed.
+- Reject nonstandard repository-local Git configuration before an approval-gated sync, including executable filters, drivers, helpers, and config includes; suppress unsafe pull output while acknowledging possible workspace changes.
+- Run AC-19 and AC-20 against the root PowerShell sync script; fail closed if the script is missing instead of silently skipping the security gate.
+- Harden `saveCheckpoint` in `src/handoff/checkpoint-store.ts` (PR #38, `MM-STITCH-PILOT-01`) to validate each parent directory (`.megaman` and `.megaman/sessions`) against the canonical workspace root before creation and again before write, reject symlinks/junctions/dangling links and file collisions with `E_PATH_FORBIDDEN`, and create checkpoints via exclusive safe open (`O_WRONLY | O_CREAT | O_EXCL` plus portable `O_NOFOLLOW ?? 0`) with handle closure and partial-file cleanup in `finally`.
+- Harden `src/handoff/git-collector.ts` (PR #39 and PR #40) to disable executable Git config options (`--no-ext-diff`, `--no-textconv`), isolate global/system Git config via a private empty regular file, restrict the child environment, preflight local Git config names fail-closed, reject alternate repository selectors and unsupported profiles, and omit submodule inspection while preserving ordinary handoff/doctor behavior.
 
 ## [0.2.6] - 2026-12-19
 
@@ -157,10 +164,3 @@ Full release notes (auto-generated from commits) are available on
 [0.2.2]: https://github.com/amirreza4710/megaman/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/amirreza4710/megaman/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/amirreza4710/megaman/compare/v0.1.6...v0.2.0
-
-
-**Phase 2A (local review)** — [Authenticated HTTP/SSE](docs/REMOTE_MCP.md) exposes four snapshot tools and two read-only graph queries. Default stdio retains all 11 tools. No deployment.
-
-**HTTP workspace isolation (local review)** — The authenticated service pins the graph root at startup and rejects document directories outside it. Keep the SQLite volume separate. See [deployment guidance](docs/REMOTE_MCP.md).
-
-**Gerdoo import** — Build the private synthetic staging image from the root Dockerfile. AC-07 generates test credentials at runtime. See [manual setup](docs/REMOTE_MCP.md).

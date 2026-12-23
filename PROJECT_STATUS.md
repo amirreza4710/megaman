@@ -7,60 +7,67 @@
   - CI (`51217505802`, `ubuntu-24.04` + `windows-latest`): **green**
   - Security (`51217505662`, CodeQL + `npm audit` + Gitleaks): **green**
   - GitHub Pages (`51217505683`, `build` + `deploy`): **green**
-- **Package / manifest baseline:** `@amirreza4710/megaman-mcp` `v0.2.6` (`package.json`, `server.json`, `mcp-manifest.json`; 11 stdio MCP tools; `sync_megaman_branch` retains `requires_approval: true`)
+- **Package / registry distinction:**
+  - **Published npm registry `v0.2.6`** (`@amirreza4710/megaman-mcp@0.2.6`, `gitHead 1929484fe2ff2390deb7eb4095993af3a01d6807`): **9 tools**; does **not** include packaged `SOUL.md`, CodeGraph, or authenticated HTTP.
+  - **Source `main` package configuration `v0.2.6`** (`package.json`, `server.json`, `mcp-manifest.json`): **11 stdio MCP tools** and **6 authenticated HTTP tools** (`sync_megaman_branch` retains `requires_approval: true`), plus unpublished `main` feature and security changes.
 
 ## Delivery State Matrix (Source Merged vs. Package Published vs. Deployment)
 
 | Surface | Status | Verified Details |
 |---|---|---|
-| **Source (`main`)** | **Merged** | `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` includes immutable packaged SOUL, RAG/WebUI/Telemetry/Rule-Sync/Doc-Read containment, Git sync hardening (#27–#30 + conservative profile), CodeGraph MVP, Phase 2A authenticated HTTP/SSE + workspace boundary + Gerdoo staging prep, PR #38 (`saveCheckpoint` containment), and PR #39/#40 (`git-collector` hardening). |
-| **npm Package (`@amirreza4710/megaman-mcp`)** | **Published at `v0.2.6` only** | Latest tagged and published npm version is `v0.2.6`. All post-`v0.2.6` commits on `main` are **unreleased on npm** until an explicit release task is executed. |
+| **Source (`main`)** | **Merged (unpublished on npm)** | `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` has local `main` package configuration `v0.2.6` (11 stdio tools, 6 authenticated HTTP tools) and includes local `main` packaged `SOUL.md`, RAG/WebUI/Telemetry/Rule-Sync/Doc-Read containment, Git sync hardening (#27–#30 + conservative profile), CodeGraph MVP, Phase 2A authenticated HTTP/SSE + workspace boundary + Gerdoo staging config, PR #38 (`saveCheckpoint` containment), and PR #39/#40 (`git-collector` hardening). |
+| **Published npm Registry (`@amirreza4710/megaman-mcp@0.2.6`)** | **Published at `v0.2.6` (`1929484f`)** | Published tarball (`gitHead 1929484fe2ff2390deb7eb4095993af3a01d6807`) exposes **9 tools** and does **not** include packaged `SOUL.md`, CodeGraph, or authenticated HTTP. All post-`1929484f` commits on `main` remain unpublished on npm until an explicit release task is executed. |
 | **GitHub Pages (`docs/`)** | **Deployed** | Static landing/docs site built and deployed from `main` via workflow run `51217505683`. |
-| **Remote Runtime Deployment (HTTP/SSE / Gerdoo)** | **Not deployed** | Source, `Dockerfile`, `gerdoo.json`, and manual synthetic staging guidance (`docs/REMOTE_MCP.md`) are merged in `main`, but no production or live remote deployment exists and no live Git sync has been run. |
+| **Remote Runtime Deployment (HTTP/SSE / Gerdoo)** | **Production deployment not independently verified** | Source, `Dockerfile`, `gerdoo.json`, and manual synthetic staging guidance (`docs/REMOTE_MCP.md`) are merged on `main`. Production deployment is not independently verified; private synthetic staging evidence is tracked separately without claiming existence or absence beyond available repository evidence. |
 
 ## Merged Milestones & Historical Verification Evidence
 
-All items below are **merged on `main`** (historical pre-merge verification evidence is retained for traceability; none remain unmerged local candidates):
+All items below are **merged on `main`** (historical pre-merge verification counts, skips, and compatibility notes are retained for traceability; none remain unmerged local candidates):
 
-1. **Immutable Packaged SOUL & Narrative/Demo Alignment** (`c88cd20`, `eaa3e0a`, `c9310ec`, `62f707d`) — **Merged**
-   - Packaged `SOUL.md` is the immutable bilingual behavioral constitution included in the npm package; workspace `SOUL.md` copies are ignored at runtime and `SOUL.md` is excluded from RAG collection and watcher indexing.
-   - `SOUL.local.json` is the only optional local Layer 2 override (excluded from npm and Git); `SOUL.local.md` is unsupported.
+1. **Immutable Packaged SOUL & Narrative/Demo Alignment** (`c88cd20`, `eaa3e0a`, `c9310ec`, `62f707d`) — **Merged on `main` (unpublished on npm)**
+   - Packaged `SOUL.md` is the immutable bilingual behavioral constitution configured as a **local `main` package artifact only** (not present in the published npm registry `v0.2.6` tarball); workspace `SOUL.md` copies are ignored at runtime and `SOUL.md` is excluded from RAG collection and watcher indexing.
+   - `SOUL.local.json` is the only optional local Layer 2 override (excluded from package and Git); `SOUL.local.md` is unsupported.
    - Descriptor-based bounded SOUL reads, MCP integration tests, render deduplication, spoiler-free mythology/trilingual demo cards, and opt-in `MEGAMAN_CLI_FLAVOR=1` human-readable footers are merged without altering JSON schemas, exit codes, or `requires_approval: true`.
-   - Historical milestone validation: build, metadata sync, `npm audit --audit-level=high`, and `git diff --check` passed (31 test files / 165 tests passed at that milestone).
+   - Historical milestone validation: build, metadata sync, `npm audit --audit-level=high`, and `git diff --check` passed (**31 test files passed with 1 skipped file, 165 tests passed with 2 skipped**).
 
-2. **Workspace Containment & Symlink Hardening (Telemetry, Rule Sync, Vector Store, Doc Read, WebUI, RAG)** (`2cf5701`, `546055f`, `d9c6ee2`, `5bbf296`, `fb07fbd`, `53bc16a`, `6e88788`, `525d5ef`, `969829c`, `f1cd417`) — **Merged**
+2. **Workspace Containment & Symlink Hardening (Telemetry, Rule Sync, Vector Store, Doc Read, WebUI, RAG)** (`2cf5701`, `546055f`, `d9c6ee2`, `5bbf296`, `fb07fbd`, `53bc16a`, `6e88788`, `525d5ef`, `969829c`, `f1cd417`) — **Merged on `main`**
    - Enforced symlink-safe canonical workspace containment across `TelemetryEventBus`, rule sync, `read_megaman_doc`, WebUI file API (also rejecting secrets and `.git` paths), and RAG stores, plus serialized Windows vector store commits and Windows-compatible `ftruncateSync` truncation.
 
-3. **Approval-Gated Git Sync Hardening Chain (PR #27, #28, #29, #30 & Conservative Profile)** (`2f0cfcf`, `25f7f01`, `bf5b636`, `48f21cb`, `44f329b`, `a9cee96`) — **Merged**
-   - Preflights repository-local Git configuration keys and rejects nonstandard/executable config (filters, drivers, helpers, includes) before pull; clarifies that blocked output is not rollback (`2f0cfcf`, `25f7f01`).
-   - Runs AC-19 and AC-20 against the root `sync-megaman.ps1` script regardless of working directory and fails closed if missing (`bf5b636`).
-   - Isolates Git sync subprocesses from inherited global/system/env Git config using a private empty regular config file per invocation for both POSIX and Windows compatibility (`48f21cb`, `44f329b`; replacing the initial Windows null-device approach that failed Windows CI).
-   - Restricts approval-gated sync to standard repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates, while preserving the public schema and `requires_approval: true` (`a9cee96`).
+3. **Approval-Gated Git Sync Hardening Chain (PR #27, #28, #29, #30 & Conservative Profile)** (`2f0cfcf`, `25f7f01`, `bf5b636`, `48f21cb`, `44f329b`, `a9cee96`) — **Merged on `main`**
+   - **PR #27 follow-up (`2f0cfcf`, `25f7f01`):** Benign local filter canary reproduced execution despite original overrides; preflights repository-local Git configuration keys, rejects nonstandard/executable config (filters, drivers, helpers, includes) before pull, and clarifies that blocked output is not rollback. Historical verification: **8 focused sync regressions and 180 full-suite tests passed (2 known elevation-path skips)**, build, and metadata check passed.
+   - **AC-19/AC-20 fail-closed coverage (`bf5b636`, PR #29):** Runs AC-19 and AC-20 against the root `sync-megaman.ps1` script regardless of working directory and fails closed if missing (intentional missing-file test failed both checks before restoring script unchanged). Historical verification: **34 test files / 182 tests passed, 0 skips**, build, and metadata passed.
+   - **Inherited Git config isolation (`48f21cb`, `44f329b`, PR #30 / `P0-04`):** Isolates Git sync subprocesses from inherited global/system/env Git config using a private empty regular config file per invocation for POSIX and Windows compatibility. Historical note: **initial PR #30 Windows CI failed in 10 sync tests with `E_INTERNAL` when using the Windows null-device path** before switching to the private empty regular config file. Historical verification: **11 focused tests and 185 full-suite tests passed (34 files, 0 skips)**, build, metadata, audit (0 vulnerabilities), and diff check passed; a two-workspace fixture verified no change to manual Git config or unrelated workspace.
+   - **Conservative sync profile (`a9cee96`):** Restricts approval-gated sync to standard repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates (direct source pulls may not update remote-tracking refs), while preserving the public schema and `requires_approval: true`.
 
-4. **Bounded Local Static Dependency Graph MVP (CodeGraph Phase 1)** (`8d8c3a0`, `4483c9c`, `d016679`, `976b783`) — **Merged**
-   - Adds `megaman-codegraph-index` CLI and read-only MCP tools `codegraph_lookup` and `codegraph_blast_radius` (bringing stdio MCP total to 11 tools), with descriptor validation before reading bytes and Windows canonical fixture paths.
+4. **Bounded Local Static Dependency Graph MVP (CodeGraph Phase 1)** (`8d8c3a0`, `4483c9c`, `d016679`, `976b783`) — **Merged on `main` (unpublished on npm)**
+   - Adds `megaman-codegraph-index` CLI and read-only MCP tools `codegraph_lookup` and `codegraph_blast_radius` (bringing source `main` stdio MCP total to 11 tools; not present in published npm registry `v0.2.6`), with descriptor validation before reading bytes and Windows canonical fixture paths.
 
-5. **Read-Only Remote MCP HTTP/SSE Transport & Gerdoo Staging Prep (Phase 2A)** (`7bd7088`, `4659ed0`, `71c3e77`, `71ac91f`, `67d25ac`) — **Merged in source; not deployed**
-   - Legacy `--http` loopback snapshot (4 read-only tools) and Phase 2A authenticated `MEGAMAN_TRANSPORT=http` HTTP/SSE transport (6 read-only tools: 4 snapshot + 2 codegraph queries) are merged in source; default stdio retains all 11 tools.
+5. **Read-Only Remote MCP HTTP/SSE Transport & Gerdoo Staging Prep (Phase 2A)** (`7bd7088`, `4659ed0`, `71c3e77`, `71ac91f`, `67d25ac`) — **Merged in source; production deployment not independently verified**
+   - Legacy `--http` loopback snapshot (4 read-only tools) and Phase 2A authenticated `MEGAMAN_TRANSPORT=http` HTTP/SSE transport (6 read-only tools: 4 snapshot + 2 codegraph queries) are merged in source (not in published npm registry `v0.2.6`); default stdio on `main` retains all 11 tools.
    - Startup pins the canonical workspace/graph root and rejects document directories resolving outside it; SQLite graph volume remains separate (`docs/REMOTE_MCP.md`).
-   - Root `Dockerfile`, `gerdoo.json`, and runtime-generated AC-07 redaction fixtures prepare manual private synthetic staging import only (no deployment).
+   - Root `Dockerfile`, `gerdoo.json`, and runtime-generated AC-07 redaction fixtures prepare manual private synthetic staging import; private synthetic staging evidence is kept separate from production deployment status.
 
-6. **PR #38 — Checkpoint-Store `saveCheckpoint` Canonical Containment (`MM-STITCH-PILOT-01`)** (`38a8458`, `dc1caaa`) — **Merged (2026-12-23)**
+6. **PR #38 — Checkpoint-Store `saveCheckpoint` Canonical Containment (`MM-STITCH-PILOT-01`)** (`38a8458`, `dc1caaa`) — **Merged on `main` (2026-12-23)**
    - Validates `.megaman` and `.megaman/sessions` against the canonical workspace root before non-recursive creation and again before exclusive write (`O_WRONLY | O_CREAT | O_EXCL` + portable `O_NOFOLLOW ?? 0`), rejects symlinks/junctions/dangling links and target collisions with structured `E_PATH_FORBIDDEN`, and closes handles / cleans up partial newly created files in `finally`.
-   - Includes Windows 8.3 short-path test canonicalization (`dc1caaa`). Historical PR verification: 3 focused handoff files (23 tests), 43 files / 265 tests full suite, build, metadata sync, and high-severity audit passed.
+   - Includes Windows 8.3 short-path test canonicalization (`dc1caaa`). Historical verification: **3 focused handoff files (23 tests, 0 skips)**, **43 files / 265 tests passed (0 skips)**, build, metadata sync, `npm audit --audit-level=high` (0 high/critical; 1 pre-existing low), and `git diff --check` passed.
 
-7. **PR #39 & PR #40 — Handoff `git-collector` Hardening & Conservative Read-Only Profile** (`427753b`, `9c1aac3`) — **Merged (2026-12-23)**
+7. **PR #39 & PR #40 — Handoff `git-collector` Hardening & Conservative Read-Only Profile** (`427753b`, `9c1aac3`) — **Merged on `main` (2026-12-23)**
    - PR #39 (`427753b`) disabled executable Git config options and inherited global/system config in `src/handoff/git-collector.ts` and added `--no-ext-diff --no-textconv`.
    - PR #40 (`9c1aac3`) closed remaining local/inherited clean-filter canary paths by restricting the child environment, preflighting local config names before `status`/`diff`, rejecting alternate repository selectors and unsupported profiles, and omitting submodule inspection.
-   - Historical PR #40 verification: 29 focused handoff tests, 44 files / 271 tests full suite, build, metadata (`v0.2.6` / 11 tools), and high-severity audit passed; post-merge CI (`51217505802`), Security (`51217505662`), and Pages (`51217505683`) are all green on `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f`.
+   - Historical PR #40 verification: **29 focused handoff tests**, **44 files / 271 tests passed (0 skips)** (initial run hit an inaccessible default npm cache; rerun with private workspace cache passed all tests), build, metadata (`v0.2.6` / 11 tools), and high-severity audit (1 pre-existing low) passed; post-merge CI (`51217505802`), Security (`51217505662`), and Pages (`51217505683`) are all green on `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f`.
 
-## Remaining Risks & Open Trust Boundaries
+## Remaining Risks, Compatibility Trade-Offs & Open Trust Boundaries
 
-- **Not a filesystem or OS sandbox:** Path containment (`saveCheckpoint`, RAG/WebUI/doc-read) is defense-in-depth for trusted local workspaces. `O_NOFOLLOW` guards only the final path component on POSIX (and falls back to `0` on Windows); concurrent local parent-directory replacement (parent TOCTOU race) remains outside this guard.
-- **Git sync & collector boundaries:** Conservative profiles intentionally reject nonstandard local Git config, inherited repository/SSH selectors, linked worktrees, LFS/checkout filters, global credential helpers/URL rewrites, and omit submodule inspection; workflows requiring those must use separately reviewed manual Git. Origin/SSH authenticity, exact approved commit/tip binding, trusted host executables/filesystem, and concurrent config mutation remain outside this guard.
-- **Remote HTTP/SSE boundaries:** Single-workspace / single-corpus model (not multi-tenant; all token holders share one workspace). Legacy `--http` has no application-level auth; Phase 2A requires host-injected `MEGAMAN_AUTH_TOKEN`, TLS termination, and a separate read-only SQLite volume. Heuristic secret and prompt-injection scanners are not a substitute for manual review.
-- **Unpublished source & dependency advisory:** Post-`v0.2.6` fixes are merged on `main` but not yet published to npm. `npm audit --audit-level=high` passes with 0 high/critical issues; 1 pre-existing low-severity advisory remains to be triaged before the next release.
+- **Not a filesystem or OS sandbox / residual races:** Path containment (`saveCheckpoint`, RAG/WebUI/doc-read) is defense-in-depth for trusted local workspaces, not an OS/filesystem sandbox. `O_NOFOLLOW` guards only the final path component on POSIX (and falls back to `0` on Windows); concurrent local parent-directory replacement (**parent TOCTOU race**) remains outside this guard.
+- **Git sync & collector compatibility trade-offs and open trust boundaries (`P0-04`):** Conservative profiles intentionally reject nonstandard local Git config, inherited repository/SSH selectors, **linked worktrees**, **global credential helpers**, **URL rewrites**, **LFS**, **checkout filters/settings**, **line endings**, **`safe.directory`**, and SSH/custom auth, and **omit submodule inspection**; direct source pulls may not update remote-tracking refs. Workflows requiring those must use separately reviewed manual Git. Origin/SSH authenticity, exact approved commit/tip binding, trusted host executables/filesystem, and concurrent config mutation remain outside this guard.
+- **Open security disposition items (`P0-04`):** In addition to Git trust boundaries (with PR #38, #39, #40 as merged evidence) and residual races, **checkpoint read containment** and **pre-auth HTTP rate limiting** remain open for security disposition.
+- **Remote HTTP/SSE boundaries:** Single-workspace / single-corpus model (not multi-tenant; all token holders share one workspace). Legacy `--http` has no application-level auth; Phase 2A requires host-injected `MEGAMAN_AUTH_TOKEN`, TLS termination, and a separate read-only SQLite volume. Heuristic secret and prompt-injection scanners are not a substitute for manual review. Production deployment is not independently verified.
+- **Windows runtime baseline & unpublished package delta:** Current Windows runtime outside CI remains unverified (`P0-01` / deferred `P1-01`). Post-`1929484f` `main` fixes and features are unpublished on npm (registry `v0.2.6` has 9 tools without SOUL/CodeGraph/HTTP). `npm audit --audit-level=high` passes with 0 high/critical issues; 1 pre-existing low-severity advisory remains to be triaged before any prospective release.
 
-## Next Step (Proposed Roadmap)
+## Next Step (Proposed Roadmap & Open Owner Tracks)
 
-See the dependency-aware proposed task list (`P0-01` through `P1-03`) in `HANDOVER_SYSTEM_TRANSFER.md`. Active task: **`P0-03` (`MM-STITCH-P0-03-RECONCILE`)** — docs-only reconciliation Draft PR awaiting independent MegaMan review (no merge, release, publish, or deployment).
+See the dependency-aware proposed task list (**`P0-01` through `P0-04`**, **`P1-01` through `P1-03`**, plus the separate **Phase 2A deployment / Gerdoo validation** track) in `HANDOVER_SYSTEM_TRANSFER.md`.
+- **Active task:** **`P0-03` (`MM-STITCH-P0-03-RECONCILE`)** — docs-only reconciliation Draft PR awaiting independent MegaMan review (no merge, release, publish, or deployment).
+- **Open owner tracks (no unverified release claim):**
+  - **Landing UX** — open owner request track for landing-page UX improvements.
+  - **Prospective `0.3.0`** — open owner request track for scoping a prospective `0.3.0` release candidate (tracked under `P1-02`; no release or publish has occurred).

@@ -47,23 +47,31 @@ describe("RAG persisted JSON byte limits", () => {
 
   it("detects growth after a descriptor size observation, sync and async", async () => {
     const root = await fixture();
-    const name = path.join(root, "growing.json");
-    await writeFile(name, "1234");
-    const handle = await open(name, "r");
+    // Create each synthetic file exclusively and mutate it through the same
+    // descriptor. No path-based reopen or check/use race is needed.
+    const handle = await open(path.join(root, "growing-async.json"), "wx+");
     try {
-      await expect(readBoundedCache(handle, 2, 8)).rejects.toMatchObject({ code: "E_RESOURCE_LIMIT" });
+      await handle.write(Buffer.from("12"), 0, 2, 0);
+      const observedSize = (await handle.stat()).size;
+      await handle.write(Buffer.from("34"), 0, 2, 2);
+      await expect(readBoundedCache(handle, observedSize, 8)).rejects.toMatchObject({ code: "E_RESOURCE_LIMIT" });
     } finally {
       await handle.close();
     }
-    const fd = fs.openSync(name, "r");
+    const fd = fs.openSync(path.join(root, "growing-sync.json"), "wx+");
     try {
-      expect(() => readBoundedCacheSync(fd, 2, 8)).toThrow(expect.objectContaining({ code: "E_RESOURCE_LIMIT" }));
+      fs.writeSync(fd, Buffer.from("12"), 0, 2, 0);
+      const observedSize = fs.fstatSync(fd).size;
+      fs.writeSync(fd, Buffer.from("34"), 0, 2, 2);
+      expect(() => readBoundedCacheSync(fd, observedSize, 8)).toThrow(expect.objectContaining({ code: "E_RESOURCE_LIMIT" }));
     } finally {
       fs.closeSync(fd);
     }
-    const exact = await open(name, "r");
+    const exact = await open(path.join(root, "exact.json"), "wx+");
     try {
-      await expect(readBoundedCache(exact, 4, 4)).resolves.toBe("1234");
+      await exact.write(Buffer.from("1234"), 0, 4, 0);
+      const observedSize = (await exact.stat()).size;
+      await expect(readBoundedCache(exact, observedSize, 4)).resolves.toBe("1234");
     } finally {
       await exact.close();
     }

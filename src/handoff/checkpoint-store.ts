@@ -381,44 +381,52 @@ export async function loadLatestCheckpoint(
   try {
     const initialDir = await lstat(sessions.resolvedPath, { bigint: true });
     if (!initialDir.isDirectory() || initialDir.ino === 0n) throw denied;
-    let latest: string | undefined;
+    let latest: { name: string; regular: boolean } | undefined;
     let count = 0;
     for await (const entry of await opendir(sessions.resolvedPath)) {
       if (++count > MAX_SESSION_ENTRIES) {
         throw new SecurityError("E_RESOURCE_LIMIT", "Too many checkpoint directory entries");
       }
-      if (entry.name.endsWith(".md") && (latest === undefined || entry.name > latest)) latest = entry.name;
+      if (entry.name.endsWith(".md") && (latest === undefined || entry.name > latest.name)) {
+        // Directory-entry type determines whether to attempt a read-only open;
+        // it does not authorize reading bytes from the resulting descriptor.
+        latest = { name: entry.name, regular: entry.isFile() };
+      }
     }
     const checkSessions = async () => {
       const current = assertSafeWorkspaceDirectory(cwd, SESSIONS_REL_DIR);
-      if (!current.exists || current.resolvedPath !== sessions.resolvedPath ||
-          !sameObject(initialDir, await lstat(current.resolvedPath, { bigint: true }))) throw denied;
+      if (!current.exists || current.resolvedPath !== sessions.resolvedPath) throw denied;
+      const namedDir = await lstat(current.resolvedPath, { bigint: true });
+      if (!namedDir.isDirectory() || !sameObject(initialDir, namedDir) ||
+          namedDir.mtimeNs !== initialDir.mtimeNs || namedDir.ctimeNs !== initialDir.ctimeNs) throw denied;
     };
     await checkSessions();
     if (latest === undefined) return null;
 
-    const relative = path.join(SESSIONS_REL_DIR, latest);
-    const target = assertSafeWorkspacePath(cwd, relative);
-    if (!target.exists || !isContainedWithin(sessions.resolvedPath, target.resolvedPath)) throw denied;
-    const before = await lstat(target.resolvedPath, { bigint: true });
-    if (!safeCheckpointStat(before)) throw denied;
-    if (before.size > BigInt(MAX_CHECKPOINT_BYTES)) {
-      throw new SecurityError("E_RESOURCE_LIMIT", "Checkpoint exceeds the size limit");
-    }
+    if (!latest.regular) throw denied;
+    const relative = path.join(SESSIONS_REL_DIR, latest.name);
+    const targetPath = path.join(sessions.resolvedPath, latest.name);
+    if (!isContainedWithin(sessions.resolvedPath, targetPath)) throw denied;
+    // Open read-only, without following a final symlink or blocking on a FIFO
+    // on POSIX. Authorize the opened object, not a pre-open pathname stat.
     const flags = fsConstants.O_RDONLY |
       (process.platform === "win32" ? 0 : O_NOFOLLOW | fsConstants.O_NONBLOCK);
-    handle = await open(target.resolvedPath, flags);
+    handle = await open(targetPath, flags);
     const opened = await handle.stat({ bigint: true });
+    if (!safeCheckpointStat(opened)) throw denied;
+    if (opened.size > BigInt(MAX_CHECKPOINT_BYTES)) {
+      throw new SecurityError("E_RESOURCE_LIMIT", "Checkpoint exceeds the size limit");
+    }
     const checkFile = async () => {
       await checkSessions();
       const named = assertSafeWorkspacePath(cwd, relative);
-      if (!named.exists || named.resolvedPath !== target.resolvedPath) throw denied;
+      if (!named.exists || named.resolvedPath !== targetPath) throw denied;
       const stats = await lstat(named.resolvedPath, { bigint: true });
       const current = await handle!.stat({ bigint: true });
-      if (![stats, opened, current].every(safeCheckpointStat) ||
-          ![stats, opened, current].every(stat => sameObject(before, stat)) ||
-          ![stats, opened, current].every(stat => stat.size === before.size &&
-            stat.mtimeNs === before.mtimeNs && stat.ctimeNs === before.ctimeNs)) throw denied;
+      if (![stats, current].every(safeCheckpointStat) ||
+          ![stats, current].every(stat => sameObject(opened, stat)) ||
+          ![stats, current].every(stat => stat.size === opened.size &&
+            stat.mtimeNs === opened.mtimeNs && stat.ctimeNs === opened.ctimeNs)) throw denied;
     };
     await checkFile();
     const bytes = Buffer.alloc(MAX_CHECKPOINT_BYTES + 1);
@@ -432,8 +440,8 @@ export async function loadLatestCheckpoint(
       throw new SecurityError("E_RESOURCE_LIMIT", "Checkpoint exceeds the size limit");
     }
     await checkFile();
-    if (BigInt(size) !== before.size) throw denied;
-    return parseCheckpointMarkdown(bytes.subarray(0, size).toString("utf8"), target.resolvedPath);
+    if (BigInt(size) !== opened.size) throw denied;
+    return parseCheckpointMarkdown(bytes.subarray(0, size).toString("utf8"), targetPath);
   } catch (error) {
     if (error instanceof SecurityError) throw error;
     // Do not surface raw host paths from filesystem errors.

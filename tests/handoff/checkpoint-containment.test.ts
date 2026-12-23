@@ -1,5 +1,5 @@
 import { constants as fsConstants, existsSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
-import { mkdir, mkdtemp, open, readdir, readFile, realpath, rm, writeFile, link, rename, truncate } from "node:fs/promises";
+import { mkdir, mkdtemp, open, opendir, readdir, readFile, realpath, rm, writeFile, link, rename, truncate } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -13,7 +13,7 @@ import { SecurityError } from "../../src/security/errors.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const original = await importOriginal<typeof import("node:fs/promises")>();
-  return { ...original, open: vi.fn(original.open) };
+  return { ...original, open: vi.fn(original.open), opendir: vi.fn(original.opendir) };
 });
 
 const DIR_LINK_TYPE: "junction" | "dir" = process.platform === "win32" ? "junction" : "dir";
@@ -44,6 +44,8 @@ afterEach(async () => {
   vi.mocked(open).mockReset();
   const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
   vi.mocked(open).mockImplementation(actual.open);
+  vi.mocked(opendir).mockReset();
+  vi.mocked(opendir).mockImplementation(actual.opendir);
   await Promise.all(
     tempDirs
       .splice(0)
@@ -451,18 +453,42 @@ describe("loadLatestCheckpoint path containment and size bounds", () => {
     if (kind === "symlink") symlinkSync(outside, target, "file");
     else if (kind === "hardlink") await link(outside, target);
     else await mkdir(target);
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let readSpy: ReturnType<typeof vi.spyOn> | undefined;
+    let closeSpy: ReturnType<typeof vi.spyOn> | undefined;
+    vi.mocked(open).mockImplementationOnce(async (file, flags, mode) => {
+      const handle = await actual.open(file, flags, mode);
+      readSpy = vi.spyOn(handle, "read");
+      closeSpy = vi.spyOn(handle, "close");
+      return handle;
+    });
     await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({code: "E_PATH_FORBIDDEN"});
-    expect(vi.mocked(open)).not.toHaveBeenCalled();
+    if (kind === "hardlink") {
+      expect(closeSpy).toHaveBeenCalledOnce();
+      expect(readSpy).not.toHaveBeenCalled();
+    } else {
+      expect(vi.mocked(open)).not.toHaveBeenCalled();
+    }
   });
 
-  it("rejects oversize checkpoint before open, and oversize save before creating directories", async () => {
+  it("rejects oversize checkpoint before reading bytes, and oversize save before creating directories", async () => {
     const workspace = await makeTempDir("megaman-cp-read-size-");
     const target = path.join(workspace, relative, latest);
     await mkdir(path.dirname(target), {recursive: true});
     await writeFile(target, "");
     await truncate(target, 1_048_577);
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let readSpy: ReturnType<typeof vi.spyOn> | undefined;
+    let closeSpy: ReturnType<typeof vi.spyOn> | undefined;
+    vi.mocked(open).mockImplementationOnce(async (file, flags, mode) => {
+      const handle = await actual.open(file, flags, mode);
+      readSpy = vi.spyOn(handle, "read");
+      closeSpy = vi.spyOn(handle, "close");
+      return handle;
+    });
     await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({ code: "E_RESOURCE_LIMIT" });
-    expect(vi.mocked(open)).not.toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledOnce();
+    expect(readSpy).not.toHaveBeenCalled();
     const fresh = await makeTempDir("megaman-cp-write-size-");
     await expect(saveCheckpoint({ summary: "x".repeat(1_048_577), git: SYNTHETIC_GIT }, fresh))
       .rejects.toMatchObject({code: "E_RESOURCE_LIMIT"});
@@ -481,6 +507,52 @@ describe("loadLatestCheckpoint path containment and size bounds", () => {
       await rename(target, target + ".old");
       await writeFile(target, "SYNTHETIC_REPLACEMENT");
       const handle = await actual.open(file, flags, mode);
+      closeSpy = vi.spyOn(handle, "close");
+      readSpy = vi.spyOn(handle, "read");
+      return handle;
+    });
+    await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({code: "E_PATH_FORBIDDEN"});
+    expect(closeSpy).toHaveBeenCalledOnce();
+    expect(readSpy).not.toHaveBeenCalled();
+  });
+
+  it("stops directory enumeration after 10001 entries and closes the iterator without opening a file", async () => {
+    const workspace = await makeTempDir("megaman-cp-entry-budget-");
+    await mkdir(path.join(workspace, relative), {recursive: true});
+    let yielded = 0;
+    let closed = false;
+    const directory = {
+      async *[Symbol.asyncIterator]() {
+        try {
+          for (let i = 0; i < 10_002; i++) {
+            yielded++;
+            yield {name: `synthetic-${i}.md`, isFile: () => true};
+          }
+        } finally {
+          closed = true;
+        }
+      },
+    };
+    vi.mocked(opendir).mockResolvedValueOnce(directory as unknown as Awaited<ReturnType<typeof opendir>>);
+    await expect(loadLatestCheckpoint(workspace)).rejects.toMatchObject({code: "E_RESOURCE_LIMIT"});
+    expect(yielded).toBe(10_001);
+    expect(closed).toBe(true);
+    expect(vi.mocked(open)).not.toHaveBeenCalled();
+  });
+
+  it("rejects an opened descriptor that disagrees with the name, even if the directory is unchanged", async () => {
+    const parent = await makeTempDir("megaman-cp-descriptor-mismatch-");
+    const workspace = path.join(parent, "workspace");
+    const sessions = path.join(workspace, relative);
+    await mkdir(sessions, {recursive: true});
+    await writeFile(path.join(sessions, latest), "safe");
+    const outside = path.join(parent, "outside.md");
+    await writeFile(outside, "SYNTHETIC_EXTERNAL_CANARY");
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let closeSpy: ReturnType<typeof vi.spyOn> | undefined;
+    let readSpy: ReturnType<typeof vi.spyOn> | undefined;
+    vi.mocked(open).mockImplementationOnce(async (_file, flags, mode) => {
+      const handle = await actual.open(outside, flags, mode);
       closeSpy = vi.spyOn(handle, "close");
       readSpy = vi.spyOn(handle, "read");
       return handle;

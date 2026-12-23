@@ -856,7 +856,7 @@
   applyLanguage(currentLang);
 
   if (typeof fetch === "function") {
-    fetch("./release-manifest.json")
+    fetch(document.documentElement.dataset.manifest)
       .then((res) => (res && res.ok ? res.json() : null))
       .then((manifest) => {
         const nextVersion = normalizeVersionTag(manifest && manifest.version);

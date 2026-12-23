@@ -1,5 +1,7 @@
 # Project Status
 
+> **Pending security candidate (2026-12-23):** WebUI SSE resource bounds, based on merged PR #46, `main` at `0f50153125f706e1738fe2b9950cc9c84e29a8c0` (tree `da1fc9a7526919007a80fa38fb2785610e785820`); related HTTP rate isolation is already merged in PR #45. WebUI now proposes 16 active streams, 429 overflow, backpressure disconnect and shutdown cleanup. Pending independent review and native Windows CI; no release or deployment implied.
+
 ## Verified Repository Snapshot (`main`)
 
 - **Verified base `main` commit:** `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` (tree `d703bd6973a7116efc4c63c30cdcb5caa69c57ec`, PR #40 merged)

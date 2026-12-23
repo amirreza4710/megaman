@@ -1,5 +1,7 @@
 # Project State
 
+> **Pending security candidate (2026-12-23):** WebUI SSE resource bounds, based on merged PR #46, `main` at `0f50153125f706e1738fe2b9950cc9c84e29a8c0` (tree `da1fc9a7526919007a80fa38fb2785610e785820`); related HTTP rate isolation is already merged in PR #45. WebUI now proposes 16 active streams, 429 overflow, backpressure disconnect and shutdown cleanup. Pending independent review and native Windows CI; no release or deployment implied.
+
 > Verified against `main` @ `9c1aac3b9c74b361e4ecfe7ae89463d5529f386f` (tree `d703bd6973a7116efc4c63c30cdcb5caa69c57ec`, PR #40 merged).
 > Delivery distinction: **Source `main`** (package config `v0.2.6`: 11 stdio tools, 6 authenticated HTTP tools; CI `51217505802`, Security `51217505662`, Pages `51217505683` green) | **Published npm registry `v0.2.6`** (`gitHead 1929484fe2ff2390deb7eb4095993af3a01d6807`: 9 tools; does **not** include packaged `SOUL.md`, CodeGraph, or authenticated HTTP) | **Remote HTTP/SSE**: production deployment not independently verified.
 

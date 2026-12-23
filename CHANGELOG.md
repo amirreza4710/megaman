@@ -26,6 +26,7 @@ Full release notes (auto-generated from commits) are available on
 - Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
+- Bound loopback WebUI SSE to 16 active streams, reject excess clients with HTTP 429, disconnect backpressured clients, and close streams on shutdown.
 - Enforced symlink-safe canonical workspace containment across `TelemetryEventBus` (with Windows-compatible `ftruncateSync`), rule sync, `read_megaman_doc`, WebUI file API (rejecting symlinks, secrets, and `.git` paths), and RAG stores, plus serialized Windows vector store commits.
 - Restrict approval-gated sync to ordinary repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates (direct source pulls may not update remote-tracking refs). Reject inherited repository/SSH selectors, linked worktrees, and unsupported transports; private/custom profiles require separately reviewed manual Git.
 - Isolate sync from inherited global and injected Git configuration with a temporary empty regular config file (POSIX and Windows compatible, replacing the initial Windows null-device approach that failed Windows CI); global credential helpers, URL rewrites, LFS/checkout filters, line-ending settings, and `safe.directory` no longer apply to the tool. Nonstandard/auth-dependent workflows require a reviewed manual flow; ordinary Git configuration is not changed.

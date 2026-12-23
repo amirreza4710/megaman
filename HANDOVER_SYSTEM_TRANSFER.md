@@ -1,4 +1,6 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
+
+> **Pending security candidate (2026-12-23):** WebUI SSE resource bounds, based on merged PR #46, `main` at `0f50153125f706e1738fe2b9950cc9c84e29a8c0` (tree `da1fc9a7526919007a80fa38fb2785610e785820`); related HTTP rate isolation is already merged in PR #45. WebUI now proposes 16 active streams, 429 overflow, backpressure disconnect and shutdown cleanup. Pending independent review and native Windows CI; no release or deployment implied.
 - **معمار سیستم و ارکستراتور کلان:** `<نام معمار>` («مهندس جان» / Megaman)
 - **تاریخ و ساعت ثبت سند:** `2026-12-23` (بازبینی‌شده بر پایهٔ `main` @ `9c1aac3b`)
 - **وضعیت سیستمی:** `main @ 9c1aac3b9c74b361e4ecfe7ae89463d5529f386f (tree d703bd69) — PR #38/#39/#40 merged; CI/Security/Pages green; source main package config v0.2.6 (11 stdio / 6 HTTP tools) vs published npm registry v0.2.6 (gitHead 1929484f, 9 tools, no SOUL/CodeGraph/HTTP); Remote HTTP/SSE production deployment not independently verified`

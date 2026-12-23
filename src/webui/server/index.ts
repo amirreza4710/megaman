@@ -125,6 +125,7 @@ export async function startSecureWebUiServer(workspaceRoot: string, port = 4710)
       new Promise<void>((resolve, reject) => {
         unsubscribeTelemetry();
         server.close((err) => (err ? reject(err) : resolve()));
+        sse.close();
       }),
   };
 }

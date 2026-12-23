@@ -29,6 +29,34 @@ function rawRequest(port: number, reqPath: string, headers: Record<string, strin
 }
 
 describe("Megaman Secure WebUI Server", () => {
+  it("bounds live SSE clients, keeps health available, and closes active streams on shutdown", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-sse-"));
+    tmpDirs.push(tmp);
+    const srv = await startSecureWebUiServer(tmp, 0);
+    const requests: http.ClientRequest[] = [];
+    try {
+      for (let i = 0; i < 16; i++) {
+        const status = await new Promise<number>((resolve, reject) => {
+          const req = http.get({ host: "127.0.0.1", port: srv.port, path: "/api/events", agent: false }, (res) => {
+            res.resume();
+            resolve(res.statusCode ?? 0);
+          });
+          requests.push(req);
+          req.on("error", reject);
+        });
+        expect(status).toBe(200);
+      }
+      const overflow = await rawRequest(srv.port, "/api/events");
+      expect(overflow.status).toBe(429);
+      expect((await rawRequest(srv.port, "/api/health")).status).toBe(200);
+      // Do not close the clients ourselves before shutdown.
+      await srv.close();
+    } finally {
+      for (const req of requests) req.destroy();
+      if (srv.server.listening) await srv.close();
+    }
+  });
+
   it("blocks DNS rebinding (evil.com Host) and Path Traversal with 403", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "megaman-ui-"));
     tmpDirs.push(tmp);

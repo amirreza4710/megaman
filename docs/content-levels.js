@@ -1,4 +1,4 @@
-/* Synced with v0.2.6 release-manifest.json — Unified 3-Level Explorer Hub */
+/* Aligned with release-manifest.json (published npm vs main / source preview) — Unified 3-Level Explorer Hub */
 window.MEGAMAN_LEVELS = {
   en: {
     sectionTitle: "Explore by Technical Depth",
@@ -11,7 +11,7 @@ window.MEGAMAN_LEVELS = {
     levels: {
       beginner: {
         headline: "One Shared Rulebook Across AI Tools — Without Repeating Setup",
-        lead: "Keep project conventions in `BOOT.md` and `AGENTS.md` so connected AI tools can read the same canonical instructions on demand.",
+        lead: "Serve allowlisted docs like `BOOT.md` via `read_megaman_doc` and keep workspace repository rules in `AGENTS.md` so connected AI tools stay aligned.",
         takeaways: [
           "Local-First Stdio & WebUI",
           "Obsidian-Style Local Vault",
@@ -84,18 +84,18 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "11 MCP Tools, Local RAG, Code Graph & Defense-in-Depth",
-        lead: "Built with SSDLC discipline: 11 schema-validated MCP tools, local vector indexing in `.megaman/vectors/`, explicit approval on `sync_megaman_branch`, and OIDC npm provenance.",
+        headline: "9 npm Tools + main Preview (11 stdio & 6 auth HTTP, CodeGraph)",
+        lead: "Published npm ships 9 schema-validated MCP tools (`Node 22+`), local RAG in `.megaman/vectors/`, and approval-gated `sync_megaman_branch`. Current `main` / source preview (unreleased on npm) adds 2 CodeGraph tools (`11 stdio` total, `Node 22.13+`), `6 auth HTTP` tools, and packaged `SOUL.md`.",
         takeaways: [
-          "11 Schema-Validated MCP Tools",
-          "Local RAG + Code Graph Lookups",
-          "STRIDE Threat Model · OIDC Provenance"
+          "9 Published npm MCP Tools (Node 22+)",
+          "main Preview: 11 stdio + 6 auth HTTP",
+          "CodeGraph SQLite Requires Node 22.13+"
         ],
         cards: [
           {
-            tag: "11-Tool MCP Suite",
-            title: "Complete 11-Tool MCP Surface",
-            body: "All capabilities from `release-manifest.json` are exposed as Zod-validated MCP tools (`sync_megaman_branch` requires explicit approval):",
+            tag: "npm (9) + main Preview (11 stdio)",
+            title: "Published npm vs main MCP Surface",
+            body: "The first 9 Zod-validated tools ship in published npm (`sync_megaman_branch` requires approval). `codegraph_lookup` and `codegraph_blast_radius` (`11 stdio` total) plus `6 auth HTTP` tools are `main` / source preview (unreleased on npm):",
             chips: [
               "read_megaman_doc",
               "sync_megaman_branch",
@@ -109,18 +109,18 @@ window.MEGAMAN_LEVELS = {
               "codegraph_lookup",
               "codegraph_blast_radius"
             ],
-            footer: "11 Tools · 1 Approval-Gated"
+            footer: "9 npm · 11 stdio / 6 auth HTTP (main)"
           },
           {
-            tag: "Local RAG & Graph",
-            title: "Incremental Local Indexing & Code Graph",
-            body: "Local vector index in `.megaman/vectors/` with incremental re-indexing for modified `.md` files, deduplicated neighbors, and auxiliary `codegraph_lookup` / `codegraph_blast_radius`.",
-            footer: ".megaman/vectors/ · Local-First"
+            tag: "Local RAG & CodeGraph Preview",
+            title: "Local RAG (npm) & CodeGraph SQLite (main, Node 22.13+)",
+            body: "Local vector index in `.megaman/vectors/` with incremental `.md` re-indexing ships in npm (`Node 22+`). CodeGraph SQLite (`codegraph_lookup` / `codegraph_blast_radius`) is a `main` / source preview requiring `Node 22.13+`.",
+            footer: "Node 22+ Baseline · Node 22.13+ CodeGraph"
           },
           {
             tag: "Security Controls",
-            title: "Hardened Local WebUI & Approval Boundaries",
-            body: "WebUI binds to `127.0.0.1` with dynamic `Host`/`Origin` DNS-rebinding guards, `.md` path-traversal checks, strict `CSP`, and zero external CDNs. Remote HTTP MCP deployments require network access and explicit auth controls.",
+            title: "Hardened Local WebUI & main Auth HTTP Preview",
+            body: "Local WebUI binds to `127.0.0.1` with `Host`/`Origin` DNS-rebinding guards, `.md` path-traversal checks, strict `CSP`, and zero external CDNs. Authenticated HTTP transport (`6 auth HTTP` tools) and packaged `SOUL.md` are `main` / source preview (unreleased on npm).",
             footer: "STRIDE · Abuse Cases · OIDC"
           }
         ],
@@ -143,7 +143,7 @@ window.MEGAMAN_LEVELS = {
     levels: {
       beginner: {
         headline: "یک دفترچه قوانین مشترک برای ابزارهای هوش مصنوعی — بدون تکرار مداوم",
-        lead: "قراردادهای پروژه را در `BOOT.md` و `AGENTS.md` نگه دارید تا ابزارهای متصل در صورت نیاز از یک منبع مرجع بخوانند.",
+        lead: "مستندات مجاز مانند `BOOT.md` را از طریق `read_megaman_doc` ارائه دهید و قوانین مخزن را در `AGENTS.md` نگه دارید تا ابزارهای متصل همسو بمانند.",
         takeaways: [
           "اجرای محلی‌محور Stdio و WebUI",
           "خزانه بصری شبیه Obsidian",
@@ -216,18 +216,18 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "۱۱ ابزار MCP، موتور RAG محلی، گراف کد و دفاع چندلایه",
-        lead: "طراحی‌شده با استاندارد SSDLC: ۱۱ ابزار MCP اعتبارسنجی‌شده با اسکیما، ایندکس محلی در `.megaman/vectors/`، تأیید صریح روی `sync_megaman_branch` و امضای `OIDC`.",
+        headline: "۹ ابزار npm + پیش‌نمایش main (۱۱ ابزار stdio و ۶ HTTP احرازهویت‌شده، CodeGraph)",
+        lead: "نسخه منتشرشده npm شامل ۹ ابزار MCP معتبر با اسکیما (`Node 22+`)، موتور RAG محلی در `.megaman/vectors/` و تأیید صریح روی `sync_megaman_branch` است. پیش‌نمایش شاخه `main` / سورس (هنوز در npm منتشر نشده) ۲ ابزار CodeGraph (جمعاً `11 stdio`، نیازمند `Node 22.13+`)، `6 auth HTTP` و `SOUL.md` بسته‌بندی‌شده را اضافه می‌کند.",
         takeaways: [
-          "۱۱ ابزار MCP معتبر با اسکیما",
-          "RAG محلی + پرس‌وجوی گراف کد",
-          "مدل تهدید STRIDE · اصالت OIDC"
+          "۹ ابزار منتشرشده در npm (Node 22+)",
+          "پیش‌نمایش main: ۱۱ stdio + ۶ HTTP احرازهویت‌شده",
+          "CodeGraph SQLite نیازمند Node 22.13+"
         ],
         cards: [
           {
-            tag: "مجموعه ۱۱ ابزار MCP",
-            title: "سطح کامل ۱۱ ابزار MCP",
-            body: "تمام ابزارهای ثبت‌شده در `release-manifest.json` با اعتبارسنجی Zod ارائه می‌شوند (`sync_megaman_branch` نیازمند تأیید صریح است):",
+            tag: "npm (۹) + پیش‌نمایش main (۱۱ stdio)",
+            title: "تفاوت نسخه منتشرشده npm و پیش‌نمایش main",
+            body: "۹ ابزار اول در نسخه منتشرشده npm قرار دارند (`sync_megaman_branch` نیازمند تأیید است). ابزارهای `codegraph_lookup` و `codegraph_blast_radius` (جمعاً `11 stdio`) و همچنین `6 auth HTTP` پیش‌نمایش شاخه `main` / سورس هستند (هنوز در npm منتشر نشده‌اند):",
             chips: [
               "read_megaman_doc",
               "sync_megaman_branch",
@@ -241,18 +241,18 @@ window.MEGAMAN_LEVELS = {
               "codegraph_lookup",
               "codegraph_blast_radius"
             ],
-            footer: "۱۱ ابزار · ۱ ابزار نیازمند تأیید"
+            footer: "۹ npm · ۱۱ stdio / ۶ HTTP (main)"
           },
           {
-            tag: "RAG محلی و گراف کد",
-            title: "ایندکس افزایشی محلی و گراف کد",
-            body: "ذخیره بردارها در `.megaman/vectors/` با بازایندکس افزایشی فایل‌های `.md` تغییریافته، همسایه‌های بدون تکرار و ابزارهای کمکی `codegraph_lookup` و `codegraph_blast_radius`.",
-            footer: ".megaman/vectors/ · محلی‌محور"
+            tag: "RAG محلی و پیش‌نمایش CodeGraph",
+            title: "RAG محلی (npm) و CodeGraph SQLite (main، Node 22.13+)",
+            body: "ذخیره بردارها در `.megaman/vectors/` با بازایندکس افزایشی فایل‌های `.md` در npm (`Node 22+`) موجود است. موتور CodeGraph SQLite (`codegraph_lookup` و `codegraph_blast_radius`) پیش‌نمایش شاخه `main` / سورس است و به `Node 22.13+` نیاز دارد.",
+            footer: "پایه Node 22+ · CodeGraph نیازمند Node 22.13+"
           },
           {
             tag: "کنترل‌های امنیتی",
-            title: "رابط وب محلی سخت‌سازی‌شده و مرزهای تأیید",
-            body: "رابط وب مقید به `127.0.0.1` با محافظ `Host`/`Origin` در برابر DNS Rebinding، محدودیت مسیر `.md`، سیاست سخت‌گیرانه `CSP` و بدون CDN خارجی. استقرار ریموت HTTP نیازمند شبکه و احراز هویت صریح است.",
+            title: "رابط وب محلی سخت‌سازی‌شده و پیش‌نمایش HTTP احرازهویت‌شده",
+            body: "رابط وب محلی مقید به `127.0.0.1` با محافظ `Host`/`Origin`، محدودیت مسیر `.md`، سیاست `CSP` و بدون CDN خارجی در npm عرضه می‌شود. ترنسپورت HTTP احرازهویت‌شده (`6 auth HTTP`) و `SOUL.md` بسته‌بندی‌شده پیش‌نمایش `main` / سورس هستند (هنوز در npm منتشر نشده‌اند).",
             footer: "STRIDE · تست‌های سوءاستفاده · OIDC"
           }
         ],
@@ -275,7 +275,7 @@ window.MEGAMAN_LEVELS = {
     levels: {
       beginner: {
         headline: "دفتر قواعد مشترك عبر أدوات الذكاء الاصطناعي — دون تكرار الإعداد",
-        lead: "احتفظ بقواعد المشروع في `BOOT.md` و`AGENTS.md` حتى تقرأ الأدوات المتصلة نفس التعليمات المرجعية عند الطلب.",
+        lead: "وفّر المستندات المسموح بها مثل `BOOT.md` عبر `read_megaman_doc` واحتفظ بقواعد المستودع في `AGENTS.md` لتبقى الأدوات المتصلة متوافقة.",
         takeaways: [
           "تشغيل محلي أولاً Stdio وWebUI",
           "خزنة مرئية بأسلوب Obsidian",
@@ -348,18 +348,18 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "١١ أداة MCP ومحرك RAG محلي ورسم الشيفرة ودفاع متعدد الطبقات",
-        lead: "مصمم بانضباط SSDLC: ١١ أداة MCP محققة بالمخطط، وفهرسة متجهات محلية في `.megaman/vectors/`، وموافقة صريحة على `sync_megaman_branch`، ومصدر موثوق `OIDC`.",
+        headline: "٩ أدوات npm + معاينة main (١١ stdio و٦ HTTP موثّقة، CodeGraph)",
+        lead: "يضم إصدار npm المنشور ٩ أدوات MCP محققة بالمخطط (`Node 22+`) ومحرك RAG محلي في `.megaman/vectors/` وموافقة صريحة على `sync_megaman_branch`. أما معاينة فرع `main` / المصدر (غير منشورة على npm بعد) فتضيف أداتي CodeGraph (بإجمالي `11 stdio`، يتطلب `Node 22.13+`) و`6 auth HTTP` وملف `SOUL.md` المضمّن.",
         takeaways: [
-          "١١ أداة MCP محققة بالمخطط",
-          "RAG محلي + استعلامات رسم الشيفرة",
-          "نموذج تهديد STRIDE · موثوقية OIDC"
+          "٩ أدوات MCP منشورة على npm (Node 22+)",
+          "معاينة main: ١١ stdio + ٦ HTTP موثّقة",
+          "CodeGraph SQLite يتطلب Node 22.13+"
         ],
         cards: [
           {
-            tag: "حزمة ١١ أداة MCP",
-            title: "سطح ١١ أداة MCP الكامل",
-            body: "جميع الأدوات المعرّفة في `release-manifest.json` متاحة مع تحقق Zod (تتطلب `sync_megaman_branch` موافقة صريحة):",
+            tag: "npm (٩) + معاينة main (١١ stdio)",
+            title: "إصدار npm المنشور مقابل معاينة main",
+            body: "الأدوات الـ ٩ الأولى متوفرة في إصدار npm المنشور (تتطلب `sync_megaman_branch` موافقة صريحة). أما `codegraph_lookup` و`codegraph_blast_radius` (بإجمالي `11 stdio`) و`6 auth HTTP` فهي معاينة لفرع `main` / المصدر (غير منشورة على npm بعد):",
             chips: [
               "read_megaman_doc",
               "sync_megaman_branch",
@@ -373,18 +373,18 @@ window.MEGAMAN_LEVELS = {
               "codegraph_lookup",
               "codegraph_blast_radius"
             ],
-            footer: "١١ أداة · أداة واحدة تتطلب موافقة"
+            footer: "٩ npm · ١١ stdio / ٦ HTTP (main)"
           },
           {
-            tag: "RAG محلي ورسم الشيفرة",
-            title: "فهرسة محلية تدريجية ورسم الشيفرة",
-            body: "فهرس متجهات محلي في `.megaman/vectors/` مع إعادة فهرسة تدريجية لملفات `.md` المعدّلة، وجيران بدون تكرار، وأداتي `codegraph_lookup` و`codegraph_blast_radius`.",
-            footer: ".megaman/vectors/ · محلي أولاً"
+            tag: "RAG محلي ومعاينة CodeGraph",
+            title: "RAG محلي (npm) وCodeGraph SQLite (main، Node 22.13+)",
+            body: "فهرس المتجهات المحلي في `.megaman/vectors/` مع إعادة الفهرسة التدريجية لملفات `.md` متاح في npm (`Node 22+`). أما CodeGraph SQLite (`codegraph_lookup` و`codegraph_blast_radius`) فهو معاينة لفرع `main` / المصدر ويتطلب `Node 22.13+`.",
+            footer: "الأساس Node 22+ · CodeGraph يتطلب Node 22.13+"
           },
           {
             tag: "الضوابط الأمنية",
-            title: "واجهة ويب محلية محصّنة وحدود الموافقة",
-            body: "ترتبط الواجهة بـ `127.0.0.1` مع حماية ديناميكية ضد DNS Rebinding على `Host`/`Origin`، وحماية اجتياز المسار لملفات `.md`، وسياسة `CSP` صارمة، وبدون CDN خارجي. تعتمد عمليات النشر البعيدة عبر HTTP على الشبكة وضوابط المصادقة.",
+            title: "واجهة ويب محلية محصّنة ومعاينة HTTP الموثّقة في main",
+            body: "ترتبط الواجهة المحلية بـ `127.0.0.1` مع حماية `Host`/`Origin` ضد DNS Rebinding وفحص مسار `.md` وسياسة `CSP` صارمة وبدون CDN خارجي. أما نقل HTTP الموثّق (`6 auth HTTP`) و`SOUL.md` المضمّن فهما معاينة لفرع `main` / المصدر (غير منشورة على npm بعد).",
             footer: "STRIDE · حالات إساءة الاستخدام · OIDC"
           }
         ],

@@ -210,19 +210,22 @@
     const titles = {
       en: {
         title: "Live Release Timeline",
-        tools: "MCP Tools",
+        sourcePrefix: "Source",
+        tools: "main stdio Tools",
         cli: "CLI Commands",
         local: "Local-First / Zero CDN"
       },
       fa: {
         title: "تایم‌لاین زنده نسخه‌ها",
-        tools: "ابزار MCP",
+        sourcePrefix: "منبع",
+        tools: "ابزار stdio (main)",
         cli: "فرمان CLI",
         local: "محلی‌محور / بدون CDN"
       },
       ar: {
         title: "الجدول الزمني المباشر للإصدارات",
-        tools: "أداة MCP",
+        sourcePrefix: "المصدر",
+        tools: "أداة stdio (main)",
         cli: "أمر CLI",
         local: "محلي أولاً / بدون CDN"
       }
@@ -231,7 +234,7 @@
     const top = el("div", "timeline-header");
     top.appendChild(el("h2", "section-title", titles.title));
     const stats = el("div", "timeline-stats");
-    stats.appendChild(el("span", "stat-pill stat-version", "v" + manifest.version));
+    stats.appendChild(el("span", "stat-pill stat-version", titles.sourcePrefix + " v" + manifest.version));
     stats.appendChild(el("span", "stat-pill", manifest.toolCount + " " + titles.tools));
     stats.appendChild(
       el("span", "stat-pill", (manifest.cliCommands ? manifest.cliCommands.length : 6) + " " + titles.cli)

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
+import { WHITELISTED_DOCS } from "../../src/security/pathValidator.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const DOCS_DIR = path.join(ROOT, "docs");
@@ -72,7 +74,7 @@ describe("Public Landing Page (docs/)", () => {
   it("preserves release metadata markers, mount points, and manifest tool alignment", () => {
     const vTag = `v${manifest.version}`;
     expect(html).toContain(`<span class="brand-tag">${vTag}</span>`);
-    expect(html).toContain(`npm (${vTag})`);
+    expect(html).toContain("npm (latest)");
     expect(html).toContain('id="levels-showcase"');
     expect(html).toContain('id="live-changelog"');
     expect(html).toContain('id="setup-prompt"');
@@ -108,5 +110,160 @@ describe("Public Landing Page (docs/)", () => {
     expect(css).toContain(":focus-visible");
     expect(css).toContain("outline:");
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+
+  it("contains no hardcoded semver in docs/landing.js and dynamically renders bumped source versions across EN, FA, and AR", async () => {
+    expect(landingJs).not.toContain("v0.2.6");
+    expect(landingJs).not.toContain("0.2.6");
+    expect(landingJs).not.toMatch(/\bv\d+\.\d+\.\d+\b/);
+
+    type FakeEl = {
+      tag: string;
+      textContent: string;
+      attrs: Record<string, string>;
+      classes: Set<string>;
+      listeners: Record<string, Array<() => void>>;
+      getAttribute: (name: string) => string | null;
+      setAttribute: (name: string, val: string) => void;
+      addEventListener: (event: string, fn: () => void) => void;
+      classList: {
+        toggle: (cls: string, force?: boolean) => void;
+        add: (cls: string) => void;
+        remove: (cls: string) => void;
+      };
+      replaceChildren: (...nodes: unknown[]) => void;
+      appendChild: (node: unknown) => void;
+    };
+
+    const makeEl = (tag: string, attrs: Record<string, string> = {}, text = ""): FakeEl => {
+      const classes = new Set<string>();
+      const listeners: Record<string, Array<() => void>> = {};
+      return {
+        tag,
+        textContent: text,
+        attrs: { ...attrs },
+        classes,
+        listeners,
+        getAttribute(name: string) {
+          return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+        },
+        setAttribute(name: string, val: string) {
+          this.attrs[name] = String(val);
+        },
+        addEventListener(event: string, fn: () => void) {
+          if (!listeners[event]) listeners[event] = [];
+          listeners[event].push(fn);
+        },
+        classList: {
+          toggle(cls: string, force?: boolean) {
+            if (force === undefined) {
+              if (classes.has(cls)) classes.delete(cls);
+              else classes.add(cls);
+            } else if (force) {
+              classes.add(cls);
+            } else {
+              classes.delete(cls);
+            }
+          },
+          add(cls: string) {
+            classes.add(cls);
+          },
+          remove(cls: string) {
+            classes.delete(cls);
+          },
+        },
+        replaceChildren() {},
+        appendChild() {},
+      };
+    };
+
+    const brandTag = makeEl("span", { class: "brand-tag" }, "v0.3.0");
+    const heroBadge = makeEl("span", { "data-i18n": "heroBadge" });
+    const footerLicense = makeEl("div", { "data-i18n": "footerLicense" });
+    const langBtns = ["en", "fa", "ar"].map((lang) => makeEl("button", { class: "lang-btn", "data-lang": lang }));
+
+    const docStub = {
+      documentElement: { lang: "en", dir: "ltr" },
+      title: "",
+      querySelector(selector: string) {
+        return selector === ".brand-tag" ? brandTag : null;
+      },
+      querySelectorAll(selector: string) {
+        if (selector === "[data-i18n]") return [heroBadge, footerLicense];
+        if (selector === ".lang-btn") return langBtns;
+        return [];
+      },
+      getElementById() {
+        return null;
+      },
+      createElement(tag: string) {
+        return makeEl(tag);
+      },
+    };
+
+    let resolveFetch!: (val: { ok: boolean; json: () => Promise<{ version: string }> }) => void;
+    const fetchPromise = new Promise<{ ok: boolean; json: () => Promise<{ version: string }> }>((resolve) => {
+      resolveFetch = resolve;
+    });
+
+    vm.runInNewContext(landingJs, {
+      document: docStub,
+      requestAnimationFrame: (cb: () => void) => cb(),
+      fetch: () => fetchPromise,
+      setTimeout,
+    });
+
+    for (const [idx, expectedDir] of (["ltr", "rtl", "rtl"] as const).entries()) {
+      langBtns[idx].listeners.click?.forEach((fn) => fn());
+      expect(docStub.documentElement.dir).toBe(expectedDir);
+      expect(heroBadge.textContent).toContain("v0.3.0");
+      expect(footerLicense.textContent).toContain("v0.3.0");
+      expect(heroBadge.textContent).not.toContain("{version}");
+      expect(footerLicense.textContent).not.toContain("{version}");
+    }
+
+    // Also verify runtime release-manifest.json fetch updates version dynamically
+    resolveFetch({ ok: true, json: async () => ({ version: "0.4.0" }) });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(brandTag.textContent).toBe("v0.4.0");
+    expect(heroBadge.textContent).toContain("v0.4.0");
+    expect(footerLicense.textContent).toContain("v0.4.0");
+  });
+
+  it("keeps read_megaman_doc citations aligned with WHITELISTED_DOCS and excludes AGENTS.md as a read_megaman_doc argument", () => {
+    expect(WHITELISTED_DOCS.has("BOOT.md")).toBe(true);
+    expect(WHITELISTED_DOCS.has("AGENTS.md")).toBe(false);
+
+    const invalidPatterns = [
+      /fetch\s+BOOT\.md\s+or\s+AGENTS\.md\s+[^.]*read_megaman_doc/i,
+      /queries\s+AGENTS\.md\s+via\s+read_megaman_doc/i,
+      /AGENTS\.md\s+را\s+با\s+read_megaman_doc/i,
+      /AGENTS\.md\s+عبر\s+read_megaman_doc/i,
+      /BOOT\.md\s+یا\s+AGENTS\.md\s+را\s+با\s+read_megaman_doc/i,
+      /BOOT\.md\s+أو\s+AGENTS\.md\s+[^.]*read_megaman_doc/i,
+    ];
+    for (const bundle of [html, landingJs, contentLevelsJs]) {
+      for (const pattern of invalidPatterns) {
+        expect(bundle).not.toMatch(pattern);
+      }
+    }
+  });
+
+  it("distinguishes published npm (9 tools) from main preview (11 stdio + 6 auth HTTP, SOUL.md, CodeGraph Node 22.13+) across EN, FA, and AR", () => {
+    expect(landingJs).toContain("npm: 9 tools");
+    expect(landingJs).toContain("npm: ۹ ابزار");
+    expect(landingJs).toContain("npm: ٩ أدوات");
+    expect(landingJs).toContain("Node 22.13+");
+    expect(landingJs).toContain("Node.js 22.13+");
+    expect(landingJs).toContain("6 auth HTTP");
+    expect(landingJs).toContain("main / Source Preview");
+    expect(landingJs).toContain("پیش‌نمایش main / سورس");
+    expect(landingJs).toContain("معاينة main / المصدر");
+
+    expect(contentLevelsJs).toContain("Node 22.13+");
+    expect(contentLevelsJs).toContain("6 auth HTTP");
+    expect(contentLevelsJs).toContain("9 Published npm MCP Tools");
+    expect(contentLevelsJs).toContain("۹ ابزار منتشرشده در npm");
+    expect(contentLevelsJs).toContain("٩ أدوات MCP منشورة على npm");
   });
 });

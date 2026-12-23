@@ -4,10 +4,17 @@ on:
     tags: ["v*.*.*"]
 permissions:
   contents: write
-  id-token: write
-  attestations: write
+concurrency:
+  group: github-release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
+  preflight:
+    if: ${{ !contains(github.ref_name, '-') }}
+    uses: ./.github/workflows/release-preflight.yml
+    permissions:
+      contents: read
   release:
+    needs: preflight
     name: GitHub Release + SBOM
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-24.04
@@ -15,11 +22,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@0a44ba7841725637a19e28fa30b79a866c81b0a6 # v4.0.4
         with:
-          node-version: "22"
+          node-version: "22.23.5"
           cache: "npm"
           registry-url: "https://registry.npmjs.org"
+      - name: Pin the same npm version as publish
+        run: npm install -g npm@11.21.3
+      - name: Verify tagged commit is on main
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
       - name: Verify tag matches package.json version
         run: |
           PKG_VERSION=$(node -p "require('./package.json').version")
@@ -35,9 +47,24 @@ jobs:
           npm run build
           npm test
       - name: Generate SBOM (CycloneDX)
-        run: npx --yes @cyclonedx/cyclonedx-npm --output-file sbom.cdx.json --output-format JSON
+        run: npm sbom --sbom-format cyclonedx --omit dev > sbom.cdx.json
       - name: Create tarball for release assets
-        run: npm pack --pack-destination .
+        run: |
+          npm pack --json --ignore-scripts --pack-destination .
+          npm run release:preflight -- --archive "./amirreza4710-megaman-mcp-${GITHUB_REF_NAME#v}.tgz"
+          sha256sum "./amirreza4710-megaman-mcp-${GITHUB_REF_NAME#v}.tgz" sbom.cdx.json > SHA256SUMS.txt
+      - name: Verify registry artifact before creating GitHub Release
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          for attempt in $(seq 1 30); do
+            PUBLISHED=$(npm view "@amirreza4710/megaman-mcp@$VERSION" version --registry=https://registry.npmjs.org 2>/dev/null || true)
+            if [ "$PUBLISHED" = "$VERSION" ]; then break; fi
+            sleep 20
+          done
+          test "$PUBLISHED" = "$VERSION"
+          mkdir -p /tmp/megaman-published
+          npm pack "@amirreza4710/megaman-mcp@$VERSION" --pack-destination /tmp/megaman-published
+          cmp "./amirreza4710-megaman-mcp-$VERSION.tgz" "/tmp/megaman-published/amirreza4710-megaman-mcp-$VERSION.tgz"
       - name: Create GitHub Release
         uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
         with:
@@ -78,11 +105,13 @@ jobs:
                 data: fs.readFileSync(tarball),
               });
             }
-            await github.rest.repos.uploadReleaseAsset({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              release_id: release.data.id,
-              name: 'sbom.cdx.json',
-              data: fs.readFileSync('sbom.cdx.json'),
-            });
+            for (const asset of ['sbom.cdx.json', 'SHA256SUMS.txt']) {
+              await github.rest.repos.uploadReleaseAsset({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                release_id: release.data.id,
+                name: asset,
+                data: fs.readFileSync(asset),
+              });
+            }
 

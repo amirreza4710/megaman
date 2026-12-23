@@ -109,7 +109,8 @@ async function indexWorkspaceUnlocked(
       }
     } catch (error) {
       if (error instanceof SecurityError) throw error;
-      // Skip unreadable file
+      // Never keep a disk-cached entry for a source we could not verify.
+      if (store.removeFile(relPath)) removed++;
     }
   }
 

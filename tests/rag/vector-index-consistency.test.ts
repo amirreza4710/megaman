@@ -1,10 +1,19 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VectorStore } from "../../src/rag/vectorStore.js";
 import { indexWorkspace } from "../../src/rag/indexer.js";
 import type { VectorIndexData } from "../../src/rag/types.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerRagTools } from "../../src/mcp/tools/rag-tools.js";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const original = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...original, open: vi.fn(original.open) };
+});
 
 describe("persisted vector index consistency", () => {
   let root: string;
@@ -16,7 +25,12 @@ describe("persisted vector index consistency", () => {
     store = (await indexWorkspace(root)).store;
     data = JSON.parse(await readFile(store.indexFile, "utf8")) as VectorIndexData;
   });
-  afterEach(async () => rm(root, { recursive: true, force: true }));
+  afterEach(async () => {
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    vi.mocked(open).mockReset();
+    vi.mocked(open).mockImplementation(actual.open);
+    await rm(root, { recursive: true, force: true });
+  });
 
   it("rejects orphaned chunks and rebuilds exclusively from workspace Markdown", async () => {
     const orphan = structuredClone(data.entries[0]);
@@ -64,6 +78,65 @@ describe("persisted vector index consistency", () => {
     wrongFile.files["real.md"].filePath = "other.md";
     await writeFile(store.indexFile, JSON.stringify(wrongFile));
     expect(await new VectorStore(root).load()).toBe(false);
+  });
+
+  it("re-derives source content even when the persisted file hash matches", async () => {
+    const genuine = structuredClone(data);
+    data.entries[0].chunk.content = "synthetic coherent canary";
+    // Owner, ID, dimensions and real file hash remain unchanged.
+    await writeFile(store.indexFile, JSON.stringify(data));
+    const rebuilt = await indexWorkspace(root);
+    expect(rebuilt.updated).toBe(1);
+    expect(rebuilt.store.search("synthetic coherent canary")[0]?.content).toBe(genuine.entries[0].chunk.content);
+    expect(JSON.parse(await readFile(store.indexFile, "utf8")).entries).toEqual(genuine.entries);
+  });
+
+  it("re-derives finite but forged embeddings and metadata links/tags", async () => {
+    const genuine = structuredClone(data);
+    data.entries[0].vector.fill(0);
+    data.files["real.md"].wikilinks = ["fabricated"];
+    data.files["real.md"].tags = ["fabricated"];
+    await writeFile(store.indexFile, JSON.stringify(data));
+    const rebuilt = await indexWorkspace(root);
+    expect(rebuilt.updated).toBe(1);
+    const persisted = JSON.parse(await readFile(store.indexFile, "utf8")) as VectorIndexData;
+    expect(persisted.entries).toEqual(genuine.entries);
+    expect(persisted.files["real.md"].wikilinks).toEqual(genuine.files["real.md"].wikilinks);
+    expect(persisted.files["real.md"].tags).toEqual(genuine.files["real.md"].tags);
+    expect((await indexWorkspace(root)).updated).toBe(0);
+  });
+
+  it("does not serve a cached note when the source cannot be read", async () => {
+    const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    vi.mocked(open).mockImplementation(async (file, flags, mode) => {
+      if (file === path.join(root, "real.md")) {
+        throw Object.assign(new Error("synthetic unreadable source"), { code: "EACCES" });
+      }
+      return actual.open(file, flags, mode);
+    });
+    const checked = await indexWorkspace(root);
+    expect(checked.removed).toBe(1);
+    expect(checked.store.search("actual note")).toEqual([]);
+    expect(JSON.parse(await readFile(store.indexFile, "utf8")).entries).toEqual([]);
+  });
+
+  it("returns source-derived content through the actual local MCP search tool", async () => {
+    data.entries[0].chunk.content = "synthetic coherent canary";
+    await writeFile(store.indexFile, JSON.stringify(data));
+    const server = new McpServer({ name: "test-megaman", version: "0.2.6" });
+    registerRagTools(server, root);
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    const client = new Client({ name: "test-client", version: "1.0.0" });
+    try {
+      await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+      const reply = await client.callTool({ name: "search_knowledge", arguments: { query: "Actual note" } });
+      const results = JSON.parse((reply.content[0] as { text: string }).text);
+      expect(reply.isError).not.toBe(true);
+      expect(results[0].content).toContain("Actual note.");
+      expect(results[0].content).not.toContain("synthetic coherent canary");
+    } finally {
+      await Promise.all([client.close(), server.close()]);
+    }
   });
 
   it("preserves valid cache and incremental index behavior", async () => {

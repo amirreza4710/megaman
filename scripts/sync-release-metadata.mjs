@@ -10,6 +10,7 @@
  *   node scripts/sync-release-metadata.mjs --check  # dry-run diff, exit 1 on drift
  */
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,7 +156,8 @@ function main() {
     cliCommands: CLI_COMMANDS,
     releases,
   };
-  writeOrCheck("docs/release-manifest.json", JSON.stringify(releaseManifest, null, 2) + "\n", drifted);
+  const manifestText = JSON.stringify(releaseManifest, null, 2) + "\n";
+  writeOrCheck("docs/release-manifest.json", manifestText, drifted);
 
   // 6. docs/index.html fallback version badges
   if (fs.existsSync(path.join(ROOT, "docs/index.html"))) {
@@ -165,6 +167,15 @@ function main() {
       .replace(/(npm\s*\()v\d+\.\d+\.\d+(\))/g, `$1${vTag}$2`)
       .replace(/(نسخه\s+)v\d+\.\d+\.\d+/g, `$1${vTag}`)
       .replace(/(الإصدار\s+)v\d+\.\d+\.\d+/g, `$1${vTag}`);
+    // Pages runs this same step. Hash the expected manifest even in --check mode.
+    for (const asset of ["landing.css", "landing.js", "content-levels.js", "release-translations.js", "release-ui.js", "release-manifest.json"]) {
+      const text = asset === "release-manifest.json" ? manifestText : readText(`docs/${asset}`);
+      const revision = createHash("sha256").update(text.replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
+      const url = `./${asset}`;
+      const pattern = new RegExp(`"${url.replaceAll(".", "[.]")}(?:[?]v=[a-f0-9]+)?"`, "g");
+      if (html.match(pattern)?.length !== 1) throw new Error(`Expected one landing reference to ${asset}`);
+      html = html.replace(pattern, `"${url}?v=${revision}"`);
+    }
     writeOrCheck("docs/index.html", html, drifted);
   }
 

@@ -293,7 +293,7 @@
 
   function init() {
     renderLevels();
-    fetch("./release-manifest.json")
+    fetch(document.documentElement.dataset.manifest)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data) {

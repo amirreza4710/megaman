@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -185,7 +186,7 @@ describe("Public Landing Page (docs/)", () => {
     const brand = makeEl("span", { "data-i18n": "brandName" });
     const cta = makeEl("a", { "data-i18n": "ctaSecondary" });
     const docStub = {
-      documentElement: { lang: "en", dir: "ltr" },
+      documentElement: { lang: "en", dir: "ltr", dataset: { manifest: "./release-manifest.json?v=fixture" } },
       title: "",
       querySelector(selector: string) {
         return selector === ".brand-tag" ? brandTag : null;
@@ -216,7 +217,10 @@ describe("Public Landing Page (docs/)", () => {
       },
       document: docStub,
       requestAnimationFrame: (cb: () => void) => cb(),
-      fetch: () => fetchPromise,
+      fetch: (url: string) => {
+        expect(url).toBe(docStub.documentElement.dataset.manifest);
+        return fetchPromise;
+      },
       setTimeout,
     });
 
@@ -319,7 +323,7 @@ describe("local release timeline", () => {
         expect(text.match(/\d+/g)).toEqual(item.match(/\d+/g));
       }
     }
-    expect(html).toContain('src="./release-translations.js"');
+    expect(html).toContain('src="./release-translations.js?v=');
     expect(html.indexOf("release-translations.js")).toBeLessThan(html.indexOf("release-ui.js"));
     expect(source).not.toContain(".innerHTML");
     expect(source).not.toMatch(/https?:\/\/[^`\s"]*(?:cdn|fonts\.)/i);
@@ -368,4 +372,19 @@ describe("landing language ownership", () => {
     }
     for (const key of keys) expect(strings.en[key], key).toBeTruthy();
   });
+});
+
+it("uses content revisions for every landing script, stylesheet and both manifest consumers", () => {
+  const refs = [...html.matchAll(/(?:src|href|data-manifest)="\.\/([\w-]+\.(?:css|json|js))([^"]*)"/g)];
+  expect(refs.map(([, name]) => name).sort()).toEqual([
+    "content-levels.js", "landing.css", "landing.js", "release-manifest.json", "release-translations.js", "release-ui.js",
+  ]);
+  for (const [, name, query] of refs) {
+    const content = fs.readFileSync(path.join(DOCS_DIR, name), "utf8").replace(/\r\n/g, "\n");
+    const hash = createHash("sha256").update(content).digest("hex");
+    expect(query, name).toBe("?v=" + hash.slice(0, 16));
+  }
+  for (const script of [landingJs, releaseUiJs]) {
+    expect(script).toContain("fetch(document.documentElement.dataset.manifest)");
+  }
 });

@@ -281,3 +281,40 @@ describe("Public Landing Page (docs/)", () => {
     expect(landingJs).not.toMatch(/\{version\}[^"\n]*npm/i);
   });
 });
+
+describe("local release timeline", () => {
+  const source = fs.readFileSync(path.join(DOCS_DIR, "release-translations.js"), "utf8");
+  const context = { window: { MEGAMAN_RELEASE_TEXT: {} as Record<string, Record<string, string>> } };
+  vm.runInNewContext(source, context);
+  const translations = context.window.MEGAMAN_RELEASE_TEXT;
+
+  it("covers every displayed English bullet and preserves literal code in both translations", () => {
+    const displayed = manifest.releases.slice(0, 6) as Array<{ sections: Record<string, string[]> }>;
+    const items = displayed.flatMap(release => Object.values(release.sections).flat());
+    const literals = (text: string) => text.match(/`[^`]+`/g) ?? [];
+    for (const item of items) {
+      for (const lang of ["fa", "ar"]) {
+        const text = translations[item]?.[lang];
+        expect(text, item).toMatch(/\p{Script=Arabic}/u);
+        expect(text).not.toBe(item);
+        expect(literals(text)).toEqual(literals(item));
+        expect(text.match(/\d+/g)).toEqual(item.match(/\d+/g));
+      }
+    }
+    expect(html).toContain('src="./release-translations.js"');
+    expect(html.indexOf("release-translations.js")).toBeLessThan(html.indexOf("release-ui.js"));
+    expect(source).not.toContain(".innerHTML");
+    expect(source).not.toMatch(/https?:\/\/[^`\s"]*(?:cdn|fonts\.)/i);
+    expect(html).toContain('data-i18n="terminalHeader"');
+    expect([...landingJs.matchAll(/terminalHeader:\s*"([^"]+)"/g)].map(m => m[1])).toEqual(["Terminal (Node.js 22+)", "ترمینال (Node.js 22+)", "الطرفية (Node.js 22+)"]);
+  });
+
+  it("ships the local variable RTL face with its license", () => {
+    const fonts = path.join(DOCS_DIR, "assets/fonts");
+    expect(css).toContain("--font-rtl: Vazirmatn,");
+    expect(css).toContain('url("./assets/fonts/Vazirmatn.woff2")');
+    expect(css).toContain("font-display: swap");
+    expect(fs.readFileSync(path.join(fonts, "Vazirmatn.woff2")).toString("ascii", 0, 4)).toBe("wOF2");
+    expect(fs.readFileSync(path.join(fonts, "OFL.txt"), "utf8")).toContain("SIL Open Font License, Version 1.1");
+  });
+});

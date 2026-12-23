@@ -207,6 +207,10 @@
     if (!root || !manifest) return;
 
     const lang = getLang();
+    const labels = {
+      fa: { Added: "افزوده‌ها", Changed: "تغییرات", Fixed: "رفع اشکال", Security: "امنیت" },
+      ar: { Added: "الإضافات", Changed: "التغييرات", Fixed: "الإصلاحات", Security: "الأمان" }
+    }[lang];
     const titles = {
       en: {
         title: "Live Release Timeline",
@@ -216,14 +220,14 @@
         local: "Local-First / Zero CDN"
       },
       fa: {
-        title: "تایم‌لاین زنده نسخه‌ها",
+        title: "تاریخچهٔ نسخه‌ها",
         sourcePrefix: "منبع",
         tools: "ابزار stdio (main)",
         cli: "فرمان CLI",
         local: "محلی‌محور / بدون CDN"
       },
       ar: {
-        title: "الجدول الزمني المباشر للإصدارات",
+        title: "سجلّ الإصدارات",
         sourcePrefix: "المصدر",
         tools: "أداة stdio (main)",
         cli: "أمر CLI",
@@ -244,10 +248,13 @@
 
     const list = el("div", "timeline-list");
     const releases = Array.isArray(manifest.releases) ? manifest.releases.slice(0, 6) : [];
+    const previous = new Map(Array.from(root.querySelectorAll("details[data-version]"),
+      card => [card.dataset.version, card.open]));
     releases.forEach((rel, idx) => {
       const details = document.createElement("details");
       details.className = "release-card";
-      if (idx === 0) details.open = true;
+      details.dataset.version = rel.version;
+      details.open = previous.get(rel.version) ?? (idx === 0);
 
       const summary = document.createElement("summary");
       summary.className = "release-summary";
@@ -261,10 +268,18 @@
         const items = sections[cat];
         if (!Array.isArray(items) || items.length === 0) continue;
         const group = el("div", "release-cat-group");
-        group.appendChild(el("span", "cat-pill cat-" + cat.toLowerCase(), cat));
+        group.appendChild(el("span", "cat-pill cat-" + cat.toLowerCase(), labels?.[cat] ?? cat));
         const ul = el("ul", "release-bullets");
         for (const item of items) {
-          ul.appendChild(el("li", "", item));
+          const li = el("li", "");
+          const translation = window.MEGAMAN_RELEASE_TEXT?.[item]?.[lang];
+          if (lang !== "en" && !translation) {
+            li.lang = "en";
+            li.dir = "ltr";
+            li.appendChild(el("span", "cat-pill", "English"));
+          }
+          appendFormattedText(li, translation || item);
+          ul.appendChild(li);
         }
         group.appendChild(ul);
         body.appendChild(group);

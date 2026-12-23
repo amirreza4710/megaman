@@ -1,4 +1,12 @@
 /* MegaMan Central Core — Self-Contained Landing Stylesheet (Zero CDN) */
+@font-face {
+  font-family: Vazirmatn;
+  src: url("./assets/fonts/Vazirmatn.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #070b14;
   --bg-deep: #050810;
@@ -33,7 +41,7 @@
   --radius-xs: 7px;
 
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-rtl: "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+  --font-rtl: Vazirmatn, "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
   --focus-ring: #00f0ff;
@@ -1356,6 +1364,18 @@ pre.json-block {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
+[dir="rtl"] .brand { letter-spacing: 0; }
+[dir="rtl"] .cat-pill { font-family: var(--font-rtl); text-transform: none; }
+[dir="rtl"] [data-i18n="terminalHeader"] { font-family: var(--font-rtl); }
+[dir="rtl"] .release-bullets { line-height: 1.95; }
+.release-bullets li + li { margin-block-start: 0.45rem; }
+.release-bullets code.ltr-inline { display: inline; white-space: normal; }
+.release-ver, .release-date { direction: ltr; unicode-bidi: isolate; }
+.release-summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+.release-summary::after { content: "+"; color: var(--cyan); }
+.release-card[open] > summary::after { content: "−"; }
+.release-date { margin-inline-start: auto; }
 
 /* Footer */
 footer {

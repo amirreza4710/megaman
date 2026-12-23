@@ -95,6 +95,7 @@
         "Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. Check the installed version before using these features.",
       setupTabPrompt: "AI-Assisted Prompt",
       setupTabCli: "1-Line Terminal",
+      terminalHeader: "Terminal (Node.js 22+)",
       setupTabJson: "Manual JSON Config",
       promptHeader: "Paste into Cursor, Claude Code, Antigravity, or VS Code",
       agentPromptText:
@@ -294,6 +295,7 @@
         "Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. پیش از استفاده، نسخهٔ نصب‌شده را بررسی کنید.",
       setupTabPrompt: "پرامپت کمکی AI",
       setupTabCli: "دستور تک‌خطی ترمینال",
+      terminalHeader: "ترمینال (Node.js 22+)",
       setupTabJson: "پیکربندی دستی JSON",
       promptHeader: "در Cursor، Claude Code، Antigravity یا VS Code جای‌گذاری کنید",
       agentPromptText:
@@ -493,6 +495,7 @@
         "Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. تحقّق من الإصدار المثبّت قبل استخدام هذه الميزات.",
       setupTabPrompt: "تثبيت عبر Prompt",
       setupTabCli: "سطر واحد في الطرفية",
+      terminalHeader: "الطرفية (Node.js 22+)",
       setupTabJson: "إعداد JSON يدوي",
       promptHeader: "انسخ وألصق في Cursor أو Claude Code أو Antigravity أو VS Code",
       agentPromptText:

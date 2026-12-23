@@ -66,6 +66,16 @@
 
 سیاست `search_knowledge` **fail-closed** است، نه warning-only: هر chunk مشکوک با `E_PROMPT_INJECTION` رد می‌شود و به مدل بازگردانده نمی‌شود. دلیل این انتخاب آن است که خروجی RAG مستقیماً به context مدل میزبان وارد می‌شود؛ warning بدون حذف محتوا، کنترل را بی‌اثر می‌کند. این اسکن یک کنترل دفاعی است و جایگزین بررسی منبع سند نیست.
 
+### WebUI SSE resource boundary
+
+The loopback-only `GET /api/events` endpoint accepts up to 16 concurrent
+streams per WebUI instance. Additional clients receive HTTP 429 and
+`Retry-After: 3`; closed streams release capacity. Backpressured streams
+are disconnected rather than accumulating pending response writes, and
+WebUI shutdown disconnects open SSE streams. This bounds SSE resource
+use, not all HTTP connections; local processes can still contend for the
+available slots. Do not expose the WebUI as a public service.
+
 ### محدودیت منابع RAG
 
 برای جلوگیری از مصرف کنترل‌نشدهٔ CPU، حافظه و دیسک، indexer سقف ۱۰٬۰۰۰ فایل Markdown، حداکثر ۱ MiB برای هر فایل و ۲۰ MiB برای کل pass را اعمال می‌کند. عبور از هر سقف با `E_RESOURCE_LIMIT` متوقف می‌شود. passهای هم‌زمان برای هر workspace با mutex سریالی می‌شوند و فایل index با write-then-rename ذخیره می‌شود.

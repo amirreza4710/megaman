@@ -1,18 +1,33 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { execFileSyncMock } = vi.hoisted(() => ({
+const { execFileSyncMock, homedirMock } = vi.hoisted(() => ({
   execFileSyncMock: vi.fn(),
+  homedirMock: vi.fn<() => string>(),
 }));
 
 vi.mock("node:child_process", () => ({
   execFileSync: execFileSyncMock,
 }));
 
+vi.mock("node:os", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:os")>();
+  const nodePath = await import("node:path");
+  const fallbackHome = nodePath.default.join(actual.tmpdir(), "megaman-test-unused-home");
+  return {
+    ...actual,
+    homedir: () => homedirMock() ?? fallbackHome,
+  };
+});
+
 import {
   checkForUpdate,
   compareSemver,
   fetchLatestVersion,
   isVersionBlocked,
+  MIN_SUPPORTED_VERSION,
   PACKAGE_NAME,
   runSelfUpdate,
   UPDATE_COMMAND,
@@ -330,5 +345,184 @@ describe("fetchLatestVersion timeout and timer cleanup", () => {
       settleBody?.();
       await promise;
     }
+  });
+});
+
+describe("checkForUpdate cache timestamp validity", () => {
+  const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  const FIXED_NOW = Date.UTC(2026, 5, 15, 12, 0, 0);
+  let tempHome = "";
+
+  function getSyntheticCachePath(): string {
+    return path.join(tempHome, ".megaman", "update-check.json");
+  }
+
+  function writeRawCache(contents: string): string {
+    const cachePath = getSyntheticCachePath();
+    mkdirSync(path.dirname(cachePath), { recursive: true });
+    writeFileSync(cachePath, contents, "utf8");
+    return cachePath;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(FIXED_NOW);
+    tempHome = mkdtempSync(path.join(tmpdir(), "megaman-update-cache-"));
+    homedirMock.mockReturnValue(tempHome);
+  });
+
+  afterEach(() => {
+    try {
+      if (tempHome) {
+        rmSync(tempHome, { recursive: true, force: true });
+      }
+    } finally {
+      tempHome = "";
+      homedirMock.mockReset();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    { label: "fresh now (age === 0)", checkedAt: FIXED_NOW },
+    { label: "just inside TTL (age === CACHE_TTL_MS - 1)", checkedAt: FIXED_NOW - (CACHE_TTL_MS - 1) },
+  ])("reuses valid cache without calling fetcher for $label", async ({ checkedAt }) => {
+    const initialBytes = JSON.stringify({ checkedAt, latestVersion: "0.2.9" });
+    const cachePath = writeRawCache(initialBytes);
+    const fetcher = vi.fn(async () => "0.3.1");
+
+    const res = await checkForUpdate("0.2.3", { fetcher });
+
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(res).toEqual({
+      currentVersion: "0.2.3",
+      latestVersion: "0.2.9",
+      isBlocked: false,
+      updateCommand: UPDATE_COMMAND,
+    });
+    expect(readFileSync(cachePath, "utf8")).toBe(initialBytes);
+  });
+
+  it.each([
+    {
+      label: "exact TTL (age === CACHE_TTL_MS)",
+      rawCache: JSON.stringify({ checkedAt: FIXED_NOW - CACHE_TTL_MS, latestVersion: "0.2.3" }),
+    },
+    {
+      label: "stale (age > CACHE_TTL_MS)",
+      rawCache: JSON.stringify({ checkedAt: FIXED_NOW - CACHE_TTL_MS - 1, latestVersion: "0.2.3" }),
+    },
+    {
+      label: "future +1ms (checkedAt = now + 1)",
+      rawCache: JSON.stringify({ checkedAt: FIXED_NOW + 1, latestVersion: "0.2.3" }),
+    },
+    {
+      label: "huge future timestamp",
+      rawCache: JSON.stringify({ checkedAt: FIXED_NOW + 365 * CACHE_TTL_MS, latestVersion: "0.2.3" }),
+    },
+    {
+      label: "numeric string checkedAt",
+      rawCache: JSON.stringify({ checkedAt: String(FIXED_NOW), latestVersion: "0.2.3" }),
+    },
+    {
+      label: "single-element array checkedAt",
+      rawCache: JSON.stringify({ checkedAt: [FIXED_NOW], latestVersion: "0.2.3" }),
+    },
+    {
+      label: "raw JSON 1e309 (Infinity)",
+      rawCache: `{"checkedAt":1e309,"latestVersion":"0.2.3"}`,
+    },
+    {
+      label: "missing checkedAt",
+      rawCache: JSON.stringify({ latestVersion: "0.2.3" }),
+    },
+    {
+      label: "null checkedAt",
+      rawCache: JSON.stringify({ checkedAt: null, latestVersion: "0.2.3" }),
+    },
+    {
+      label: "invalid latestVersion",
+      rawCache: JSON.stringify({ checkedAt: FIXED_NOW, latestVersion: "0.2.3-beta.1" }),
+    },
+    {
+      label: "malformed JSON",
+      rawCache: "{not-valid-json",
+    },
+  ])("ignores invalid/expired cache ($label), fetches once, returns newer version, and rewrites cache", async ({ rawCache }) => {
+    const cachePath = writeRawCache(rawCache);
+    const fetcher = vi.fn(async () => "0.3.1");
+
+    const res = await checkForUpdate("0.2.3", { fetcher });
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(res).toEqual({
+      currentVersion: "0.2.3",
+      latestVersion: "0.3.1",
+      isBlocked: false,
+      updateCommand: UPDATE_COMMAND,
+    });
+
+    const expectedBytes = JSON.stringify({ checkedAt: FIXED_NOW, latestVersion: "0.3.1" });
+    const writtenBytes = readFileSync(cachePath, "utf8");
+    expect(writtenBytes).toBe(expectedBytes);
+    const parsed = JSON.parse(writtenBytes) as { checkedAt: unknown; latestVersion: unknown };
+    expect(typeof parsed.checkedAt).toBe("number");
+    expect(parsed.checkedAt).toBe(FIXED_NOW);
+    expect(parsed.latestVersion).toBe("0.3.1");
+  });
+
+  it("preserves normal null result when cache is invalid and fetcher returns null", async () => {
+    const invalidBytes = JSON.stringify({ checkedAt: FIXED_NOW + 1000, latestVersion: "0.2.9" });
+    const cachePath = writeRawCache(invalidBytes);
+    const fetcher = vi.fn(async () => null);
+
+    const res = await checkForUpdate("0.2.3", { fetcher });
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(res).toBeNull();
+    expect(readFileSync(cachePath, "utf8")).toBe(invalidBytes);
+  });
+
+  it("preserves blocked result when cache is invalid and fetcher returns null", async () => {
+    const invalidBytes = `{"checkedAt":1e309,"latestVersion":"0.2.9"}`;
+    const cachePath = writeRawCache(invalidBytes);
+    const fetcher = vi.fn(async () => null);
+
+    const res = await checkForUpdate("0.2.2", { fetcher });
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(res).toEqual({
+      currentVersion: "0.2.2",
+      latestVersion: MIN_SUPPORTED_VERSION,
+      isBlocked: true,
+      updateCommand: UPDATE_COMMAND,
+    });
+    expect(readFileSync(cachePath, "utf8")).toBe(invalidBytes);
+  });
+
+  it("bypasses cache reads and writes when skipCache is true", async () => {
+    const freshBytes = JSON.stringify({ checkedAt: FIXED_NOW, latestVersion: "0.2.3" });
+    const cachePath = writeRawCache(freshBytes);
+    const fetcher = vi.fn(async () => "0.3.1");
+
+    const res = await checkForUpdate("0.2.3", { skipCache: true, fetcher });
+
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(res).toEqual({
+      currentVersion: "0.2.3",
+      latestVersion: "0.3.1",
+      isBlocked: false,
+      updateCommand: UPDATE_COMMAND,
+    });
+    expect(readFileSync(cachePath, "utf8")).toBe(freshBytes);
+
+    rmSync(cachePath, { force: true });
+    const fetcher2 = vi.fn(async () => "0.3.2");
+    const res2 = await checkForUpdate("0.2.3", { skipCache: true, fetcher: fetcher2 });
+
+    expect(fetcher2).toHaveBeenCalledTimes(1);
+    expect(res2?.latestVersion).toBe("0.3.2");
+    expect(existsSync(cachePath)).toBe(false);
   });
 });

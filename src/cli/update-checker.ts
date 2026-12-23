@@ -67,13 +67,22 @@ export async function checkForUpdate(
 
   if (!opts.skipCache) {
     try {
-      const cached = JSON.parse(readFileSync(cachePath, "utf8")) as CachedCheck;
+      const cached = JSON.parse(readFileSync(cachePath, "utf8")) as Partial<CachedCheck> | null;
       if (
-        Date.now() - cached.checkedAt < CACHE_TTL_MS &&
-        typeof cached.latestVersion === "string" &&
-        STRICT_SEMVER_RE.test(cached.latestVersion)
+        cached !== null &&
+        typeof cached === "object" &&
+        typeof cached.checkedAt === "number" &&
+        Number.isFinite(cached.checkedAt)
       ) {
-        latestVersion = cached.latestVersion;
+        const age = Date.now() - cached.checkedAt;
+        if (
+          0 <= age &&
+          age < CACHE_TTL_MS &&
+          typeof cached.latestVersion === "string" &&
+          STRICT_SEMVER_RE.test(cached.latestVersion)
+        ) {
+          latestVersion = cached.latestVersion;
+        }
       }
     } catch {
       // ignore missing or corrupt cache

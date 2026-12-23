@@ -27,10 +27,14 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
     async ({ query, topK }) => {
       try {
         assertNotSecret(query);
+        assertNoPromptInjection(query);
         const store = await ensureStore(rootDir);
         const results = store.search(query, topK ?? 5);
         for (const result of results) {
           assertNoPromptInjection(result.content);
+          assertNoPromptInjection(result.heading);
+          assertNoPromptInjection(result.filePath);
+          for (const link of result.wikilinks) assertNoPromptInjection(link);
         }
         return {
           content: [{ type: "text", text: JSON.stringify(results, null, 2) }],
@@ -51,9 +55,11 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
     async ({ notePath, topSemantic }) => {
       try {
         assertNotSecret(notePath);
+        assertNoPromptInjection(notePath);
         const normalizedNotePath = validateNotePath(notePath);
         const store = await ensureStore(rootDir);
         const related = store.getRelatedNotes(normalizedNotePath, topSemantic ?? 5);
+        for (const note of related) assertNoPromptInjection(note.filePath);
         return {
           content: [{ type: "text", text: JSON.stringify(related, null, 2) }],
         };

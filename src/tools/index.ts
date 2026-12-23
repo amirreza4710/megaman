@@ -190,6 +190,20 @@ export function resolveDocPath(docName: string, cwd = process.cwd()): string {
   return resolvedTarget;
 }
 
+/** Called only after git pull has completed; blocked output never implies rollback. */
+export function validateCompletedPullOutput(stdout: string): string {
+  const output = stdout || "ok";
+  try {
+    assertNoPromptInjection(output);
+  } catch (error) {
+    if (error instanceof SecurityError && (error.code === "E_PROMPT_INJECTION" || error.code === "E_RESOURCE_LIMIT")) {
+      throw new SecurityError(error.code, "Git pull completed but its output was blocked; the workspace may have changed. Inspect status before any retry.");
+    }
+    throw error;
+  }
+  return output;
+}
+
 export function registerTools(server: McpServer): void {
   const telemetry = new TelemetryEventBus(process.cwd());
 
@@ -324,17 +338,7 @@ export function registerTools(server: McpServer): void {
           ],
           gitOptions,
         );
-        const output = stdout || "ok";
-        try {
-          assertNoPromptInjection(output);
-        } catch (error) {
-          if (error instanceof SecurityError && error.code === "E_PROMPT_INJECTION") {
-            // The pull has already run. An error here is not a rollback.
-            throw new SecurityError("E_PROMPT_INJECTION", "Git pull completed but its output was blocked; the workspace may have changed. Inspect status before any retry.");
-          }
-          throw error;
-        }
-        return { content: [{ type: "text", text: output }] };
+        return { content: [{ type: "text", text: validateCompletedPullOutput(stdout) }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
       } finally {
@@ -355,6 +359,7 @@ export function registerTools(server: McpServer): void {
     async () => {
       try {
         const pkg = JSON.parse(await readFile(path.resolve(PACKAGE_ROOT, "package.json"), "utf8"));
+        assertNoPromptInjection(process.cwd());
         telemetry.emit({ type: "tool_call", source: "mcp", message: "get_project_status" });
         return {
           content: [
@@ -390,7 +395,9 @@ export function registerTools(server: McpServer): void {
       try {
         telemetry.emit({ type: "tool_call", source: "mcp", message: "check_rule_drift" });
         const report = await detectDrift({});
-        return { content: [{ type: "text", text: JSON.stringify(report, null, 2) }] };
+        const output = JSON.stringify(report, null, 2);
+        assertNoPromptInjection(output);
+        return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
       }
@@ -418,7 +425,9 @@ export function registerTools(server: McpServer): void {
             metadata: { count: conflicts.length },
           });
         }
-        return { content: [{ type: "text", text: JSON.stringify({ conflicts }, null, 2) }] };
+        const output = JSON.stringify({ conflicts }, null, 2);
+        assertNoPromptInjection(output);
+        return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
       }

@@ -115,7 +115,12 @@ export class RemoteKnowledge {
         assertNotSecret(query);
         assertNoPromptInjection(query);
         const matches = this.store.search(query, topK ?? 5);
-        for (const match of matches) assertNoPromptInjection(match.content);
+        for (const match of matches) {
+          assertNoPromptInjection(match.content);
+          assertNoPromptInjection(match.heading);
+          assertNoPromptInjection(match.filePath);
+          for (const link of match.wikilinks) assertNoPromptInjection(link);
+        }
         return json(matches);
       } catch (error) { return onError(error); }
     });
@@ -128,7 +133,9 @@ export class RemoteKnowledge {
       try {
         validateName(notePath);
         if (!this.docs.has(notePath)) throw new SecurityError("E_PATH_FORBIDDEN", "Document is not shared");
-        return json(this.store.getRelatedNotes(notePath, topSemantic ?? 5).filter(note => this.docs.has(note.filePath)));
+        const related = this.store.getRelatedNotes(notePath, topSemantic ?? 5).filter(note => this.docs.has(note.filePath));
+        for (const note of related) assertNoPromptInjection(note.filePath);
+        return json(related);
       } catch (error) { return onError(error); }
     });
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, lstatSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, rmSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { loadSoul, renderSoulContext } from "../../src/soul/soul-loader.js";
@@ -157,19 +157,27 @@ describe("SOUL architecture", () => {
   it("does not create or overwrite workspace files when local configuration is absent", () => {
     const cwd = createTempWorkspace();
     const seedPath = path.join(cwd, "README.md");
-    writeFileSync(seedPath, "seed\n", "utf8");
-    const beforeEntries = readdirSync(cwd);
-    const beforeContent = readFileSync(seedPath, "utf8");
-    const beforeMtime = statSync(seedPath).mtimeMs;
+    const fd = openSync(seedPath, "wx+");
+    try {
+      const seed = Buffer.from("seed\n", "utf8");
+      writeSync(fd, seed, 0, seed.length, 0);
+      const beforeEntries = readdirSync(cwd);
+      const beforeStat = fstatSync(fd);
 
-    const loaded = loadSoul(cwd, "en");
-    const rendered = renderSoulContext(loaded);
+      const loaded = loadSoul(cwd, "en");
+      const rendered = renderSoulContext(loaded);
 
-    expect(loaded.localConfigApplied).toBe(false);
-    expect(rendered).toContain("## SOUL context (en)");
-    expect(existsSync(path.join(cwd, "SOUL.local.json"))).toBe(false);
-    expect(readdirSync(cwd)).toEqual(beforeEntries);
-    expect(readFileSync(seedPath, "utf8")).toBe(beforeContent);
-    expect(statSync(seedPath).mtimeMs).toBe(beforeMtime);
+      expect(loaded.localConfigApplied).toBe(false);
+      expect(rendered).toContain("## SOUL context (en)");
+      expect(existsSync(path.join(cwd, "SOUL.local.json"))).toBe(false);
+      expect(readdirSync(cwd)).toEqual(beforeEntries);
+      const after = Buffer.alloc(seed.length + 1);
+      const bytes = readSync(fd, after, 0, after.length, 0);
+      expect(after.subarray(0, bytes)).toEqual(seed);
+      expect(fstatSync(fd).mtimeMs).toBe(beforeStat.mtimeMs);
+      const finalPath = lstatSync(seedPath);
+      expect(finalPath.ino).toBe(beforeStat.ino);
+      expect(finalPath.dev).toBe(beforeStat.dev);
+    } finally { closeSync(fd); }
   });
 });

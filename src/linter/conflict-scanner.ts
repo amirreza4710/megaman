@@ -1,7 +1,23 @@
 // src/linter/conflict-scanner.ts
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { closeSync, constants, fstatSync, openSync, opendirSync, readSync } from "node:fs";
 import path from "node:path";
 import { ALL_ADAPTERS } from "../sync/adapters/index.js";
+import { SecurityError } from "../security/errors.js";
+import { assertSafeWorkspacePath } from "../security/pathValidator.js";
+import { isSecretFile } from "../security/secretBlocker.js";
+
+export const CONFLICT_SCAN_LIMITS = Object.freeze({
+  maxFileBytes: 1024 * 1024,
+  maxTotalBytes: 20 * 1024 * 1024,
+  maxFiles: 10_000,
+  maxEntries: 50_000,
+  maxDepth: 64,
+  maxDirectives: 5_000,
+  maxDirectiveChars: 4_096,
+  maxPairs: 250_000,
+  maxMatches: 10_000,
+});
+const limitError = () => new SecurityError("E_RESOURCE_LIMIT", "Rule conflict scan exceeds resource budget");
 
 export interface DirectiveEntry {
   file: string;
@@ -173,6 +189,7 @@ function extractIndexedDirectives(
 
     const match = matchPolarity(normalized);
     if (!match) continue;
+    if (rawLine.length > CONFLICT_SCAN_LIMITS.maxDirectiveChars) throw limitError();
 
     const subjectTokens = extractSubjectTokens(normalized);
     if (subjectTokens.length < 1) continue;
@@ -279,9 +296,15 @@ export function scanRuleConflicts(
   >();
   let nextOrder = 0;
 
+  if (documents.length > CONFLICT_SCAN_LIMITS.maxFiles) throw limitError();
+  let totalBytes = 0;
   for (const doc of documents) {
+    const bytes = Buffer.byteLength(doc.content, "utf8");
+    totalBytes += bytes;
+    if (bytes > CONFLICT_SCAN_LIMITS.maxFileBytes || totalBytes > CONFLICT_SCAN_LIMITS.maxTotalBytes) throw limitError();
     const directives = extractIndexedDirectives(doc.file, doc.content, nextOrder);
     nextOrder += directives.length;
+    if (nextOrder > CONFLICT_SCAN_LIMITS.maxDirectives) throw limitError();
     for (const d of directives) {
       let bucket = groups.get(d.groupIndex);
       if (!bucket) {
@@ -302,6 +325,12 @@ export function scanRuleConflicts(
     similarity: number;
   }> = [];
 
+  let pairBudget = 0;
+  for (const { positive, negative } of groups.values()) {
+    pairBudget += positive.length * negative.length;
+    if (pairBudget > CONFLICT_SCAN_LIMITS.maxPairs) throw limitError();
+  }
+
   for (const { positive, negative } of groups.values()) {
     if (positive.length === 0 || negative.length === 0) continue;
 
@@ -320,6 +349,7 @@ export function scanRuleConflicts(
         if (similarity < threshold && !conceptMatch) continue;
 
         const [a, b] = pos.order < neg.order ? [pos, neg] : [neg, pos];
+        if (matchedPairs.length >= CONFLICT_SCAN_LIMITS.maxMatches) throw limitError();
         matchedPairs.push({ a, b, similarity });
       }
     }
@@ -373,29 +403,53 @@ function isRuleFile(relPosixPath: string): boolean {
   return false;
 }
 
-function collectRuleFiles(workspaceDir: string, currentDir = workspaceDir): string[] {
+function collectRuleFiles(workspaceDir: string): string[] {
   const results: string[] = [];
-  let entries;
-  try {
-    entries = readdirSync(currentDir, { withFileTypes: true });
-  } catch {
-    return results;
-  }
-
-  for (const entry of entries) {
-    if (entry.isDirectory()) {
-      if (IGNORED_DIRS.has(entry.name)) continue;
-      results.push(...collectRuleFiles(workspaceDir, path.join(currentDir, entry.name)));
-    } else if (entry.isFile()) {
-      const fullPath = path.join(currentDir, entry.name);
-      const relPosix = path.relative(workspaceDir, fullPath).split(path.sep).join("/");
-      if (isRuleFile(relPosix)) {
-        results.push(relPosix);
+  let count = 0;
+  function walk(dir: string, depth: number): void {
+    if (depth > CONFLICT_SCAN_LIMITS.maxDepth) throw limitError();
+    const handle = opendirSync(dir);
+    try {
+      for (let entry = handle.readSync(); entry; entry = handle.readSync()) {
+        if (++count > CONFLICT_SCAN_LIMITS.maxEntries) throw limitError();
+        if (isSecretFile(entry.name)) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory() && !IGNORED_DIRS.has(entry.name)) walk(full, depth + 1);
+        else if (entry.isFile()) {
+          const rel = path.relative(workspaceDir, full).split(path.sep).join("/");
+          if (isRuleFile(rel)) {
+            if (results.length >= CONFLICT_SCAN_LIMITS.maxFiles) throw limitError();
+            results.push(rel);
+          }
+        }
       }
-    }
+    } finally { handle.closeSync(); }
   }
-
+  walk(workspaceDir, 0);
   return results.sort();
+}
+
+function readRuleFile(workspaceDir: string, relativePath: string, remaining: number): { content: string; mtime: number } | null {
+  const checked = assertSafeWorkspacePath(workspaceDir, relativePath);
+  if (!checked.exists || path.relative(checked.canonicalRoot, checked.resolvedPath).split(path.sep).some(isSecretFile)) return null;
+  const fd = openSync(checked.resolvedPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw new SecurityError("E_PATH_FORBIDDEN", "Expected regular rule file");
+    const max = Math.min(remaining, CONFLICT_SCAN_LIMITS.maxFileBytes);
+    if (stat.size > max) throw limitError();
+    const buffer = Buffer.allocUnsafe(stat.size + 1);
+    let n = 0;
+    while (n < buffer.length) {
+      const bytes = readSync(fd, buffer, n, buffer.length - n, null);
+      if (!bytes) break;
+      n += bytes;
+    }
+    if (n > stat.size) throw limitError();
+    const content = buffer.subarray(0, n).toString("utf8");
+    if (Buffer.byteLength(content, "utf8") > max) throw limitError();
+    return { content, mtime: stat.mtimeMs };
+  } finally { closeSync(fd); }
 }
 
 export function scanWorkspaceConflicts(
@@ -410,20 +464,14 @@ export function scanWorkspaceConflicts(
   const documents: Array<{ file: string; content: string }> = [];
   const fileMtimes: Record<string, number> = { ...(options.fileMtimes ?? {}) };
 
+  if (targetFiles.length > CONFLICT_SCAN_LIMITS.maxFiles) throw limitError();
+  let totalBytes = 0;
   for (const relPath of targetFiles) {
-    const fullPath = path.resolve(workspaceDir, relPath);
-    if (!existsSync(fullPath)) continue;
-    documents.push({
-      file: relPath,
-      content: readFileSync(fullPath, "utf8"),
-    });
-    if (fileMtimes[relPath] === undefined) {
-      try {
-        fileMtimes[relPath] = statSync(fullPath).mtimeMs;
-      } catch {
-        // ignore stat errors
-      }
-    }
+    const data = readRuleFile(workspaceDir, relPath, CONFLICT_SCAN_LIMITS.maxTotalBytes - totalBytes);
+    if (!data) continue;
+    totalBytes += Buffer.byteLength(data.content, "utf8");
+    documents.push({ file: relPath, content: data.content });
+    if (fileMtimes[relPath] === undefined) fileMtimes[relPath] = data.mtime;
   }
 
   return scanRuleConflicts(documents, { ...options, fileMtimes });

@@ -7,7 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerTools } from "../../src/tools/index.js";
+import { registerTools, validateCompletedPullOutput } from "../../src/tools/index.js";
 
 const execFileAsync = promisify(execFile);
 const originalCwd = process.cwd();
@@ -207,6 +207,16 @@ describe("sync_megaman_branch hardening", () => {
     const body = JSON.parse((response.content[0] as { type: "text"; text: string }).text);
     expect(body.error.code).toBe("E_PATH_FORBIDDEN");
     expect(JSON.stringify(body)).not.toContain(value);
+  });
+
+  it("reports possible workspace mutation when completed pull output exceeds the scan budget", () => {
+    const syntheticOutput = "x".repeat(100_001);
+    expect(() => validateCompletedPullOutput(syntheticOutput)).toThrow(expect.objectContaining({
+      code: "E_RESOURCE_LIMIT",
+      message: expect.stringContaining("workspace may have changed"),
+      retryable: false,
+    }));
+    expect(validateCompletedPullOutput("Fast-forward")).toBe("Fast-forward");
   });
 
   it("rejects prompt-injection payloads appearing in git pull output", async () => {

@@ -1,3 +1,4 @@
+/* MegaMan Central Core — Explorer Hub & Live Release Timeline Renderer (Zero innerHTML) */
 (function () {
   let currentLevel = "beginner";
   let cachedManifest = null;
@@ -14,6 +15,43 @@
     return node;
   }
 
+  function appendFormattedText(parent, text) {
+    const parts = String(text || "").split(/(`[^`]+`)/g);
+    for (const part of parts) {
+      if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+        const code = el("code", "ltr-inline", part.slice(1, -1));
+        code.setAttribute("dir", "ltr");
+        parent.appendChild(code);
+      } else if (part.length > 0) {
+        parent.appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  function copyText(text, onDone) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onDone).catch(() => fallbackCopy(text, onDone));
+    } else {
+      fallbackCopy(text, onDone);
+    }
+  }
+
+  function fallbackCopy(text, onDone) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch {
+      /* ignore */
+    }
+    document.body.removeChild(ta);
+    if (onDone) onDone();
+  }
+
   function renderLevels() {
     const root = document.getElementById("levels-showcase");
     const data = window.MEGAMAN_LEVELS;
@@ -23,36 +61,54 @@
     const pack = data[lang] || data.en;
     const levelData = pack.levels[currentLevel] || pack.levels.beginner;
 
-    root.innerHTML = "";
-
     const header = el("div", "levels-header");
     header.appendChild(el("h2", "section-title", pack.sectionTitle));
     header.appendChild(el("p", "section-sub", pack.sectionSub));
 
     const tabs = el("div", "level-tabs");
     tabs.setAttribute("role", "tablist");
-    for (const key of ["beginner", "intermediate", "advanced"]) {
-      const btn = el("button", "level-tab" + (currentLevel === key ? " active" : ""), pack.tabs[key]);
+    tabs.setAttribute("aria-label", pack.sectionTitle);
+
+    const keys = ["beginner", "intermediate", "advanced"];
+    const tabButtons = [];
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      const isSelected = currentLevel === key;
+      const btn = el("button", "level-tab" + (isSelected ? " active" : ""), pack.tabs[key]);
       btn.type = "button";
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(currentLevel === key));
+      btn.setAttribute("aria-selected", String(isSelected));
+      btn.setAttribute("tabindex", isSelected ? "0" : "-1");
       btn.addEventListener("click", () => {
         currentLevel = key;
         renderLevels();
       });
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          const isRtl = document.documentElement.dir === "rtl";
+          const step = (e.key === "ArrowRight") === !isRtl ? 1 : -1;
+          const nextIdx = (i + step + keys.length) % keys.length;
+          currentLevel = keys[nextIdx];
+          renderLevels();
+          const nextBtn = root.querySelectorAll(".level-tab")[nextIdx];
+          if (nextBtn) nextBtn.focus();
+        }
+      });
+      tabButtons.push(btn);
       tabs.appendChild(btn);
     }
     header.appendChild(tabs);
-    root.appendChild(header);
 
     const stage = el("div", "level-stage");
+    stage.setAttribute("role", "tabpanel");
 
     const leadPanel = el("div", "level-lead-panel");
     if (levelData.headline) {
       leadPanel.appendChild(el("h3", "level-headline", levelData.headline));
     }
     const leadP = el("p", "level-lead");
-    leadP.innerHTML = levelData.lead;
+    appendFormattedText(leadP, levelData.lead);
     leadPanel.appendChild(leadP);
 
     if (Array.isArray(levelData.takeaways) && levelData.takeaways.length > 0) {
@@ -71,7 +127,7 @@
       topWrap.appendChild(el("span", "level-tag", card.tag));
       topWrap.appendChild(el("h3", "level-card-title", card.title));
       const bodyP = el("p", "level-card-body");
-      bodyP.innerHTML = card.body;
+      appendFormattedText(bodyP, card.body);
       topWrap.appendChild(bodyP);
 
       if (Array.isArray(card.chips) && card.chips.length > 0) {
@@ -83,16 +139,18 @@
           if (isCliCmd) {
             codeChip.setAttribute("role", "button");
             codeChip.setAttribute("tabindex", "0");
-            codeChip.setAttribute("title", lang === "fa" ? "کلیک برای کپی" : lang === "ar" ? "انقر للنسخ" : "Click to copy");
-            codeChip.style.cursor = "pointer";
+            codeChip.setAttribute(
+              "title",
+              lang === "fa" ? "کلیک برای کپی" : lang === "ar" ? "انقر للنسخ" : "Click to copy"
+            );
             const copyHandler = () => {
-              if (navigator.clipboard) {
-                navigator.clipboard.writeText(chip).then(() => {
-                  const prev = codeChip.textContent;
-                  codeChip.textContent = lang === "fa" ? "✓ کپی شد" : lang === "ar" ? "✓ تم النسخ" : "✓ Copied";
-                  setTimeout(() => { codeChip.textContent = prev; }, 1200);
-                });
-              }
+              copyText(chip, () => {
+                const prev = codeChip.textContent;
+                codeChip.textContent = lang === "fa" ? "✓ کپی شد" : lang === "ar" ? "✓ تم النسخ" : "✓ Copied";
+                setTimeout(() => {
+                  codeChip.textContent = prev;
+                }, 1200);
+              });
             };
             codeChip.addEventListener("click", copyHandler);
             codeChip.addEventListener("keydown", (e) => {
@@ -109,37 +167,39 @@
 
       c.appendChild(topWrap);
       if (card.footer) {
-        const footer = el("div", "level-card-footer", card.footer);
-        c.appendChild(footer);
+        c.appendChild(el("div", "level-card-footer", card.footer));
       }
       grid.appendChild(c);
     }
     stage.appendChild(grid);
-    root.appendChild(stage);
+
+    const children = [header, stage];
 
     if (Array.isArray(levelData.commands) && levelData.commands.length > 0) {
       const cmdBox = el("div", "level-commands");
       for (const cmd of levelData.commands) {
         const row = el("div", "level-cmd-row");
         const code = el("code", "level-cmd-code", cmd);
-        const copyBtn = el("button", "level-cmd-copy", lang === "fa" ? "کپی" : lang === "ar" ? "نسخ" : "Copy");
+        const copyLabel = lang === "fa" ? "کپی" : lang === "ar" ? "نسخ" : "Copy";
+        const copiedLabel = lang === "fa" ? "کپی شد" : lang === "ar" ? "تم النسخ" : "Copied";
+        const copyBtn = el("button", "level-cmd-copy", copyLabel);
         copyBtn.type = "button";
         copyBtn.addEventListener("click", () => {
-          if (navigator.clipboard) {
-            navigator.clipboard.writeText(cmd).then(() => {
-              copyBtn.textContent = lang === "fa" ? "کپی شد" : lang === "ar" ? "تم النسخ" : "Copied";
-              setTimeout(() => {
-                copyBtn.textContent = lang === "fa" ? "کپی" : lang === "ar" ? "نسخ" : "Copy";
-              }, 1400);
-            });
-          }
+          copyText(cmd, () => {
+            copyBtn.textContent = copiedLabel;
+            setTimeout(() => {
+              copyBtn.textContent = copyLabel;
+            }, 1400);
+          });
         });
         row.appendChild(code);
         row.appendChild(copyBtn);
         cmdBox.appendChild(row);
       }
-      root.appendChild(cmdBox);
+      children.push(cmdBox);
     }
+
+    root.replaceChildren(...children);
   }
 
   function renderTimeline(manifest) {
@@ -148,22 +208,36 @@
 
     const lang = getLang();
     const titles = {
-      en: { title: "Live Release Timeline", tools: "MCP Tools", cli: "CLI Commands", local: "100% Local / Zero CDN" },
-      fa: { title: "تایم‌لاین زنده نسخه‌ها", tools: "ابزار MCP", cli: "فرمان CLI", local: "۱۰۰٪ محلی / بدون CDN" },
-      ar: { title: "الجدول الزمني المباشر للإصدارات", tools: "أداة MCP", cli: "أمر CLI", local: "محلي ١٠٠٪ / بدون CDN" }
+      en: {
+        title: "Live Release Timeline",
+        tools: "MCP Tools",
+        cli: "CLI Commands",
+        local: "Local-First / Zero CDN"
+      },
+      fa: {
+        title: "تایم‌لاین زنده نسخه‌ها",
+        tools: "ابزار MCP",
+        cli: "فرمان CLI",
+        local: "محلی‌محور / بدون CDN"
+      },
+      ar: {
+        title: "الجدول الزمني المباشر للإصدارات",
+        tools: "أداة MCP",
+        cli: "أمر CLI",
+        local: "محلي أولاً / بدون CDN"
+      }
     }[lang];
-
-    root.innerHTML = "";
 
     const top = el("div", "timeline-header");
     top.appendChild(el("h2", "section-title", titles.title));
     const stats = el("div", "timeline-stats");
     stats.appendChild(el("span", "stat-pill stat-version", "v" + manifest.version));
     stats.appendChild(el("span", "stat-pill", manifest.toolCount + " " + titles.tools));
-    stats.appendChild(el("span", "stat-pill", (manifest.cliCommands ? manifest.cliCommands.length : 6) + " " + titles.cli));
+    stats.appendChild(
+      el("span", "stat-pill", (manifest.cliCommands ? manifest.cliCommands.length : 6) + " " + titles.cli)
+    );
     stats.appendChild(el("span", "stat-pill", titles.local));
     top.appendChild(stats);
-    root.appendChild(top);
 
     const list = el("div", "timeline-list");
     const releases = Array.isArray(manifest.releases) ? manifest.releases.slice(0, 6) : [];
@@ -195,7 +269,8 @@
       details.appendChild(body);
       list.appendChild(details);
     });
-    root.appendChild(list);
+
+    root.replaceChildren(top, list);
   }
 
   function init() {

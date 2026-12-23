@@ -1,40 +1,40 @@
-/* Synced with v0.2.2 release-manifest.json — Unified 3-Level Explorer Hub */
+/* Synced with v0.2.6 release-manifest.json — Unified 3-Level Explorer Hub */
 window.MEGAMAN_LEVELS = {
   en: {
-    sectionTitle: "Explore by Level",
-    sectionSub: "One shared brain — explained at your exact technical depth.",
+    sectionTitle: "Explore by Technical Depth",
+    sectionSub: "One shared rulebook and local MCP hub — explained at your preferred depth.",
     tabs: {
-      beginner: "🌱 Beginner (Zero-Code)",
-      intermediate: "⚡ Intermediate (Daily AI Dev)",
-      advanced: "🛡️ Advanced (Architect & Security)"
+      beginner: "Beginner (Overview)",
+      intermediate: "Intermediate (Daily Workflow)",
+      advanced: "Advanced (MCP & Security)"
     },
     levels: {
       beginner: {
-        headline: "One Memory Across Every AI Tool — Zero Coding Needed",
-        lead: "Stop repeating your project rules in every chat. Megaman keeps one local brain that every AI assistant reads automatically.",
+        headline: "One Shared Rulebook Across AI Tools — Without Repeating Setup",
+        lead: "Keep project conventions in `BOOT.md` and `AGENTS.md` so connected AI tools can read the same canonical instructions on demand.",
         takeaways: [
-          "100% Local & Offline",
-          "Obsidian-Style Visual Vault",
-          "Zero External CDN"
+          "Local-First Stdio & WebUI",
+          "Obsidian-Style Local Vault",
+          "Explicit Human Approval Gate"
         ],
         cards: [
           {
             tag: "Core Idea",
-            title: "Shared Brain Across IDEs",
-            body: "Write your project context and coding style once. Cursor, Claude, Codex, and Antigravity all read from the exact same source of truth.",
-            footer: "1 Source → All AI Tools"
+            title: "One Canonical Rule Source",
+            body: "Write your project context and coding rules once. `Cursor`, `Claude Code`, `VS Code`, and `Antigravity` can query the same local MCP server instead of diverging.",
+            footer: "1 Rulebook → Connected Clients"
           },
           {
             tag: "Visual Vault",
             title: "Obsidian-Style Local WebUI",
-            body: "Browse your project memory, 2D knowledge graph, and markdown notes in a fast local viewer—100% offline with zero cloud lock-in.",
-            footer: "megaman ui · 100% Offline"
+            body: "Browse project markdown notes, properties, and the 2D knowledge graph in a local viewer bound to `127.0.0.1` with zero external CDN requests.",
+            footer: "megaman ui · Localhost Viewer"
           },
           {
-            tag: "Safety Net",
-            title: "Automatic Rule Harmony",
-            body: "Never worry about contradictory instructions. Megaman checks your rule files and flags conflicts before they confuse your AI.",
-            footer: "Zero Conflicting Rules"
+            tag: "Rule Hygiene",
+            title: "Detect Conflicting Directives",
+            body: "Run `megaman lint` to scan rule files across folders and flag contradictions or stale adapter copies before they confuse your assistant.",
+            footer: "megaman lint + megaman doctor"
           }
         ],
         commands: [
@@ -42,32 +42,39 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       intermediate: {
-        headline: "Daily AI Workflow Control: CLI, Sync & Knowledge Graph",
-        lead: "Eliminate prompt drift between tools with a unified 6-command CLI, live rule linting, and instant Git handoff.",
+        headline: "Daily AI Workflow Control: 6 CLI Commands, Drift Checks & Git Handoffs",
+        lead: "Keep multi-IDE rules aligned and hand off work between sessions using 6 CLI subcommands, conflict linting, and structured Git-backed checkpoints.",
         takeaways: [
           "6 Unified CLI Commands",
-          "Multi-IDE Drift & Conflict Control",
-          "2D Knowledge Graph + Git Handoff"
+          "Multi-IDE Drift & Conflict Checks",
+          "Git-Backed Handoff + Stale Detection"
         ],
         cards: [
           {
             tag: "Unified CLI",
             title: "megaman + 6 Subcommands",
-            body: "Run indexing, launch the local WebUI, sync rules, diagnose setup, lint conflicts, and generate handoffs from one CLI:",
-            chips: ["index", "ui", "sync", "doctor", "lint", "handoff"],
+            body: "Index markdown notes, launch the local WebUI, sync rule adapters, diagnose setup, lint conflicts, and write handoffs from one CLI:",
+            chips: [
+              "megaman index",
+              "megaman ui",
+              "megaman sync",
+              "megaman doctor",
+              "megaman lint",
+              "megaman handoff"
+            ],
             footer: "6 CLI Subcommands"
           },
           {
             tag: "Rule Hygiene",
-            title: "Multi-IDE Drift & Conflict Control",
-            body: "Detect stale copies and conflicting directives across .cursorrules, CLAUDE.md, and AGENTS.md before they degrade model output.",
+            title: "Multi-IDE Drift & Conflict Linting",
+            body: "Scan `.cursor/rules/`, `.claude/`, `.cursorrules`, `CLAUDE.md`, and `AGENTS.md` for drift or conflicting rules with actionable `Keep:` / `Fix:` guidance.",
             footer: "sync + lint + doctor"
           },
           {
-            tag: "Context & Handoff",
-            title: "2D Knowledge Graph & Git Handoff",
-            body: "Explore linked project decisions visually in the 2D graph and generate clean session handoff summaries directly from Git state.",
-            footer: "2D Graph + Git Handoff"
+            tag: "Session Handoff",
+            title: "Structured Git Handoff Briefs",
+            body: "Capture `headSha`, changed files, failing tests, and open TODOs via `create_handoff`, and surface honest `STALE` warnings on resume if Git state moved.",
+            footer: "create_handoff + resume_latest_handoff"
           }
         ],
         commands: [
@@ -77,42 +84,44 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "Local RAG Vector Engine, 9 MCP Tools & Defense-in-Depth",
-        lead: "Built for production rigor: local embeddings, deduplicated neighbor retrieval, strict localhost hardening, 68+ tests, and OIDC provenance.",
+        headline: "11 MCP Tools, Local RAG, Code Graph & Defense-in-Depth",
+        lead: "Built with SSDLC discipline: 11 schema-validated MCP tools, local vector indexing in `.megaman/vectors/`, explicit approval on `sync_megaman_branch`, and OIDC npm provenance.",
         takeaways: [
-          "9 MCP Tools (Stdio / Local)",
-          "Local RAG + Deduplicated Neighbors",
-          "68+ Tests · STRIDE + OIDC"
+          "11 Schema-Validated MCP Tools",
+          "Local RAG + Code Graph Lookups",
+          "STRIDE Threat Model · OIDC Provenance"
         ],
         cards: [
           {
-            tag: "9-Tool MCP Suite",
-            title: "Complete 9-Tool MCP Surface",
-            body: "Every capability is exposed as a typed, schema-validated MCP tool:",
+            tag: "11-Tool MCP Suite",
+            title: "Complete 11-Tool MCP Surface",
+            body: "All capabilities from `release-manifest.json` are exposed as Zod-validated MCP tools (`sync_megaman_branch` requires explicit approval):",
             chips: [
-              "get_central_context",
-              "update_central_context",
-              "append_session_handoff",
-              "sync_project_rules",
-              "lint_project_rules",
+              "read_megaman_doc",
+              "sync_megaman_branch",
+              "get_project_status",
+              "search_knowledge",
+              "get_related_notes",
+              "create_handoff",
+              "resume_latest_handoff",
+              "check_rule_drift",
               "audit_rule_conflicts",
-              "index_project_memory",
-              "search_project_memory",
-              "open_memory_ui"
+              "codegraph_lookup",
+              "codegraph_blast_radius"
             ],
-            footer: "9 Schema-Validated Tools"
+            footer: "11 Tools · 1 Approval-Gated"
           },
           {
-            tag: "Local RAG",
-            title: "Local Vector Engine & Deduplicated Neighbors",
-            body: "Embeddings stored locally in .megaman/vectors/ with cosine similarity search and deduplicated neighbor expansion—zero external API calls.",
-            footer: ".megaman/vectors/ · Offline"
+            tag: "Local RAG & Graph",
+            title: "Incremental Local Indexing & Code Graph",
+            body: "Local vector index in `.megaman/vectors/` with incremental re-indexing for modified `.md` files, deduplicated neighbors, and auxiliary `codegraph_lookup` / `codegraph_blast_radius`.",
+            footer: ".megaman/vectors/ · Local-First"
           },
           {
-            tag: "Security",
-            title: "Defense-in-Depth Local WebUI",
-            body: "Bound strictly to 127.0.0.1 with Windows EACCES/EADDRINUSE fallback, dynamic Host/Origin DNS Rebinding guard, .md-only Path Traversal guard, strict CSP, zero-CDN badge renderer, STRIDE + OIDC.",
-            footer: "STRIDE · OIDC · 68+ Tests"
+            tag: "Security Controls",
+            title: "Hardened Local WebUI & Approval Boundaries",
+            body: "WebUI binds to `127.0.0.1` with dynamic `Host`/`Origin` DNS-rebinding guards, `.md` path-traversal checks, strict `CSP`, and zero external CDNs. Remote HTTP MCP deployments require network access and explicit auth controls.",
+            footer: "STRIDE · Abuse Cases · OIDC"
           }
         ],
         commands: [
@@ -122,41 +131,42 @@ window.MEGAMAN_LEVELS = {
       }
     }
   },
+
   fa: {
-    sectionTitle: "کاوش بر اساس سطح",
-    sectionSub: "یک مغز مشترک — متناسب با سطح دانش فنی شما.",
+    sectionTitle: "کاوش بر اساس عمق فنی",
+    sectionSub: "یک دفترچه قوانین مشترک و هاب محلی MCP — متناسب با سطح فنی شما.",
     tabs: {
-      beginner: "🌱 مبتدی (بدون نیاز به کدنویسی)",
-      intermediate: "⚡ متوسط (کاربر روزمره AI)",
-      advanced: "🛡️ پیشرفته (معمار و امنیت)"
+      beginner: "مبتدی (نمای کلی)",
+      intermediate: "متوسط (جریان کار روزانه)",
+      advanced: "پیشرفته (MCP و امنیت)"
     },
     levels: {
       beginner: {
-        headline: "یک حافظه واحد برای همه ابزارهای هوش مصنوعی — بدون کدنویسی",
-        lead: "دیگر قوانین پروژه را در هر چت تکرار نکنید. مگامن یک مغز محلی می‌سازد که تمام دستیارهای AI به‌صورت خودکار از آن می‌خوانند.",
+        headline: "یک دفترچه قوانین مشترک برای ابزارهای هوش مصنوعی — بدون تکرار مداوم",
+        lead: "قراردادهای پروژه را در `BOOT.md` و `AGENTS.md` نگه دارید تا ابزارهای متصل در صورت نیاز از یک منبع مرجع بخوانند.",
         takeaways: [
-          "۱۰۰٪ محلی و آفلاین",
+          "اجرای محلی‌محور Stdio و WebUI",
           "خزانه بصری شبیه Obsidian",
-          "بدون وابستگی به CDN خارجی"
+          "دروازه تأیید صریح انسان"
         ],
         cards: [
           {
             tag: "ایده اصلی",
-            title: "مغز مشترک بین تمام محیط‌ها",
-            body: "زمینه پروژه و سبک کدنویسی را یک‌بار بنویسید. ابزارهای <code dir=\"ltr\" class=\"ltr-inline\">Cursor</code>، <code dir=\"ltr\" class=\"ltr-inline\">Claude</code>، <code dir=\"ltr\" class=\"ltr-inline\">Codex</code> و <code dir=\"ltr\" class=\"ltr-inline\">Antigravity</code> همگی از یک منبع حقیقت می‌خوانند.",
-            footer: "۱ منبع حقیقت → همه ابزارهای AI"
+            title: "یک منبع مرجع برای قوانین",
+            body: "زمینه پروژه و قواعد کدنویسی را یک‌بار بنویسید. ابزارهای `Cursor`، `Claude Code`، `VS Code` و `Antigravity` می‌توانند از همان سرور محلی MCP پرس‌وجو کنند.",
+            footer: "۱ دفترچه قوانین → کلاینت‌های متصل"
           },
           {
             tag: "خزانه بصری",
             title: "رابط وب محلی شبیه Obsidian",
-            body: "حافظه پروژه، گراف دانش دوبعدی و یادداشت‌های مارک‌داون را در یک نمایشگر سریع و ۱۰۰٪ آفلاین مرور کنید—بدون قفل ابری.",
-            footer: "megaman ui · ۱۰۰٪ آفلاین"
+            body: "یادداشت‌های مارک‌داون، ویژگی‌ها و گراف دانش دوبعدی را در نمایشگر محلی مقید به `127.0.0.1` و بدون هیچ درخواست CDN خارجی مرور کنید.",
+            footer: "megaman ui · نمایشگر لوکال‌هاست"
           },
           {
-            tag: "تور ایمنی",
-            title: "هماهنگی خودکار قوانین",
-            body: "نگران دستورالعمل‌های متناقض نباشید. مگامن فایل‌های قوانین را بررسی می‌کند و تعارض‌ها را پیش از گمراه کردن هوش مصنوعی علامت می‌زند.",
-            footer: "صفر تعارض در قوانین"
+            tag: "بهداشت قوانین",
+            title: "شناسایی دستورالعمل‌های متناقض",
+            body: "با اجرای `megaman lint` فایل‌های قوانین را بررسی کنید و تعارض‌ها یا کپی‌های قدیمی آداپتر را پیش از گمراه کردن هوش مصنوعی ببینید.",
+            footer: "megaman lint + megaman doctor"
           }
         ],
         commands: [
@@ -164,32 +174,39 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       intermediate: {
-        headline: "کنترل جریان کار روزانه AI: خط فرمان، همگام‌سازی و گراف دانش",
-        lead: "با یک <code dir=\"ltr\" class=\"ltr-inline\">CLI</code> یکپارچه ۶ فرمانی، بررسی تعارض قوانین و تحویل فوری از طریق <code dir=\"ltr\" class=\"ltr-inline\">Git</code>، انحراف بین ابزارها را حذف کنید.",
+        headline: "کنترل جریان کار روزانه: ۶ فرمان CLI، بررسی انحراف و تحویل Git",
+        lead: "با ۶ زیرفرمان خط فرمان، لینت تعارض قوانین و چک‌پوینت‌های ساختارمند مبتنی بر Git، ابزارهای توسعه را هم‌تراز نگه دارید.",
         takeaways: [
           "۶ فرمان یکپارچه CLI",
-          "کنترل انحراف و تعارض چند محیطی",
-          "گراف دانش دوبعدی + تحویل Git"
+          "تشخیص انحراف و تعارض چند محیطی",
+          "تحویل Git + هشدار STALE صادقانه"
         ],
         cards: [
           {
             tag: "خط فرمان یکپارچه",
             title: "فرمان megaman با ۶ زیرفرمان",
-            body: "ایندکس‌گذاری، اجرای رابط وب محلی، همگام‌سازی قوانین، عیب‌یابی، لینت تعارض و تولید گزارش تحویل از یک <code dir=\"ltr\" class=\"ltr-inline\">CLI</code>:",
-            chips: ["index", "ui", "sync", "doctor", "lint", "handoff"],
+            body: "ایندکس‌گذاری یادداشت‌ها، اجرای رابط وب محلی، همگام‌سازی آداپترها، عیب‌یابی، لینت تعارض و ثبت handoff از یک `CLI`:",
+            chips: [
+              "megaman index",
+              "megaman ui",
+              "megaman sync",
+              "megaman doctor",
+              "megaman lint",
+              "megaman handoff"
+            ],
             footer: "۶ زیرفرمان CLI"
           },
           {
             tag: "بهداشت قوانین",
-            title: "کنترل انحراف و تعارض چند محیطی",
-            body: "کپی‌های قدیمی و دستورات متناقض را بین <code dir=\"ltr\" class=\"ltr-inline\">.cursorrules</code>، <code dir=\"ltr\" class=\"ltr-inline\">CLAUDE.md</code> و <code dir=\"ltr\" class=\"ltr-inline\">AGENTS.md</code> پیش از افت کیفیت خروجی مدل شناسایی کنید.",
+            title: "بررسی انحراف و تعارض چند محیطی",
+            body: "اسکن مسیرهای `.cursor/rules/`، `.claude/`، `.cursorrules`، `CLAUDE.md` و `AGENTS.md` با پیشنهادهای عملی `Keep:` و `Fix:`.",
             footer: "sync + lint + doctor"
           },
           {
-            tag: "زمینه و تحویل",
-            title: "گراف دانش دوبعدی و تحویل Git",
-            body: "تصمیمات مرتبط پروژه را در گراف دوبعدی ببینید و خلاصه تمیز تحویل جلسه را مستقیماً از وضعیت <code dir=\"ltr\" class=\"ltr-inline\">Git</code> تولید کنید.",
-            footer: "گراف دوبعدی + Git Handoff"
+            tag: "تحویل جلسه",
+            title: "گزارش تحویل ساختارمند Git",
+            body: "ثبت `headSha`، فایل‌های تغییریافته، تست‌های ناموفق و کارهای باز با `create_handoff` و نمایش هشدار `STALE` در صورت تغییر وضعیت Git.",
+            footer: "create_handoff + resume_latest_handoff"
           }
         ],
         commands: [
@@ -199,42 +216,44 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "موتور برداری RAG محلی، ۹ ابزار MCP و دفاع چندلایه",
-        lead: "ساخته‌شده برای سخت‌گیری مهندسی: بردارهای محلی، بازیابی همسایه‌های بدون تکرار، امنیت لوکال‌هاست، بیش از ۶۸ تست و اصالت <code dir=\"ltr\" class=\"ltr-inline\">OIDC</code>.",
+        headline: "۱۱ ابزار MCP، موتور RAG محلی، گراف کد و دفاع چندلایه",
+        lead: "طراحی‌شده با استاندارد SSDLC: ۱۱ ابزار MCP اعتبارسنجی‌شده با اسکیما، ایندکس محلی در `.megaman/vectors/`، تأیید صریح روی `sync_megaman_branch` و امضای `OIDC`.",
         takeaways: [
-          "۹ ابزار MCP استاندارد",
-          "RAG محلی + همسایه‌های بدون تکرار",
-          "۶۸+ تست · STRIDE + OIDC"
+          "۱۱ ابزار MCP معتبر با اسکیما",
+          "RAG محلی + پرس‌وجوی گراف کد",
+          "مدل تهدید STRIDE · اصالت OIDC"
         ],
         cards: [
           {
-            tag: "مجموعه ۹ ابزار MCP",
-            title: "پوشش کامل ۹ ابزار MCP",
-            body: "تمام قابلیت‌ها به‌صورت ابزارهای تایپ‌شده و اعتبارسنجی‌شده با اسکیما در دسترس هستند:",
+            tag: "مجموعه ۱۱ ابزار MCP",
+            title: "سطح کامل ۱۱ ابزار MCP",
+            body: "تمام ابزارهای ثبت‌شده در `release-manifest.json` با اعتبارسنجی Zod ارائه می‌شوند (`sync_megaman_branch` نیازمند تأیید صریح است):",
             chips: [
-              "get_central_context",
-              "update_central_context",
-              "append_session_handoff",
-              "sync_project_rules",
-              "lint_project_rules",
+              "read_megaman_doc",
+              "sync_megaman_branch",
+              "get_project_status",
+              "search_knowledge",
+              "get_related_notes",
+              "create_handoff",
+              "resume_latest_handoff",
+              "check_rule_drift",
               "audit_rule_conflicts",
-              "index_project_memory",
-              "search_project_memory",
-              "open_memory_ui"
+              "codegraph_lookup",
+              "codegraph_blast_radius"
             ],
-            footer: "۹ ابزار اعتبارسنجی‌شده"
+            footer: "۱۱ ابزار · ۱ ابزار نیازمند تأیید"
           },
           {
-            tag: "RAG محلی",
-            title: "موتور برداری محلی و همسایه‌های بدون تکرار",
-            body: "ذخیره محلی امبدینگ‌ها در <code dir=\"ltr\" class=\"ltr-inline\">.megaman/vectors/</code> با جستجوی شباهت کسینوسی و گسترش همسایه‌های بدون تکرار—بدون هیچ فراخوانی API خارجی.",
-            footer: ".megaman/vectors/ · آفلاین"
+            tag: "RAG محلی و گراف کد",
+            title: "ایندکس افزایشی محلی و گراف کد",
+            body: "ذخیره بردارها در `.megaman/vectors/` با بازایندکس افزایشی فایل‌های `.md` تغییریافته، همسایه‌های بدون تکرار و ابزارهای کمکی `codegraph_lookup` و `codegraph_blast_radius`.",
+            footer: ".megaman/vectors/ · محلی‌محور"
           },
           {
-            tag: "امنیت",
-            title: "رابط وب محلی با دفاع چندلایه",
-            body: "محدود به <code dir=\"ltr\" class=\"ltr-inline\">127.0.0.1</code> با جایگزینی خودکار پورت ویندوز (<code dir=\"ltr\" class=\"ltr-inline\">EACCES/EADDRINUSE</code>)، محافظ پویا در برابر <code dir=\"ltr\" class=\"ltr-inline\">DNS Rebinding</code> روی <code dir=\"ltr\" class=\"ltr-inline\">Host/Origin</code>، محدودیت <code dir=\"ltr\" class=\"ltr-inline\">Path Traversal</code> فقط برای <code dir=\"ltr\" class=\"ltr-inline\">.md</code>، سیاست سخت‌گیرانه <code dir=\"ltr\" class=\"ltr-inline\">CSP</code>، رندر نشان بدون <code dir=\"ltr\" class=\"ltr-inline\">CDN</code>، مدل تهدید <code dir=\"ltr\" class=\"ltr-inline\">STRIDE</code> و <code dir=\"ltr\" class=\"ltr-inline\">OIDC</code>.",
-            footer: "STRIDE · OIDC · ۶۸+ تست"
+            tag: "کنترل‌های امنیتی",
+            title: "رابط وب محلی سخت‌سازی‌شده و مرزهای تأیید",
+            body: "رابط وب مقید به `127.0.0.1` با محافظ `Host`/`Origin` در برابر DNS Rebinding، محدودیت مسیر `.md`، سیاست سخت‌گیرانه `CSP` و بدون CDN خارجی. استقرار ریموت HTTP نیازمند شبکه و احراز هویت صریح است.",
+            footer: "STRIDE · تست‌های سوءاستفاده · OIDC"
           }
         ],
         commands: [
@@ -244,41 +263,42 @@ window.MEGAMAN_LEVELS = {
       }
     }
   },
+
   ar: {
-    sectionTitle: "استكشف حسب المستوى",
-    sectionSub: "عقل مشترك واحد — مشروح بالعمق التقني الذي يناسبك.",
+    sectionTitle: "استكشف حسب العمق التقني",
+    sectionSub: "دفتر قواعد مشترك ومركز MCP محلي — مشروح بالعمق الذي يناسبك.",
     tabs: {
-      beginner: "🌱 مبتدئ (بدون برمجة)",
-      intermediate: "⚡ متوسط (مطور AI يومي)",
-      advanced: "🛡️ متقدم (معماري وأمن)"
+      beginner: "مبتدئ (نظرة عامة)",
+      intermediate: "متوسط (سير العمل اليومي)",
+      advanced: "متقدم (MCP والأمن)"
     },
     levels: {
       beginner: {
-        headline: "ذاكرة واحدة عبر كل أدوات الذكاء الاصطناعي — بدون برمجة",
-        lead: "توقف عن تكرار قواعد مشروعك في كل محادثة. يحتفظ ميجامان بعقل محلي واحد تقرأه كل أدوات الذكاء الاصطناعي تلقائياً.",
+        headline: "دفتر قواعد مشترك عبر أدوات الذكاء الاصطناعي — دون تكرار الإعداد",
+        lead: "احتفظ بقواعد المشروع في `BOOT.md` و`AGENTS.md` حتى تقرأ الأدوات المتصلة نفس التعليمات المرجعية عند الطلب.",
         takeaways: [
-          "محلي ١٠٠٪ بدون إنترنت",
+          "تشغيل محلي أولاً Stdio وWebUI",
           "خزنة مرئية بأسلوب Obsidian",
-          "بدون أي CDN خارجي"
+          "بوابة موافقة بشرية صريحة"
         ],
         cards: [
           {
             tag: "الفكرة الأساسية",
-            title: "عقل مشترك عبر بيئات التطوير",
-            body: "اكتب سياق مشروعك وأسلوب البرمجة مرة واحدة. تقرأ أدوات <code dir=\"ltr\" class=\"ltr-inline\">Cursor</code> و<code dir=\"ltr\" class=\"ltr-inline\">Claude</code> و<code dir=\"ltr\" class=\"ltr-inline\">Codex</code> و<code dir=\"ltr\" class=\"ltr-inline\">Antigravity</code> من نفس مصدر الحقيقة.",
-            footer: "مصدر واحد → كل أدوات AI"
+            title: "مصدر مرجعي واحد للقواعد",
+            body: "اكتب سياق المشروع وقواعد البرمجة مرة واحدة. يمكن لأدوات `Cursor` و`Claude Code` و`VS Code` و`Antigravity` الاستعلام من نفس خادم MCP المحلي.",
+            footer: "دفتر قواعد واحد → العملاء المتصلون"
           },
           {
             tag: "خزنة مرئية",
             title: "واجهة ويب محلية بأسلوب Obsidian",
-            body: "تصفح ذاكرة المشروع، والرسم البياني المعرفي ثنائي الأبعاد، وملاحظات ماركداون في عارض محلي سريع—يعمل ١٠٠٪ بدون إنترنت.",
-            footer: "megaman ui · ١٠٠٪ محلي"
+            body: "تصفح ملاحظات الماركداون والخصائص والرسم المعرفي ثنائي الأبعاد في عارض محلي مقيد بـ `127.0.0.1` دون أي طلبات CDN خارجية.",
+            footer: "megaman ui · عارض محلي"
           },
           {
-            tag: "شبكة أمان",
-            title: "تناغم القواعد تلقائياً",
-            body: "لا تقلق بشأن التعليمات المتعارضة. يفحص ميجامان ملفات القواعد وينبهك للتعارضات قبل أن تربك الذكاء الاصطناعي.",
-            footer: "صفر تعارض في القواعد"
+            tag: "نظافة القواعد",
+            title: "كشف التعليمات المتعارضة",
+            body: "شغّل `megaman lint` لفحص ملفات القواعد عبر المجلدات وتحديد التعارضات أو النسخ القديمة قبل أن تربك المساعد.",
+            footer: "megaman lint + megaman doctor"
           }
         ],
         commands: [
@@ -286,32 +306,39 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       intermediate: {
-        headline: "التحكم في سير عمل AI اليومي: CLI والمزامنة والرسم المعرفي",
-        lead: "اقضِ على انحراف الأوامر بين الأدوات عبر واجهة <code dir=\"ltr\" class=\"ltr-inline\">CLI</code> موحدة بـ ٦ أوامر وفحص مباشر للتعارضات وتسليم <code dir=\"ltr\" class=\"ltr-inline\">Git</code> فوري.",
+        headline: "التحكم في سير العمل اليومي: ٦ أوامر CLI وفحص الانحراف وتسليم Git",
+        lead: "حافظ على توافق القواعد عبر بيئات التطوير وسلّم العمل بين الجلسات باستخدام ٦ أوامر فرعية وتدقيق التعارضات ونقاط تفتيش Git المنظمة.",
         takeaways: [
           "٦ أوامر CLI موحدة",
-          "التحكم في الانحراف والتعارض",
-          "رسم معرفي 2D + تسليم Git"
+          "فحص الانحراف والتعارض متعدد البيئات",
+          "تسليم Git + تنبيه STALE صادق"
         ],
         cards: [
           {
             tag: "CLI موحد",
             title: "أمر megaman مع ٦ أوامر فرعية",
-            body: "نفّذ الفهرسة، شغّل واجهة الويب المحلية، زامن القواعد، افحص الإعداد، دقّق التعارضات وأنشئ ملخصات التسليم من <code dir=\"ltr\" class=\"ltr-inline\">CLI</code> واحد:",
-            chips: ["index", "ui", "sync", "doctor", "lint", "handoff"],
+            body: "فهرسة الملاحظات، تشغيل واجهة الويب المحلية، مزامنة المحولات، تشخيص الإعداد، تدقيق التعارضات، وكتابة التسليمات من `CLI` واحد:",
+            chips: [
+              "megaman index",
+              "megaman ui",
+              "megaman sync",
+              "megaman doctor",
+              "megaman lint",
+              "megaman handoff"
+            ],
             footer: "٦ أوامر CLI فرعية"
           },
           {
             tag: "نظافة القواعد",
-            title: "التحكم في الانحراف والتعارض متعدد البيئات",
-            body: "اكتشف النسخ القديمة والتوجيهات المتعارضة بين <code dir=\"ltr\" class=\"ltr-inline\">.cursorrules</code> و<code dir=\"ltr\" class=\"ltr-inline\">CLAUDE.md</code> و<code dir=\"ltr\" class=\"ltr-inline\">AGENTS.md</code> قبل أن تضعف جودة المخرجات.",
+            title: "فحص الانحراف والتعارض متعدد البيئات",
+            body: "فحص `.cursor/rules/` و`.claude/` و`.cursorrules` و`CLAUDE.md` و`AGENTS.md` مع إرشادات عملية `Keep:` و`Fix:`.",
             footer: "sync + lint + doctor"
           },
           {
-            tag: "السياق والتسليم",
-            title: "رسم معرفي ثنائي الأبعاد وتسليم Git",
-            body: "استكشف قرارات المشروع المترابطة بصرياً في الرسم ثنائي الأبعاد وأنشئ ملخصات تسليم نظيفة مباشرة من حالة <code dir=\"ltr\" class=\"ltr-inline\">Git</code>.",
-            footer: "رسم 2D + Git Handoff"
+            tag: "تسليم الجلسة",
+            title: "ملخصات تسليم Git المنظمة",
+            body: "تسجيل `headSha` والملفات المعدّلة والاختبارات الفاشلة والمهام المفتوحة عبر `create_handoff` مع تنبيه `STALE` عند تغير حالة Git.",
+            footer: "create_handoff + resume_latest_handoff"
           }
         ],
         commands: [
@@ -321,42 +348,44 @@ window.MEGAMAN_LEVELS = {
         ]
       },
       advanced: {
-        headline: "محرك RAG محلي، ٩ أدوات MCP وأمان متعدد الطبقات",
-        lead: "مصمم لصرامة الإنتاج: متجهات محلية، استرجاع جيران بدون تكرار، تحصين لوکال هوست، أكثر من ٦٨ اختباراً ومصدر موثوق <code dir=\"ltr\" class=\"ltr-inline\">OIDC</code>.",
+        headline: "١١ أداة MCP ومحرك RAG محلي ورسم الشيفرة ودفاع متعدد الطبقات",
+        lead: "مصمم بانضباط SSDLC: ١١ أداة MCP محققة بالمخطط، وفهرسة متجهات محلية في `.megaman/vectors/`، وموافقة صريحة على `sync_megaman_branch`، ومصدر موثوق `OIDC`.",
         takeaways: [
-          "٩ أدوات MCP قياسية",
-          "RAG محلي + جيران بدون تكرار",
-          "٦٨+ اختبار · STRIDE + OIDC"
+          "١١ أداة MCP محققة بالمخطط",
+          "RAG محلي + استعلامات رسم الشيفرة",
+          "نموذج تهديد STRIDE · موثوقية OIDC"
         ],
         cards: [
           {
-            tag: "حزمة ٩ أدوات MCP",
-            title: "مجموعة ٩ أدوات MCP الكاملة",
-            body: "كل قدرات النظام متاحة كأدوات <code dir=\"ltr\" class=\"ltr-inline\">MCP</code> موثقة ومحققة بالمخططات:",
+            tag: "حزمة ١١ أداة MCP",
+            title: "سطح ١١ أداة MCP الكامل",
+            body: "جميع الأدوات المعرّفة في `release-manifest.json` متاحة مع تحقق Zod (تتطلب `sync_megaman_branch` موافقة صريحة):",
             chips: [
-              "get_central_context",
-              "update_central_context",
-              "append_session_handoff",
-              "sync_project_rules",
-              "lint_project_rules",
+              "read_megaman_doc",
+              "sync_megaman_branch",
+              "get_project_status",
+              "search_knowledge",
+              "get_related_notes",
+              "create_handoff",
+              "resume_latest_handoff",
+              "check_rule_drift",
               "audit_rule_conflicts",
-              "index_project_memory",
-              "search_project_memory",
-              "open_memory_ui"
+              "codegraph_lookup",
+              "codegraph_blast_radius"
             ],
-            footer: "٩ أدوات محققة بالمخطط"
+            footer: "١١ أداة · أداة واحدة تتطلب موافقة"
           },
           {
-            tag: "RAG محلي",
-            title: "محرك متجهات محلي وجيران بدون تكرار",
-            body: "تخزين المتجهات محلياً في <code dir=\"ltr\" class=\"ltr-inline\">.megaman/vectors/</code> مع بحث تشابه جيب التمام وتوسيع الجيران بدون تكرار—بدون أي استدعاءات خارجية.",
-            footer: ".megaman/vectors/ · محلي"
+            tag: "RAG محلي ورسم الشيفرة",
+            title: "فهرسة محلية تدريجية ورسم الشيفرة",
+            body: "فهرس متجهات محلي في `.megaman/vectors/` مع إعادة فهرسة تدريجية لملفات `.md` المعدّلة، وجيران بدون تكرار، وأداتي `codegraph_lookup` و`codegraph_blast_radius`.",
+            footer: ".megaman/vectors/ · محلي أولاً"
           },
           {
-            tag: "الأمان",
-            title: "واجهة ويب محلية بدفاع متعدد الطبقات",
-            body: "مقيد بـ <code dir=\"ltr\" class=\"ltr-inline\">127.0.0.1</code> مع بديل منافذ ويندوز (<code dir=\"ltr\" class=\"ltr-inline\">EACCES/EADDRINUSE</code>)، وحماية ديناميكية ضد <code dir=\"ltr\" class=\"ltr-inline\">DNS Rebinding</code> على <code dir=\"ltr\" class=\"ltr-inline\">Host/Origin</code>، وحماية <code dir=\"ltr\" class=\"ltr-inline\">Path Traversal</code> لملفات <code dir=\"ltr\" class=\"ltr-inline\">.md</code> فقط، وسياسة <code dir=\"ltr\" class=\"ltr-inline\">CSP</code> صارمة، وعارض شارات بدون <code dir=\"ltr\" class=\"ltr-inline\">CDN</code>، ونموذج <code dir=\"ltr\" class=\"ltr-inline\">STRIDE</code> و<code dir=\"ltr\" class=\"ltr-inline\">OIDC</code>.",
-            footer: "STRIDE · OIDC · ٦٨+ اختبار"
+            tag: "الضوابط الأمنية",
+            title: "واجهة ويب محلية محصّنة وحدود الموافقة",
+            body: "ترتبط الواجهة بـ `127.0.0.1` مع حماية ديناميكية ضد DNS Rebinding على `Host`/`Origin`، وحماية اجتياز المسار لملفات `.md`، وسياسة `CSP` صارمة، وبدون CDN خارجي. تعتمد عمليات النشر البعيدة عبر HTTP على الشبكة وضوابط المصادقة.",
+            footer: "STRIDE · حالات إساءة الاستخدام · OIDC"
           }
         ],
         commands: [

@@ -1,8 +1,15 @@
 # Project State
 
-> Tag [v0.3.0](https://github.com/amirreza4710/megaman/tree/v0.3.0) points to `4c3d2bdbe394e594948bc14a4a51e2c3e67469bf`. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) includes SOUL.md, 11 default stdio tools and 6 opt-in authenticated read-only HTTP tools. [GitHub Release](https://github.com/amirreza4710/megaman/releases/tag/v0.3.0) is published; the npm and GitHub tarballs match byte-for-byte, SBOM and SHA256SUMS verified. [Release workflow](https://github.com/amirreza4710/megaman/actions/runs/51383003589) passed after the first registry propagation timeout. Published Linux tarball smoke passed; Windows candidate preflight passed (published Windows smoke is separate). Gerdoo production deployment remains unverified.
+> Tag [v0.3.0](https://github.com/amirreza4710/megaman/tree/v0.3.0) points to `4c3d2bdbe394e594948bc14a4a51e2c3e67469bf`. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) includes SOUL.md, 11 default stdio tools and 6 opt-in authenticated read-only HTTP tools. [GitHub Release](https://github.com/amirreza4710/megaman/releases/tag/v0.3.0) is published; the npm and GitHub tarballs match byte-for-byte, SBOM and SHA256SUMS verified. [Release workflow](https://github.com/amirreza4710/megaman/actions/runs/51383003589) passed after the first registry propagation timeout. The published archive SHA-256 is `f3bbf5c85a04e094841523bb47abd19db0c872a18cefe727bf96fbc7807528a2`; both [Published Package Bin Smoke](https://github.com/amirreza4710/megaman/actions/runs/51402618155) and [Published Package Full Smoke](https://github.com/amirreza4710/megaman/actions/runs/51409427666) succeeded on Ubuntu and Windows. The full-smoke jobs (Ubuntu `158849398110`, Windows `158849397832`) verified the actual registry archive: 67 files, 3 bins, discovery of 11 stdio and 6 authenticated read-only HTTP tools with representative calls (not all 17 tools), health `200`, unauthorized `401`, and `approvalPreserved: true`; no real sync, release or deployment was performed. Gerdoo production deployment remains unverified.
 
-## Earlier checkpoints
+## Reconciliation snapshot (2026-12-23; after PR #60)
+
+- **Source `main` at recorded snapshot:** `8cb2f6d86bc39562f7ea471360d1dd17b4ef11f5` (tree `0341732a94c805eacbec2df17a992530912c3b0d`). All seven post-merge checks passed: Ubuntu/Windows Build, Test & Metadata (`158895910020`, `158895910727`), Security (`158895911037`, `158895911250`, `158895910601`) and Pages build/deploy (`158895910666`, `158896139906`). This source snapshot is not the immutable published `v0.3.0` archive; the post-release changes in workflows, scripts, tests, landing and docs do not imply a new version or a new runtime/deployment publication.
+- **Release verification:** PR #58 hardened bounded registry-propagation retry (no repeat publication); PR #59 added full published smoke; PR #60 reconciled the release guides. `P1-02` is complete for package/release verification only; the local Windows runtime readiness (`P0-01` / `P1-01`) and Gerdoo production deployment remain unverified. See `docs/RELEASE_GATE_NEXT.md` for the distinct candidate, bin-smoke and full-smoke gates.
+- **Landing UX:** the requested fixes through PR #57 were merged; recorded live-asset and responsive checks cover English, Persian and Arabic at desktop and 360/390/412/1440px, local Vazirmatn for RTL, and 41 localized release timeline bullets. Actual Android Google Translate behavior was not independently tested. This closes the recorded landing-fix request, not all future UI/UX work.
+- **Branch housekeeping:** the recorded owner-approved cleanup of 44 obsolete branches completed. No further deletion or new release is implied.
+
+## Earlier checkpoints (historical, not current pending work)
 
 > Final closure candidate after merged PR #51: hook-path containment, prompt scan budget and model-facing output coverage, conflict-linter resource budget, drift content comparison, CodeGraph schema order, and existing test race correction. Separate release version PR follows.
 
@@ -70,14 +77,14 @@ The following decisions were previously tracked as local candidates or Draft PRs
 
 The established seven proposed roadmap IDs (no invented GitHub issue numbers; full acceptance criteria in `HANDOVER_SYSTEM_TRANSFER.md`):
 - **`P0-01` (Baseline Recorded / Runtime Unverified):** Historical Windows baseline / current Windows runtime unverified (no Windows changes).
-- **`P0-02` (Observed on `9c1aac3b`):** Exact-`main` CI (`51217505802`) / Security (`51217505662`) / Pages (`51217505683`) observation.
-- **`P0-03` (In Progress — `MM-STITCH-P0-03-RECONCILE`):** Docs alignment across `PROJECT_STATUS.md`, `PROJECT_STATE.md`, `HANDOVER_SYSTEM_TRANSFER.md`, and `CHANGELOG.md`.
-- **`P0-04` (Open / Partial Evidence Merged):** Git trust boundary / security disposition (including PR #38, #39, #40 as evidence, checkpoint read containment, pre-auth HTTP rate limiting, and residual races).
-- **`P1-01` (Deferred):** Windows runtime / recovery readiness.
-- **`P1-02` (Published npm):** 0.3.0 verified in npm; GitHub assets verified; published Windows smoke is tracked separately.
+- **`P0-02` (Observed):** Historical `9c1aac3b` CI (`51217505802`) / Security (`51217505662`) / Pages (`51217505683`) observation retained; the later exact `8cb2f6d` snapshot has all seven post-merge checks green (see above).
+- **`P0-03` (Original reconciliation merged — PR #41 (`22ffed6`) / `MM-STITCH-P0-03-RECONCILE`):** Original docs alignment covered `PROJECT_STATUS.md`, `PROJECT_STATE.md`, `HANDOVER_SYSTEM_TRANSFER.md`, and `CHANGELOG.md`; this three-document follow-up aligns their recorded state without altering that acceptance scope.
+- **`P0-04` (Open / Partial Evidence Merged):** Git trust boundary / security disposition. PR #38–#40 evidence retained; checkpoint read and pre-auth rate-limit fixes merged in #44–#46, but Git origin/tip binding, trusted host and residual concurrent mutation remain open.
+- **`P1-01` (Deferred):** Windows runtime / recovery readiness outside hosted CI.
+- **`P1-02` (Completed — package/release verification only):** npm 0.3.0, GitHub assets, bin and full published smoke verified on Ubuntu and Windows; separate local Windows/runtime and production deployment gates are not thereby satisfied.
 - **`P1-03` (Proposed):** Durable read-only evidence recovery/deduplication (synthetic mechanics demonstrated, but operational daemon not implemented).
 - **Separate Phase 2A Deployment / Gerdoo Validation Track (distinct from `P0-01`..`P1-03`):** Operator-approved validation of Phase 2A HTTP/SSE deployment on Gerdoo; production deployment not independently verified.
 
-**Open owner request tracks (strictly open tracks; no unverified release claim):**
-- **Landing UX** — owner request track for landing-page UX improvements.
-- **0.3.0 release follow-up** — registry package published; GitHub assets verified; published Windows smoke is separate.
+**Completed recorded owner tracks:**
+- **Landing UX** — fixes through PR #57 merged and recorded verification passed; actual Android Google Translate remains untested.
+- **0.3.0 release follow-up** — immutable registry and GitHub assets verified; published bin/full smoke passed on both platforms. No new release or production deployment is implied.

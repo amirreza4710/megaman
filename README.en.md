@@ -21,7 +21,9 @@
 
 **Megaman Central Core** is an open-source npm package and local-first developer core providing an MCP server and CLI for Markdown indexing/search, cross-editor rule synchronization, conflict linting, and Git-based handoffs. It can serve as a building block in larger workflows and orchestrations alongside MCP clients and hosted tools; its core does not depend on an external service and does not send workspace data away.
 
-## What's New in `<!-- MEGAMAN:VERSION -->v0.2.6<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## What's New in `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+
+> This README describes the v0.3.0 source candidate. The previous verified npm package, v0.2.6, had 9 tools; the v0.3.0 package configuration has 11 stdio tools and 6 opt-in authenticated HTTP tools. Verify the installed version against the registry before assuming these features.
 
 - **Local RAG + Obsidian WebUI (`megaman ui`)**: Local vector search, 2D Knowledge Graph, RTL/LTR support, auto port fallback, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with zero external CDNs, live SSE updates, DNS Rebinding, and Path Traversal guards.
 - **Git Handoff**: Create and resume structured session handoffs across agents and branches (`create_handoff` / `resume_latest_handoff`).

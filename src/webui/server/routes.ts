@@ -404,6 +404,9 @@ export function createApiHandler(
     if (pathname === "/api/search" && method === "GET") {
       const q = url.searchParams.get("q") ?? "";
       const topK = Number(url.searchParams.get("topK") ?? "10");
+      if (!Number.isInteger(topK) || topK < 1 || topK > 20) {
+        throw new HttpError(400, "topK must be an integer between 1 and 20");
+      }
       const typeFilter = url.searchParams.get("type");
       let results = q ? store.search(q, topK) : [];
       if (typeFilter) results = results.filter((r) => r.chunk.type === typeFilter);

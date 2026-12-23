@@ -204,3 +204,27 @@ linter complexity. The pre-write source snapshot is not an atomic filesystem
 transaction, and existing concurrent parent-directory mutation and separate
 WebUI persisted-cache authenticity remain trust boundaries. Other endpoints
 such as conflict scanning are outside this source-scan change.
+
+
+### Final release hardening candidate (local and model-facing paths)
+
+The explicit hook installer now accepts only ordinary in-workspace .git/hooks
+directories, refuses worktree gitdir pointers and linked directories, creates
+the hook exclusively and sets mode through the opened descriptor, and never
+overwrites an existing hook. Existing hook read is size-bounded. Concurrent
+privileged parent-directory mutation remains outside sandbox guarantees.
+
+Prompt scan refuses an over-budget input (100,000 characters) rather than
+labeling only a prefix as safe; expanded model-facing checks cover RAG result
+metadata, related-note paths, handoff resume, and rule audit output. Pattern
+scanning is heuristic defense-in-depth, not authority, sanitization, or proof
+against arbitrary prompt injection. Trusted runtime metadata and host approval
+remain distinct. Conflict scanning bounds individual source bytes (1 MiB),
+aggregate source bytes (20 MiB), traversal, file count, directive count/length,
+candidate pairs and results; rejects rather than silently truncates. Rule drift
+checks the actual adapter-rendered managed content instead of trusting a claimed
+SHA footer. Manual content outside a managed merge block is not authenticated.
+CodeGraph disables trusted_schema before owner query on writes.
+
+Known residuals and release gate are recorded in
+`docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`.

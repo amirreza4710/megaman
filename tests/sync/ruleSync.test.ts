@@ -120,6 +120,15 @@ describe("Multi-IDE Rule Sync & Drift Guard", () => {
     expect(byTarget.get("cursor")).toBe("synced");
   });
 
+  it("detects edited managed content even when the canonical hash footer is retained", async () => {
+    await syncRules({ cwd: tempDir });
+    const target = path.join(tempDir, ".windsurfrules");
+    const old = await readFile(target, "utf8");
+    await writeFile(target, "tampered content\n" + old, "utf8");
+    const report = await detectDrift({ cwd: tempDir, targets: ["windsurf"] });
+    expect(report.results[0].status).toBe("drifted");
+  });
+
   it("runs megaman sync and megaman doctor CLI commands", async () => {
     const logs: string[] = [];
     const doctorBefore = await runCli(["doctor"], { cwd: tempDir, stdout: (m) => logs.push(m) });

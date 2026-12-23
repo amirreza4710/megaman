@@ -99,7 +99,7 @@ export function registerHandoffTools(
       try {
         assertNotSecret(summary);
         assertNoPromptInjection(summary);
-        for (const item of [...(nextSteps ?? []), ...(failingTests ?? []), ...(openTodos ?? [])]) {
+        for (const item of [...(nextSteps ?? []), ...(failingTests ?? []), ...(openTodos ?? []), ...(relatedDocs ?? [])]) {
           assertNotSecret(item);
           assertNoPromptInjection(item);
         }
@@ -145,6 +145,7 @@ export function registerHandoffTools(
 
         const currentGit = await collectGitState(cwd);
         const brief = formatResumeBrief(latest, currentGit);
+        assertNoPromptInjection(brief);
         return {
           content: [{ type: "text", text: brief }],
         };

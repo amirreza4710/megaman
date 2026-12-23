@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { assertSafeWorkspacePath } from "../security/pathValidator.js";
-import { computeSha256, extractSha256 } from "./hash.js";
+import { computeSha256, extractSha256, normalizeLineEndings } from "./hash.js";
 import { resolveCanonicalSource, selectAdapters } from "./sync-engine.js";
 import type { DriftItem, DriftReport, IdeTarget } from "./types.js";
 
@@ -59,12 +59,20 @@ export async function detectDrift(options: DriftOptions = {}): Promise<DriftRepo
       continue;
     }
 
+    const expected = adapter.merge
+      ? adapter.merge(content, canonicalContent, canonicalHash)
+      : adapter.render(canonicalContent, canonicalHash);
+    // The footer is an identifier, not authentication. Compare the actual
+    // managed content to the canonical render, preserving user-managed text.
+    const matches = actualHash === canonicalHash &&
+      normalizeLineEndings(content) === normalizeLineEndings(expected);
     results.push({
       target: adapter.id,
       path: adapter.relativePath,
-      status: actualHash === canonicalHash ? "synced" : "drifted",
+      status: matches ? "synced" : "drifted",
       expectedHash: canonicalHash,
       actualHash,
+      ...(!matches ? { note: "managed content or footer differs" } : {}),
     });
   }
 

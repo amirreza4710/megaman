@@ -355,6 +355,7 @@ export function registerTools(server: McpServer): void {
     async () => {
       try {
         const pkg = JSON.parse(await readFile(path.resolve(PACKAGE_ROOT, "package.json"), "utf8"));
+        assertNoPromptInjection(process.cwd());
         telemetry.emit({ type: "tool_call", source: "mcp", message: "get_project_status" });
         return {
           content: [
@@ -390,7 +391,9 @@ export function registerTools(server: McpServer): void {
       try {
         telemetry.emit({ type: "tool_call", source: "mcp", message: "check_rule_drift" });
         const report = await detectDrift({});
-        return { content: [{ type: "text", text: JSON.stringify(report, null, 2) }] };
+        const output = JSON.stringify(report, null, 2);
+        assertNoPromptInjection(output);
+        return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
       }
@@ -418,7 +421,9 @@ export function registerTools(server: McpServer): void {
             metadata: { count: conflicts.length },
           });
         }
-        return { content: [{ type: "text", text: JSON.stringify({ conflicts }, null, 2) }] };
+        const output = JSON.stringify({ conflicts }, null, 2);
+        assertNoPromptInjection(output);
+        return { content: [{ type: "text", text: output }] };
       } catch (e) {
         return wrapMcpToolError(e, "tool_failed");
       }

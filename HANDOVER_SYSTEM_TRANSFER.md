@@ -1,5 +1,7 @@
 # HANDOVER_SYSTEM_TRANSFER.md — انتقال کانتکست به سیستم بعدی
 
+> Final closure candidate prior to v0.3.0; review remaining bounded local risks in `docs/RELEASE_RISK_DISPOSITION_v0.3.0.md`. No tag/package publication until exact owner decision and all gates.
+
 > Next candidate after merged PR #50: WebUI Markdown byte, file, traversal limits with pre-write scan preflight and badge rendering context separation. Independent review and cross-platform gates pending; no package release.
 
 > **Pending security candidate (2026-12-23):** per-file RAG persisted JSON size bounds based on merged PR #49, main `3c1269295bb9708935015491fb697af1a878f7c1`. Limit local vector/WebUI chunks to 64 MiB, WebUI manifest/graph to 8 MiB each; detect growth and pre-check writes before replacing snapshots. Not a total heap limit or WebUI authenticity guarantee. Pending independent review and Windows CI. No release implied.

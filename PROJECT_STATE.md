@@ -1,5 +1,7 @@
 # Project State
 
+> Final closure candidate after merged PR #51: hook-path containment, prompt scan budget and model-facing output coverage, conflict-linter resource budget, drift content comparison, CodeGraph schema order, and existing test race correction. Separate release version PR follows.
+
 > WebUI candidate: limit source reads/scans and keep badge expansion out of tag attributes, existing anchors and code. Based on merged PR #50; pending peer review and CI. npm release remains separate.
 
 > **Pending security candidate (2026-12-23):** per-file RAG persisted JSON size bounds based on merged PR #49, main `3c1269295bb9708935015491fb697af1a878f7c1`. Limit local vector/WebUI chunks to 64 MiB, WebUI manifest/graph to 8 MiB each; detect growth and pre-check writes before replacing snapshots. Not a total heap limit or WebUI authenticity guarantee. Pending independent review and Windows CI. No release implied.

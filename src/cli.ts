@@ -11,6 +11,7 @@ import { formatConflictReport, scanWorkspaceConflicts } from "./linter/conflict-
 import { collectGitState } from "./handoff/git-collector.js";
 import { loadLatestCheckpoint, saveCheckpoint } from "./handoff/checkpoint-store.js";
 import { SecurityError } from "./security/errors.js";
+import { assertSafeWorkspaceDirectory, assertSafeWorkspacePath } from "./security/pathValidator.js";
 import type { IdeTarget } from "./sync/types.js";
 
 export interface CliOptions {
@@ -61,47 +62,63 @@ Usage: megaman <command> [options]
   megaman -h            نمایش همین راهنما
 `;
 
-function resolveGitHooksDir(cwd: string): string | null {
-  const dotGit = path.join(cwd, ".git");
-  try {
-    const content = fs.readFileSync(dotGit, "utf8").trim();
-    const match = content.match(/^gitdir:\s*(.+)$/);
-    if (match) return path.join(path.resolve(cwd, match[1].trim()), "hooks");
-    return null;
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException)?.code === "EISDIR") {
-      return path.join(dotGit, "hooks");
-    }
-    return null;
-  }
-}
-
 function installPreCommitHook(cwd: string, out: (msg: string) => void): number {
-  const hooksDir = resolveGitHooksDir(cwd);
-  if (!hooksDir) {
-    out("ERROR: not a git repository. Run this inside a git repo.");
+  // Only ordinary .git directories inside this workspace are supported.
+  // Worktree/submodule gitdir pointers and linked hook dirs require manual setup.
+  let hookPath: string;
+  try {
+    const git = assertSafeWorkspaceDirectory(cwd, ".git");
+    if (!git.exists) throw new Error("no repository");
+    const hooks = assertSafeWorkspaceDirectory(cwd, ".git/hooks");
+    if (!hooks.exists) {
+      try { fs.mkdirSync(hooks.resolvedPath); }
+      catch (err) { if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err; }
+    }
+    const verified = assertSafeWorkspaceDirectory(cwd, ".git/hooks");
+    if (!verified.exists) throw new Error("no hooks directory");
+    hookPath = path.join(verified.resolvedPath, "pre-commit");
+  } catch {
+    out("ERROR: not a git repository with an ordinary, in-workspace .git/hooks directory. Worktrees, submodules and linked hook directories require manual installation.");
     return 1;
   }
-  const hookPath = path.join(hooksDir, "pre-commit");
-  fs.mkdirSync(hooksDir, { recursive: true });
+
+  const noFollow = fs.constants.O_NOFOLLOW ?? 0;
+  let fd: number | undefined;
   try {
-    fs.writeFileSync(hookPath, PRE_COMMIT_HOOK_BODY, { encoding: "utf8", flag: "wx" });
+    fd = fs.openSync(hookPath, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | noFollow, 0o755);
+    fs.writeFileSync(fd, PRE_COMMIT_HOOK_BODY, "utf8");
+    if (process.platform !== "win32") fs.fchmodSync(fd, 0o755);
+    out(`Installed pre-commit hook: ${hookPath}`);
+    return 0;
   } catch (err) {
     if ((err as NodeJS.ErrnoException)?.code === "EEXIST") {
-      if (fs.readFileSync(hookPath, "utf8").includes(PRE_COMMIT_HOOK_MARKER)) {
-        out(`Already installed: ${hookPath}`);
-        return 0;
-      }
-      out(
-        `ERROR: ${hookPath} already exists and was not created by megaman. Refusing to overwrite it. Add this line to it manually:\n  npx -y @amirreza4710/megaman-mcp doctor --pre-commit`,
-      );
+      try {
+        const checked = assertSafeWorkspacePath(cwd, ".git/hooks/pre-commit");
+        const existing = fs.openSync(checked.resolvedPath, fs.constants.O_RDONLY | noFollow | (fs.constants.O_NONBLOCK ?? 0));
+        try {
+          const stat = fs.fstatSync(existing);
+          if (stat.isFile() && stat.size <= 16 * 1024) {
+            const buffer = Buffer.allocUnsafe(stat.size + 1);
+            let total = 0;
+            while (total < buffer.length) {
+              const n = fs.readSync(existing, buffer, total, buffer.length - total, null);
+              if (!n) break;
+              total += n;
+            }
+            if (total <= stat.size && buffer.subarray(0, total).toString("utf8") === PRE_COMMIT_HOOK_BODY) {
+              out(`Already installed: ${hookPath}`);
+              return 0;
+            }
+          }
+        } finally { fs.closeSync(existing); }
+      } catch { /* Never follow or overwrite unsupported existing targets. */ }
+      out("ERROR: pre-commit hook already exists. Refusing to overwrite it. Install the Megaman guard manually.");
       return 1;
     }
     throw err;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
-  fs.chmodSync(hookPath, 0o755);
-  out(`Installed pre-commit hook: ${hookPath}`);
-  return 0;
 }
 
 export async function runCli(argv: string[], optsOrCwd: string | CliOptions = process.cwd()): Promise<number> {

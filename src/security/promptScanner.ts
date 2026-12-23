@@ -28,13 +28,14 @@ const MAX_SCAN_LENGTH = 100_000; // avoid DoS on huge docs
 export interface ScanResult {
   safe: boolean;
   matchedPatternIndex?: number;
+  budgetExceeded?: boolean;
 }
 
 export function scanForPromptInjection(content: string): ScanResult {
   if (typeof content !== "string") return { safe: true };
-  const sample = content.length > MAX_SCAN_LENGTH ? content.slice(0, MAX_SCAN_LENGTH) : content;
+  if (content.length > MAX_SCAN_LENGTH) return { safe: false, budgetExceeded: true };
   for (let i = 0; i < INJECTION_PATTERNS.length; i++) {
-    if (INJECTION_PATTERNS[i].test(sample)) {
+    if (INJECTION_PATTERNS[i].test(content)) {
       return { safe: false, matchedPatternIndex: i };
     }
   }
@@ -46,6 +47,9 @@ export function assertNoPromptInjection(content: string): void {
     throw new SecurityError("E_PROMPT_INJECTION", "Unsafe prompt-injection policy");
   }
   const result = scanForPromptInjection(content);
+  if (result.budgetExceeded) {
+    throw new SecurityError("E_RESOURCE_LIMIT", "Model-facing content exceeds prompt scan budget");
+  }
   if (!result.safe) {
     throw new SecurityError(
       "E_PROMPT_INJECTION",

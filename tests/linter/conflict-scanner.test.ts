@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   extractDirectives,
+  CONFLICT_SCAN_LIMITS,
   scanRuleConflicts,
   scanWorkspaceConflicts,
   formatConflictReport,
@@ -20,6 +21,18 @@ describe("conflict-scanner", () => {
 
   afterEach(() => {
     rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it("rejects a quadratic pair workload before enumerating pairs", () => {
+    const count = Math.floor(Math.sqrt(CONFLICT_SCAN_LIMITS.maxPairs)) + 1;
+    expect(() => scanRuleConflicts([
+      { file: "a.md", content: "- Always run synthetic tests.\n".repeat(count) },
+      { file: "b.md", content: "- Never run synthetic tests.\n".repeat(count) },
+    ])).toThrowError(/E_RESOURCE_LIMIT/);
+  });
+
+  it("rejects oversized rule source content", () => {
+    expect(() => scanRuleConflicts([{ file: "a.md", content: "x".repeat(CONFLICT_SCAN_LIMITS.maxFileBytes + 1) }])).toThrowError(/E_RESOURCE_LIMIT/);
   });
 
   it("detects opposing directive keywords with high similarity", () => {

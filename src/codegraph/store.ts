@@ -146,8 +146,10 @@ export async function writeSnapshot(rootDir: string, nodes: GraphNode[], edges: 
     let committed = false;
     try {
       db = new DatabaseSync(dbPath);
+      // Disable trusted schema before any owner-table query on persisted data.
+      db.exec("PRAGMA trusted_schema=OFF;");
       if (!fresh) assertOwner(db, workspaceId);
-      db.exec("PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON; PRAGMA max_page_count=16384;");
+      db.exec("PRAGMA foreign_keys=ON; PRAGMA max_page_count=16384;");
       db.exec("BEGIN IMMEDIATE");
       try {
         if (fresh) {

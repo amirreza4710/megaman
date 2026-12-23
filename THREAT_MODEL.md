@@ -128,3 +128,17 @@ that binds exact workspace, origin and commit must be reviewed separately.
 `saveCheckpoint` in `src/handoff/checkpoint-store.ts` validates each parent directory (`.megaman` and `.megaman/sessions`) against the canonical workspace root before non-recursive creation and again before opening the target checkpoint file. Existing symlinks, Windows junctions, dangling links, non-directory parent collisions, and colliding or unsafe final targets are rejected with structured `E_PATH_FORBIDDEN` without leaking host paths or creating/overwriting outside files. Checkpoint creation uses exclusive open flags (`O_WRONLY | O_CREAT | O_EXCL`, plus `O_NOFOLLOW` on POSIX with portable `0` fallback on Windows), verifies `fdStat.isFile()`, and closes handles / removes newly created partial files in `finally`.
 
 **Residual risk:** This control is defense-in-depth for trusted local workspaces, not a filesystem sandbox. `O_NOFOLLOW` only protects the final path component on POSIX (and is unavailable on Windows); it does not protect parent directory components (`.megaman` or `.megaman/sessions`) against a concurrent local attacker replacing a parent directory between validation and `mkdir`/`open`.
+
+### Git collector follow-up (T-07; local review of merged PR #39)
+
+The read-only handoff/doctor commands can run configured clean/process filters
+through Git status and diff. An isolated synthetic check on merged main also
+confirmed that inherited config injection reached Git despite the previous
+global-config override. The candidate restricts the child environment, rejects
+inherited repository selectors, inspects local config key names without includes,
+and fails closed on unsupported profiles before status/diff. Status and diff
+ignore submodule changes; signature display and lazy fetch are disabled.
+Ordinary repositories remain supported; custom filters (including Git LFS),
+includes, and alternate checkout configuration require separately reviewed manual
+Git. The trusted Git executable, repository metadata/filesystem and concurrent
+configuration mutation remain trust boundaries; this is not a sandbox.

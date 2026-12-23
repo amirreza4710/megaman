@@ -103,3 +103,14 @@ Next: review the diff and evidence independently before push/merge; never run or
 - Verification: local Linux passed 3 handoff test files (23 tests, 0 skips), full suite (43 files / 265 tests, 0 skips), build, metadata sync check, `npm audit --audit-level=high`, and `git diff --check`.
 - Open gap / residual risk: concurrent parent-directory replacement remains a residual TOCTOU race (`O_NOFOLLOW` only guards the final component on POSIX and is not a sandbox); independent Windows/Ubuntu CI and CodeQL code-scanning checks must pass before marking the Draft PR ready for review.
 - Next: review the Draft PR after Windows/Ubuntu CI and CodeQL checks are green; do not merge, release, or run real sync without explicit approval.
+
+## PR #39 independent review (local candidate, 2026-12-23)
+
+Status: exact main 427753b; independent synthetic local and inherited clean
+filter markers reproduced. A scoped candidate blocks these paths and tests
+ordinary handoff/doctor behavior.
+Open gap: independent review and Windows CI, compatibility of conservative
+profile for nonstandard repos and concurrent config mutation.
+Next: full suite 271/271, focused 29/29, build and metadata passed; preserve
+patch and obtain independent/owner security review before any external change;
+no live sync, publish, or deployment.

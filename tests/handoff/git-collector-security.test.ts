@@ -5,6 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { collectGitState } from "../../src/handoff/git-collector.js";
+import { runCli } from "../../src/cli.js";
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
@@ -137,4 +138,58 @@ describe("git-collector security hardening", () => {
     expect(state.branch).toBe("main");
     expect(state.diffStat).toContain("notes.txt");
   });
+  it("rejects local executable clean filters before status or diff (including doctor)", async () => {
+    const root = await makeTempDir("megaman-git-collector-local-filter-");
+    const repo = await initTempRepo(root);
+    const { canaryPath, command } = await createCanaryCommand(root, "clean");
+    await writeFile(path.join(repo, ".gitattributes"), "*.txt filter=fixture\n");
+    await runSetupGit(["add", ".gitattributes"], repo);
+    await runSetupGit(["commit", "-m", "attributes"], repo);
+    await runSetupGit(["config", "filter.fixture.clean", command], repo);
+    await writeFile(path.join(repo, "notes.txt"), "modified fixture\n");
+
+    await expect(collectGitState(repo)).rejects.toMatchObject({ code: "E_PATH_FORBIDDEN" });
+    const logs: string[] = [];
+    expect(await runCli(["doctor", "--pre-exit"], { cwd: repo, stdout: s => logs.push(s) })).toBe(1);
+    expect(logs.join("\n")).toContain("E_PATH_FORBIDDEN");
+    expect(logs.join("\n")).not.toContain(root);
+    await expect(access(canaryPath)).rejects.toThrow();
+  });
+
+  it("does not pass inherited config injection or alternate repository selectors", async () => {
+    const root = await makeTempDir("megaman-git-collector-env-filter-");
+    const repo = await initTempRepo(root);
+    const { canaryPath, command } = await createCanaryCommand(root, "injected");
+    await writeFile(path.join(repo, ".gitattributes"), "*.txt filter=fixture\n");
+    await runSetupGit(["add", ".gitattributes"], repo);
+    await runSetupGit(["commit", "-m", "attributes"], repo);
+    await writeFile(path.join(repo, "notes.txt"), "modified fixture\n");
+    vi.stubEnv("GIT_CONFIG_COUNT", "1");
+    vi.stubEnv("GIT_CONFIG_KEY_0", "filter.fixture.clean");
+    vi.stubEnv("GIT_CONFIG_VALUE_0", command);
+    const state = await collectGitState(repo);
+    expect(state.branch).toBe("main");
+    expect(state.diffStat).toContain("notes.txt");
+    await expect(access(canaryPath)).rejects.toThrow();
+
+    vi.stubEnv("GIT_DIR", path.join(repo, ".git"));
+    await expect(collectGitState(repo)).rejects.toMatchObject({ code: "E_PATH_FORBIDDEN" });
+    await expect(access(canaryPath)).rejects.toThrow();
+  });
+
+  it("rejects repository config includes without executing an included filter", async () => {
+    const root = await makeTempDir("megaman-git-collector-includes-");
+    const repo = await initTempRepo(root);
+    const { canaryPath, command } = await createCanaryCommand(root, "included");
+    await writeFile(path.join(repo, ".gitattributes"), "*.txt filter=fixture\n");
+    await runSetupGit(["add", ".gitattributes"], repo);
+    await runSetupGit(["commit", "-m", "attributes"], repo);
+    const include = path.join(root, "include.gitconfig");
+    await runSetupGit(["config", "--file", include, "filter.fixture.clean", command], repo);
+    await runSetupGit(["config", "include.path", include], repo);
+    await writeFile(path.join(repo, "notes.txt"), "modified fixture\n");
+    await expect(collectGitState(repo)).rejects.toMatchObject({ code: "E_PATH_FORBIDDEN" });
+    await expect(access(canaryPath)).rejects.toThrow();
+  });
+
 });

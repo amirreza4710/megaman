@@ -26,6 +26,7 @@ Full release notes (auto-generated from commits) are available on
 - Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
+- Re-derive disk-loaded RAG chunks, metadata and vectors from readable Markdown before local MCP queries, even on a matching claimed source hash; replace forged entries and drop unverifiable source records.
 - Reject structurally inconsistent local RAG vector caches, including orphaned, duplicate or missing chunks, clear stale cache data on failed load, and rebuild from workspace Markdown.
 - Bound loopback WebUI SSE to 16 active streams, reject excess clients with HTTP 429, disconnect backpressured clients, and close streams on shutdown.
 - Enforced symlink-safe canonical workspace containment across `TelemetryEventBus` (with Windows-compatible `ftruncateSync`), rule sync, `read_megaman_doc`, WebUI file API (rejecting symlinks, secrets, and `.git` paths), and RAG stores, plus serialized Windows vector store commits.

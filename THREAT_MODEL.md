@@ -86,10 +86,16 @@ The local version-1 vector cache is only reused if file metadata and chunk
 ownership form a complete one-to-one relation. Orphaned, duplicate, missing,
 misowned or malformed entries invalidate the entire cache; no prior in-memory
 snapshot is served on a failed load. The indexer rebuilds from workspace Markdown.
-This checks structural consistency, not authenticity against a malicious local
-writer capable of modifying a coherent cache and source hash. The authenticated
-HTTP snapshot never loads the disk cache. Bounds on persisted JSON byte size
-and the separate WebUI index store remain separate security work.
+The local indexing path treats even a structurally valid loaded cache as
+unverified until each readable source Markdown file is re-derived. It checks
+chunk content, metadata, and deterministic vectors against the new derivation
+irrespective of the cache's claimed source hash; a mismatch is repaired and
+unreadable source records are removed. The local MCP tools use this indexing
+path before search. The lower-level cache loader alone is structural only,
+not an authenticity guarantee; concurrent source mutation and a hostile
+workspace writer are not ruled out. The authenticated HTTP snapshot never
+loads the disk cache. Bounds on persisted JSON byte size and the separate
+WebUI index store remain separate security work.
 
 ### مرز باقی‌ماندهٔ Git sync
 پیش‌بررسی config محلی به‌تنهایی sandbox نیست؛ تنظیمات global، محیط اجرای Git، تغییر هم‌زمان workspace و origin باید تحت کنترل میزبان مورد اعتماد باشند. اجرای sync روی مخزن نامطمئن مجاز نیست. مسدودشدن خروجی پس از pull به معنی rollback نیست. تأیید صریح هر invocation همچنان الزامی است.

@@ -1,5 +1,7 @@
 # Project Status
 
+> **Pending security candidate (2026-12-23):** local RAG source-derived verification, based on merged PR #48, main `2c3df26ec651cc8d2deab10d5bae16f40ba5f82d`. Re-derive loaded chunks, metadata and vectors despite matching cached hash; drop unreadable sources before query. Lower-level raw loader alone is still structural; disk JSON resource bounds and WebUI index separate. Pending independent review and Windows CI. No release or deployment implied.
+
 > **Pending security candidate (2026-12-23):** local VectorStore cache consistency, based on main after merged PR #47 (`bde7318c848b1a47341dbd10882e10f0c2ffb3cb`). Strictly reconcile file metadata and chunk ownership at load; corrupt cache is discarded and rebuilt from workspace Markdown. Not cache authentication; persisted JSON byte limits and the separate WebUI index are not addressed. Pending Stitch and Windows CI. No release or deployment implied.
 
 > **Pending security candidate (2026-12-23):** WebUI SSE resource bounds, based on merged PR #46, `main` at `0f50153125f706e1738fe2b9950cc9c84e29a8c0` (tree `da1fc9a7526919007a80fa38fb2785610e785820`); related HTTP rate isolation is already merged in PR #45. WebUI now proposes 16 active streams, 429 overflow, backpressure disconnect and shutdown cleanup. Pending independent review and native Windows CI; no release or deployment implied.

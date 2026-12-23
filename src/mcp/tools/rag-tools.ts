@@ -12,7 +12,6 @@ const MAX_INPUT = 4096;
 
 async function ensureStore(rootDir: string): Promise<VectorStore> {
   const store = new VectorStore(rootDir);
-  await store.load();
   await indexWorkspace(rootDir, store);
   return store;
 }

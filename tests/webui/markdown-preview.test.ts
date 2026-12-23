@@ -83,6 +83,22 @@ describe("WebUI client Markdown preview renderer", () => {
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
   });
 
+  it("keeps literal badge placeholders out of generated tag attributes", () => {
+    const html = render('<img alt="synthetic" />\n[Example](https://example.invalid/@@BADGE_0@@)\n[[note@@BADGE_0@@|label]]\n@@MM_BADGE_0_0@@');
+    expect(html).toContain('<span class="md-badge">synthetic</span>');
+    expect(html).toContain('href="https://example.invalid/@@BADGE_0@@"');
+    expect(html).toContain('data-wikilink="note@@BADGE_0@@"');
+    expect(html).not.toContain('href="https://example.invalid/<');
+    expect(html).toContain("@@MM_BADGE_0_0@@");
+  });
+
+  it("does not restore badge markup in attributes or fenced code", () => {
+    const html = render('[Example](https://example.invalid/<img alt="synthetic"/>)\n\n```\n<img alt="code" />\n```');
+    expect(html).not.toMatch(/(?:href|title|data-wikilink)="[^"]*</);
+    expect(html).toContain('&lt;img alt=&quot;code&quot; /&gt;');
+    expect(html).not.toContain('<span class="md-badge">code</span>');
+  });
+
   it("renders multiline GitHub README HTML badges as zero-CDN .md-badge pills", () => {
     const md = [
       '<a href="https://github.com/amirreza4710/megaman/actions/workflows/ci.yml">',

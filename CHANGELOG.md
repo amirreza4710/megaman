@@ -26,6 +26,7 @@ Full release notes (auto-generated from commits) are available on
 - Generated AC-07 redaction test credentials at runtime and removed external font CDN dependencies from the demo page.
 
 ### Fixed
+- Reject structurally inconsistent local RAG vector caches, including orphaned, duplicate or missing chunks, clear stale cache data on failed load, and rebuild from workspace Markdown.
 - Bound loopback WebUI SSE to 16 active streams, reject excess clients with HTTP 429, disconnect backpressured clients, and close streams on shutdown.
 - Enforced symlink-safe canonical workspace containment across `TelemetryEventBus` (with Windows-compatible `ftruncateSync`), rule sync, `read_megaman_doc`, WebUI file API (rejecting symlinks, secrets, and `.git` paths), and RAG stores, plus serialized Windows vector store commits.
 - Restrict approval-gated sync to ordinary repository roots, matching checked-out branches, one validated credential-free HTTPS or native absolute local origin, and fast-forward-only updates (direct source pulls may not update remote-tracking refs). Reject inherited repository/SSH selectors, linked worktrees, and unsupported transports; private/custom profiles require separately reviewed manual Git.

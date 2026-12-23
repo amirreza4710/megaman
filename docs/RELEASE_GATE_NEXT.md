@@ -41,3 +41,20 @@ checks the selected ref and never commits directly to main.
   green; obtain owner approval of exact version and SHA before tag creation.
 - Verify registry artifact/source provenance and release asset checksums after
   publication; never retry an already-published version.
+
+## Verify an existing npm artifact
+
+Run **Published Package Full Smoke** manually from Actions on `main`. Confirm the
+stable version (without the v), peeled tag commit and registry tarball SHA-256
+against independent release records. The defaults select 0.3.0. For a later
+release, review its tag, lockfile, build and preflight first, then add the
+approved tuple to `.github/scripts/prepare-published-smoke.mjs` in a reviewed PR.
+Inputs alone cannot authorize a new revision.
+
+Both hosted jobs use the same pinned registry archive. The detached tag checkout
+supplies the original README, manifests, compiler and preflight. LF output is
+explicit on both platforms. Each archived file must match before installation.
+Inspect both logs for bin checks, exact tool discovery, representative calls,
+health, unauthorized access and the approval flag. This does not invoke sync,
+publish a release or deploy a service. It consumes runner time and registry
+traffic. The separate **Published Package Bin Smoke** checks CLI resolution only.

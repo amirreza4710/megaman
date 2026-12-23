@@ -58,3 +58,16 @@ The follow-up rejects inherited Git repository/transport selectors and unsupport
 - Fix scoped strictly to `src/handoff/checkpoint-store.ts` `saveCheckpoint`: validates each parent directory before non-recursive creation and again before write against the canonical workspace root, rejects symlinks/junctions/dangling links and file/target collisions with structured `E_PATH_FORBIDDEN`, creates checkpoints exclusively (`O_WRONLY | O_CREAT | O_EXCL`, plus `O_NOFOLLOW` on POSIX with `0` fallback on Windows), and closes handles / cleans up partial newly created files in `finally`.
 - Local Linux verification: 3 focused handoff test files (23 tests, 0 skips), `npm run build`, full suite `npm test` (43 test files / 265 tests passed, 0 skips), `npm run sync:meta:check`, `npm audit --audit-level=high` (0 high/critical; 1 pre-existing low), and `git diff --check` passed.
 - Residual risk: defense-in-depth, not a filesystem sandbox; `O_NOFOLLOW` does not protect parent directory components against concurrent local parent replacement. Independent Windows/Ubuntu CI and CodeQL code-scanning checks are required before marking the Draft PR ready.
+
+## PR #39 independent security follow-up (isolated candidate)
+
+Merged PR #39 blocks several executable Git config paths but the exact merged
+source still ran local and inherited-config synthetic clean-filter canaries.
+Candidate restricts the child environment, preflights local config names before
+status/diff, rejects alternate repository selectors and unsupported profiles,
+and avoids submodule inspection. No live Git sync or target-host change.
+Local build, focused handoff (29/29), full suite (271/271, 44 files),
+metadata (v0.2.6 / 11 tools) and high-severity audit passed. The full suite
+initially hit an inaccessible default npm cache; rerun with private workspace
+cache passed all tests. One existing low advisory remains. Independent Windows
+CI and Code Scanning are still required; this is a candidate, not a shipped fix.

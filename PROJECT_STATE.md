@@ -52,3 +52,11 @@ Standard repository roots only; one credential-free HTTPS or native absolute loc
 - `saveCheckpoint` must keep writes strictly inside the canonical workspace's `.megaman/sessions/` directory: validate `.megaman` and `.megaman/sessions` before creation and again before write, reject symlinks/junctions/dangling links and target collisions with `E_PATH_FORBIDDEN` without leaking host paths, open exclusively (`O_WRONLY | O_CREAT | O_EXCL` + portable `O_NOFOLLOW ?? 0`), and close handles / remove partial newly created files in `finally`.
 - Existing normal CLI/MCP handoff contracts, SOUL, stdio 11 / HTTP 6 tools, `promptScanner`, `requires_approval: true`, and package/dependency versions remain unchanged.
 - Residual trust boundary: `O_NOFOLLOW` only covers the final path component on POSIX (not parent directories and not available on Windows); concurrent parent-directory replacement by a local process remains outside this guard and this is not a sandbox. Independent Windows/Ubuntu CI and CodeQL checks remain required before review readiness.
+
+## Git collector conservative profile (candidate)
+
+Remain fail-closed for unknown local Git config and inherited repository
+selectors. Do not mutate Git config to bypass this check. The host may use
+reviewed manual Git for nonstandard workspaces, LFS or submodules. Normal
+handoff/doctor schemas and sync approval remain unchanged; no claim of race-free
+filesystem containment or complete sandboxing.

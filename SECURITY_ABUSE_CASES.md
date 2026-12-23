@@ -142,3 +142,14 @@ Before reading source bytes, check the read-only descriptor and its current path
 - **Abuse cases:** linked `.megaman` or `.megaman/sessions` pointing outside the workspace (POSIX symlink / Windows junction), dangling directory or final file links, regular-file collisions on `.megaman` or `.megaman/sessions`, existing regular-file / directory / canary-symlink collisions at `.megaman/sessions/<id>.md`, and write/stat failure after exclusive open.
 - **Expected result:** unsafe paths fail closed with structured `E_PATH_FORBIDDEN` without leaking host paths, creating external directories, or overwriting existing files/canaries; exclusive open flags (`O_WRONLY | O_CREAT | O_EXCL`, plus `O_NOFOLLOW` on POSIX) are enforced; handles are closed and newly created partial files are removed in `finally`; normal CLI/MCP handoffs still succeed.
 - **Tests:** `tests/handoff/checkpoint-containment.test.ts`. Residual concurrent parent-directory replacement between validation and `mkdir`/`open` remains a host trust boundary (`O_NOFOLLOW` does not protect parent directory components and this is not a sandbox).
+
+### AC-12: Read-only Git collector executable filter boundary (T-07)
+
+- Cases: local clean filter; inherited config injection; included local config;
+  alternate Git repository selector. Fixtures use only a temporary benign marker.
+- Expected: unsupported local profiles/selector return structured
+  E_PATH_FORBIDDEN with no config values or host paths; inherited configuration
+  is excluded from subprocesses; ordinary checkout still returns branch/status;
+  CLI doctor does not report HEALTHY on rejected configuration.
+- Tests: tests/handoff/git-collector-security.test.ts. Stable trusted
+  repository metadata and executable/filesystem remain prerequisites.

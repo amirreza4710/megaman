@@ -2,6 +2,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 import { constants } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdtemp, mkdir, open, readFile, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
@@ -262,6 +263,155 @@ async function readGraphEvidence(workspace) {
     throw new Error("Installed synthetic graph database evidence invalid or unavailable");
   }
 }
+// Read the SDK request stream under the same deadline as the network
+// request. Do not aggregate a chunk that would exceed the 16 KiB cap.
+async function boundedHttpBody(incoming, signal) {
+  if (!incoming.body) {
+    invariant(!signal.aborted, "Synthetic HTTP request aborted");
+    return Buffer.alloc(0);
+  }
+  const reader = incoming.body.getReader();
+  const chunks = [];
+  let size = 0, rejectAbort;
+  const aborted = new Promise((_,reject) => { rejectAbort = reject; });
+  const abort = () => rejectAbort(new Error("Synthetic HTTP request body aborted"));
+  // Attach a rejection handler even if the stream is already aborted.
+  void aborted.catch(() => {});
+  signal.addEventListener("abort",abort,{once:true});
+  try {
+    invariant(!signal.aborted, "Synthetic HTTP request aborted");
+    while (true) {
+      const {value,done} = await Promise.race([reader.read(),aborted]);
+      if (done) break;
+      invariant(value instanceof Uint8Array && value.byteLength <= 16 * 1024 - size,
+        "Synthetic HTTP request exceeded fixture budget");
+      size += value.byteLength;
+      chunks.push(Buffer.from(value));
+    }
+    invariant(!signal.aborted,"Synthetic HTTP request aborted");
+    return Buffer.concat(chunks,size);
+  } catch {
+    // Cancellation is requested even if an uncooperative stream never
+    // settles its underlying cancel promise; do not await that promise.
+    void reader.cancel().catch(() => {});
+    throw new Error("Synthetic HTTP request body rejected");
+  } finally {
+    signal.removeEventListener("abort",abort);
+    reader.releaseLock();
+  }
+}
+// Direct loopback fetch for the installed SDK transport: no ambient proxy,
+// redirect, alternate host/port or unbounded response body. Preserve actual
+// HTTP requests/streamable-SSE responses rather than mocking the transport.
+function fixtureLoopbackFetch(port) {
+  invariant(Number.isInteger(port) && port > 0 && port <= 65535, "Invalid synthetic HTTP port");
+  const origin = "http://127.0.0.1:" + port;
+  return async (input, init) => {
+    const incoming = new Request(input, init);
+    const url = new URL(incoming.url);
+    invariant(url.origin === origin && !url.username && !url.password && !url.search && !url.hash &&
+      (url.pathname === "/mcp" || url.pathname === "/healthz") &&
+      ["GET","POST","DELETE"].includes(incoming.method), "Synthetic HTTP destination rejected");
+    const signal = AbortSignal.any([incoming.signal, AbortSignal.timeout(10_000)]);
+    const body = await boundedHttpBody(incoming,signal);
+    const headers = Object.fromEntries(incoming.headers);
+    if (body.length) headers["content-length"] = String(body.length);
+    return await new Promise((resolve, reject) => {
+      const fail = () => reject(new Error("Synthetic loopback HTTP request failed"));
+      const req = httpRequest({hostname:"127.0.0.1",port,path:url.pathname,method:incoming.method,
+        agent:false,headers,signal}, res => {
+        const chunks = [];
+        let size = 0;
+        res.on("error", fail);
+        res.on("aborted", fail);
+        res.on("data", chunk => {
+          size += chunk.length;
+          if (size > 256 * 1024) {
+            fail();
+            req.destroy();
+          } else chunks.push(chunk);
+        });
+        res.on("end", () => {
+          try {
+            invariant(res.statusCode >= 200 && res.statusCode <= 599 &&
+              !(res.statusCode >= 300 && res.statusCode < 400), "Synthetic HTTP response rejected");
+            const responseHeaders = new Headers();
+            for (let i=0; i<res.rawHeaders.length; i+=2) {
+              responseHeaders.append(res.rawHeaders[i],res.rawHeaders[i+1]);
+            }
+            const content = [204,205,304].includes(res.statusCode) ? null : Buffer.concat(chunks);
+            resolve(new Response(content,{status:res.statusCode,headers:responseHeaders}));
+          } catch { fail(); }
+        });
+      });
+      req.on("error", fail);
+      req.end(body.length ? body : undefined);
+    });
+  };
+}
+
+// Documents are tiny synthetic fixtures. Apply the same descriptor-first
+// discipline as graph evidence (never read a linked/replaced/oversized file).
+async function readHttpFixtureDocument(docs, name, expected) {
+  const file = path.join(docs,name);
+  let handle;
+  try {
+    try {
+      invariant(["BOOT.md","NOTE.md","UNSHARED.md"].includes(name), "Unexpected synthetic HTTP document");
+      const initial = await graphDirectoryIdentity(docs);
+      const noFollow = constants.O_NOFOLLOW ?? 0, nonBlocking = constants.O_NONBLOCK ?? 0;
+      invariant(process.platform === "win32" || (noFollow !== 0 && nonBlocking !== 0),
+        "Required synthetic HTTP descriptor flags unavailable");
+      handle = await open(file,constants.O_RDONLY | noFollow | nonBlocking);
+      const opened = await handle.stat({bigint:true});
+      invariant(regularEvidenceFile(opened) && opened.size === BigInt(expected.length) &&
+        expected.length <= 4096 && sameEvidenceFile(opened,await lstat(file,{bigint:true})) &&
+        await realpath(file) === file &&
+        sameIdentity(initial,await graphDirectoryIdentity(docs)), "Invalid synthetic HTTP document evidence");
+      const bytes = Buffer.alloc(expected.length);
+      let offset = 0;
+      while (offset < bytes.length) {
+        const {bytesRead} = await handle.read(bytes,offset,bytes.length-offset,offset);
+        invariant(bytesRead > 0, "Synthetic HTTP document was truncated");
+        offset += bytesRead;
+      }
+      invariant((await handle.read(Buffer.alloc(1),0,1,offset)).bytesRead === 0 && bytes.equals(expected) &&
+        sameEvidenceFile(opened,await handle.stat({bigint:true})) &&
+        sameEvidenceFile(opened,await lstat(file,{bigint:true})) &&
+        await realpath(file) === file &&
+        sameIdentity(initial,await graphDirectoryIdentity(docs)), "Synthetic HTTP document changed");
+      return opened;
+    } finally { await handle?.close(); }
+  } catch { throw new Error("Invalid synthetic HTTP document evidence"); }
+}
+// Exact deterministic chunk DTOs from chunkMarkdown()/VectorStore.search.
+// Scores may vary with matching, but each returned record must match one of
+// the explicitly shared source chunks in every other field, with no extras.
+function assertFixtureSearch(results,docsExpected,maxCount) {
+  invariant(Array.isArray(results) && results.length <= maxCount && results.length <= 2,
+    "Installed HTTP search result count invalid");
+  const seen = new Set();
+  for (const hit of results) {
+    invariant(hit && typeof hit === "object" && !Array.isArray(hit) &&
+      ["BOOT.md","NOTE.md"].includes(hit.filePath) && !seen.has(hit.filePath) &&
+      Number.isFinite(hit.score), "Installed HTTP search hit invalid");
+    const expected = docsExpected.get(hit.filePath).toString("utf8");
+    const {score,...fields} = hit;
+    invariant(isDeepStrictEqual(fields,{
+      filePath:hit.filePath,
+      heading:hit.filePath === "BOOT.md" ? "Synthetic HTTP release smoke" : "Synthetic related note",
+      content:expected.trim(), wikilinks:hit.filePath === "BOOT.md" ? [] : ["BOOT"],
+      startLine:1,endLine:expected.split(/\r?\n/).length,
+    }),"Installed HTTP search chunk/schema did not match allowlisted fixture");
+    seen.add(hit.filePath);
+  }
+}
+function installedText(result) {
+  invariant(result.isError !== true && result.content?.length === 1 &&
+    result.content[0]?.type === "text" && typeof result.content[0].text === "string",
+    "Installed HTTP tool result rejected");
+  return result.content[0].text;
+}
 function sameNames(a, b) {
   return [...a].sort().join("\0") === [...b].sort().join("\0");
 }
@@ -390,33 +540,190 @@ try {
     invariant(!(await stdio.callTool({name:"read_megaman_doc",arguments:{docName:"SOUL.md"}})).isError,"Installed packaged SOUL read failed");
   } finally { await stdio.close(); }
 
+  // Reuse the exact CLI-produced graph A snapshot for the installed
+  // authenticated HTTP module, as a single coherent six-tool E2E scenario.
+  const docs = path.join(graph,"docs");
+  await mkdir(docs);
+  await assertSafeFixtureDirectory(docs);
+  const marker = "Synthetic HTTP release evidence cobalt orchid";
+  const decoy = "Synthetic unshared evidence vermilion cactus";
+  const docsExpected = new Map([
+    ["BOOT.md",Buffer.from("# Synthetic HTTP release smoke\n" + marker + "\n")],
+    ["NOTE.md",Buffer.from("# Synthetic related note\nSee [[BOOT]]\n")],
+    ["UNSHARED.md",Buffer.from("# Unshared fixture\n" + decoy + "\n")],
+  ]);
+  const documentIdentities = new Map();
+  for (const [name,bytes] of docsExpected) {
+    await writeFile(path.join(docs,name),bytes);
+    documentIdentities.set(name,await readHttpFixtureDocument(docs,name,bytes));
+  }
+  const allowed = ["get_project_status","read_megaman_doc","search_knowledge","get_related_notes","codegraph_lookup","codegraph_blast_radius"];
+  async function unchangedHttpEvidence() {
+    const after = await readGraphEvidence(graph);
+    invariant(sameEvidenceFile(dbBefore.identity,after.identity) && dbBefore.bytes.equals(after.bytes) &&
+      isDeepStrictEqual((await readdir(graph)).sort(), [".megaman","a.ts","b.ts","docs"]) &&
+      isDeepStrictEqual((await readdir(docs)).sort(), ["BOOT.md","NOTE.md","UNSHARED.md"]) &&
+      isDeepStrictEqual(await readdir(emptyGraph), []), "Installed HTTP fixture state changed");
+    for (const [name,bytes] of docsExpected) {
+      invariant(sameEvidenceFile(documentIdentities.get(name),await readHttpFixtureDocument(docs,name,bytes)),
+        "Installed HTTP fixture document identity changed");
+    }
+  }
+
   const prev = process.cwd();
-  let http;
+  const previousGraphPath = process.env.MEGAMAN_CODEGRAPH_DB_PATH;
+  let http, started, httpPrimaryFailure = false, startupAborted = false, stage = "startup";
+  async function stopHttp(server) {
+    const stopped = new Promise((resolve,reject) => server.close(error => error ? reject(error) : resolve()));
+    server.closeAllConnections();
+    await bounded(stopped,5_000,"Installed HTTP server close timed out");
+  }
   const httpClient = new Client({name:"release-http-gate",version:"1.0.0"});
   try {
-    process.chdir(smoke);
-    const docs = path.join(smoke,"docs");
-    await mkdir(docs);
-    await writeFile(path.join(docs,"BOOT.md"),"# Synthetic release smoke\n");
+    await assertSafeFixtureDirectory(graph);
+    await assertSafeFixtureDirectory(docs);
+    process.chdir(graph);
+    // The installed graph worker obtains this setting from process.env; bind
+    // it to the default within A, never an inherited user/host SQLite path.
+    process.env.MEGAMAN_CODEGRAPH_DB_PATH = "";
     const token = randomBytes(32).toString("hex");
+    const wrongToken = (token[0] === "0" ? "1" : "0") + token.slice(1);
     const {startAuthenticatedHttp} = await import(pathToFileURL(path.join(installed,"dist/mcp/authenticated-http.js")).href);
-    http = await startAuthenticatedHttp({name:source.name,version:source.version},{
-      MEGAMAN_AUTH_TOKEN:token,MEGAMAN_HTTP_DOCS_DIR:docs,MEGAMAN_HTTP_DOCS:"BOOT.md",PORT:"0"
-    },"127.0.0.1");
-    const origin = "http://127.0.0.1:" + http.address().port;
-    invariant((await fetch(origin+"/healthz")).status === 200,"Health check failed");
-    invariant((await fetch(origin+"/mcp",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).status === 401,"Unauthenticated request not rejected");
-    await httpClient.connect(new StreamableHTTPClientTransport(new URL(origin+"/mcp"),{requestInit:{headers:{Authorization:"Bearer "+token}}}));
-    const response = await httpClient.listTools();
-    const allowed = ["get_project_status","read_megaman_doc","search_knowledge","get_related_notes","codegraph_lookup","codegraph_blast_radius"];
-    invariant(sameNames(response.tools.map(tool=>tool.name),allowed),"Authenticated HTTP allowlist drift");
-    invariant(!(await httpClient.callTool({name:"get_project_status",arguments:{}})).isError,"HTTP status failed");
+    started = startAuthenticatedHttp({name:source.name,version:source.version},{
+      MEGAMAN_AUTH_TOKEN:token,MEGAMAN_HTTP_DOCS_DIR:docs,MEGAMAN_HTTP_DOCS:"BOOT.md,NOTE.md",PORT:"0"
+    },"127.0.0.1").then(async server => {
+      if (startupAborted) {
+        // A late listen completion is still owned and closed; timeout must
+        // not turn a live loopback listener into a successful verification.
+        await stopHttp(server);
+        return undefined;
+      }
+      http = server;
+      return server;
+    });
+    try { await bounded(started,10_000,"Installed HTTP startup timed out"); }
+    catch (error) { startupAborted = true; throw error; }
+    const address = http.address();
+    invariant(address?.address === "127.0.0.1","Installed HTTP did not bind only to loopback");
+    const origin = "http://127.0.0.1:" + address.port;
+    const directFetch = fixtureLoopbackFetch(address.port);
+    let sdkRequests = 0;
+    const sdkFetch = (input,init) => { sdkRequests++; return directFetch(input,init); };
+
+    stage = "health and authentication";
+    const health = await directFetch(origin+"/healthz");
+    invariant(health.status === 200 && isDeepStrictEqual(await health.json(),{ok:true}),"Health check failed");
+    for (const credentials of [undefined,wrongToken]) {
+      const headers = {"content-type":"application/json"};
+      if (credentials !== undefined) headers.authorization = "Bearer " + credentials;
+      const denied = await directFetch(origin+"/mcp",{method:"POST",headers,body:"{"});
+      invariant(denied.status === 401 && denied.headers.get("www-authenticate") === "Bearer" &&
+        isDeepStrictEqual(await denied.json(),{error:{code:"E_AUTH_REQUIRED",message:"E_AUTH_REQUIRED: Request rejected",retryable:false}}),
+        "Installed HTTP authentication did not fail before parsing");
+    }
+    await unchangedHttpEvidence();
+
+    stage = "handshake and discovery";
+    await bounded(httpClient.connect(new StreamableHTTPClientTransport(new URL(origin+"/mcp"),{
+      fetch:sdkFetch,requestInit:{headers:{Authorization:"Bearer "+token},redirect:"error"}
+    })),15_000,"Installed HTTP connect timed out");
+    const response = await bounded(httpClient.listTools(),15_000,"Installed HTTP discovery timed out");
+    invariant(sdkRequests > 0 && !response.nextCursor && sameNames(response.tools.map(tool=>tool.name),allowed),
+      "Installed HTTP allowlist drift");
+    for (const name of ["get_project_status","read_megaman_doc","search_knowledge","get_related_notes"]) {
+      invariant(isDeepStrictEqual(response.tools.find(tool=>tool.name===name)?.annotations,
+        {readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}),
+        "Installed HTTP snapshot read-only annotation drift");
+    }
+    async function invoke(name,args) {
+      stage = name;
+      const beforeRequests = sdkRequests;
+      const result = await bounded(httpClient.callTool({name,arguments:args}),15_000,"Installed HTTP tool timed out");
+      // Prove every call went through the actual bounded loopback transport.
+      invariant(sdkRequests > beforeRequests,"Installed HTTP tool did not use loopback transport");
+      await unchangedHttpEvidence();
+      return result;
+    }
+    const status = parseGraphJson(installedText(await invoke("get_project_status",{})),"Installed HTTP status JSON malformed");
+    invariant(isDeepStrictEqual(status,{name:source.name,version:source.version,transport:"streamable-http",readOnly:true,documents:["BOOT.md","NOTE.md"]}),
+      "Installed HTTP status did not match fixture");
+    invariant(installedText(await invoke("read_megaman_doc",{docName:"NOTE.md"})) === docsExpected.get("NOTE.md").toString("utf8"),
+      "Installed HTTP document did not match fixture");
+    const matches = parseGraphJson(installedText(await invoke("search_knowledge",{query:marker,topK:1})),"Installed HTTP search JSON malformed");
+    assertFixtureSearch(matches,docsExpected,1);
+    invariant(matches.length === 1 && matches[0].filePath === "BOOT.md" && matches[0].content.includes(marker),
+      "Installed HTTP search did not match allowlisted synthetic marker");
+    const related = parseGraphJson(installedText(await invoke("get_related_notes",{notePath:"NOTE.md",topSemantic:0})),"Installed HTTP related JSON malformed");
+    invariant(isDeepStrictEqual(related,[{filePath:"BOOT.md",relation:"outgoing"}]),
+      "Installed HTTP related note did not match fixture");
+    const lookup = graphToolJson(await invoke("codegraph_lookup",{name:"sample",filePath:"a.ts"}));
+    invariant(isDeepStrictEqual(lookup,{snapshot:graphResult,results:[symbol],truncated:false}),
+      "Installed HTTP graph lookup did not match CLI snapshot");
+    const blast = graphToolJson(await invoke("codegraph_blast_radius",{name:"sample",filePath:"a.ts",depth:1}));
+    invariant(isDeepStrictEqual(blast,{snapshot:graphResult,root:symbol,results:[{
+      nodeId:"module:b.ts",kind:"module",name:"b.ts",filePath:"b.ts",moduleId:"module:b.ts",distance:1,
+    }],truncated:false}),"Installed HTTP graph blast radius did not match CLI snapshot");
+
+    stage = "unshared document boundary";
+    const unshared = await invoke("read_megaman_doc",{docName:"UNSHARED.md"});
+    invariant(unshared.isError === true && unshared.content?.length === 1 && unshared.content[0]?.type === "text" &&
+      isDeepStrictEqual(parseGraphJson(unshared.content[0].text,"Installed HTTP unshared error JSON malformed"),
+        {error:{code:"E_INTERNAL",message:"The operation failed unexpectedly.",retryable:false}}),
+      "Installed HTTP unshared document was not denied");
+    const decoySearch = parseGraphJson(installedText(await invoke("search_knowledge",{query:decoy,topK:5})),
+      "Installed HTTP unshared search JSON malformed");
+    assertFixtureSearch(decoySearch,docsExpected,5);
+    // Full exact allowed chunk DTOs above prove neither absolute paths,
+    // extra output fields, nor unshared content can appear in either search.
+    invariant(!JSON.stringify(decoySearch).includes(decoy), "Installed HTTP unshared document leaked into search");
+
+    // Send a valid wire request for a deliberately nonexistent harmless name,
+    // not a real sync/mutator or an SDK-side discovery check. RemoteTransport
+    // sanitizes protocol InvalidParams as E_INPUT_INVALID; SDK versions that
+    // return an in-band tool error are instead sanitized to exact E_INTERNAL.
+    // Only those correlated HTTP 200/SSE MCP error envelopes are accepted.
+    stage = "unknown tool protocol denial";
+    const unknown = await directFetch(origin+"/mcp",{
+      method:"POST",headers:{Authorization:"Bearer "+token,"content-type":"application/json",
+        accept:"application/json, text/event-stream"},
+      body:JSON.stringify({jsonrpc:"2.0",id:76,method:"tools/call",params:{name:"fixture_never_registered_probe",arguments:{}}}),
+    });
+    invariant(unknown.status === 200 && unknown.headers.get("content-type")?.includes("text/event-stream"),
+      "Installed HTTP unknown tool did not return MCP response");
+    const payload = (await unknown.text()).split(/\r?\n/).filter(line=>line.startsWith("data:"));
+    invariant(payload.length === 1,"Installed HTTP unknown tool response framing invalid");
+    const envelope = parseGraphJson(payload[0].slice(5).trim(),"Installed HTTP unknown tool JSON malformed");
+    const invalidParams = {code:"E_INPUT_INVALID",message:"E_INPUT_INVALID: Invalid MCP request",retryable:false};
+    const generic = {error:{code:"E_INTERNAL",message:"The operation failed unexpectedly.",retryable:false}};
+    invariant(isDeepStrictEqual(envelope,{jsonrpc:"2.0",id:76,error:{code:-32602,message:invalidParams.message,data:{error:invalidParams}}}) ||
+      isDeepStrictEqual(envelope,{jsonrpc:"2.0",id:76,result:{isError:true,content:[{type:"text",text:JSON.stringify(generic)}]}}),
+      "Installed HTTP unknown tool was not rejected by MCP");
+    await unchangedHttpEvidence();
+  } catch {
+    httpPrimaryFailure = true;
+    throw new Error("Installed HTTP E2E failed at " + stage);
   } finally {
-    await httpClient.close();
-    if (http) { http.close(); http.closeAllConnections(); }
-    process.chdir(prev);
+    let cleanupFailed = false;
+    try { await bounded(httpClient.close(),5_000,"Installed HTTP client close timed out"); }
+    catch { cleanupFailed = true; }
+    try {
+      if (startupAborted && started && !http) {
+        await bounded(started,5_000,"Installed HTTP late startup cleanup timed out");
+      }
+      if (http) await stopHttp(http);
+    } catch { cleanupFailed = true; }
+    finally {
+      try { process.chdir(prev); } catch { cleanupFailed = true; }
+      if (previousGraphPath === undefined) delete process.env.MEGAMAN_CODEGRAPH_DB_PATH;
+      else process.env.MEGAMAN_CODEGRAPH_DB_PATH = previousGraphPath;
+    }
+    if (cleanupFailed) {
+      if (!httpPrimaryFailure) throw new Error("Installed HTTP cleanup failed");
+      console.error("Installed HTTP cleanup failed; preserving earlier failure");
+    }
   }
-  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},platform:process.platform,actualRelease:false};
+  await unchangedHttpEvidence();
+  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},platform:process.platform,actualRelease:false};
 } catch (error) {
   primaryFailure = true;
   throw error;

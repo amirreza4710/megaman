@@ -307,3 +307,27 @@ callbacks cannot be cancelled by this harness and the host must discard any
 failed attempt. The combined snapshot is a mock adapter contract, not an
 atomic filesystem or real host guarantee.
 The full operational matrix above, P0-04 closure and P1-03 daemon remain open.
+
+## Offline object-semantics evidence consistency (standalone)
+
+`src/sync/object-semantics-evidence.ts` is a standalone v1 synthetic
+record validator for Observe §1, Gate fast-forward §5 and the altered-object
+matrix row. It compares a separately supplied expected context (phase,
+workspace/.git identity, object format, full branch ref and HEAD OID;
+post-fetch also expected target OID and staging identity) against exact
+own-data observations. Each replace-ref/graft/shallow/alternate/inherited
+selector/promisor/partial-clone risk must explicitly be absent; replacement
+interpretation and lazy hydration explicitly disabled. HEAD and post-fetch
+staged objects must be exact full commit OIDs. Prefetch evidence cannot
+assert a local target. A distinct final record is revalidated against the
+same copied expected post-fetch context; a different object reference is
+**not** proof of independent observation, freshness or a race-free state.
+
+The only success label is synthetic-evidence-consistent; no conversion to
+the phase harness's `safeObjectSemantics` flag, no host or runtime wiring,
+no object store inspection, Git command, filesystem read, network, DNS,
+credentials or actual detection. Static rejected reasons and frozen result
+do not echo identities or evidence. This is a consistency check for trusted
+ordinary synthetic records, not authentication, an ancestry proof, or a
+sandbox for hostile objects/callbacks. Actual observation and authorized
+integration remain separately scoped; P0-04/P1-03 stay open.

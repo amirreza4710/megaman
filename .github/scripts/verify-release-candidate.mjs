@@ -214,15 +214,20 @@ async function readGraphEvidence(workspace) {
         "Synthetic graph evidence is outside the owned fixture");
       const directories = [workspace, metadata, state];
       const initialDirectories = await Promise.all(directories.map(graphDirectoryIdentity));
-      const before = await lstat(database, { bigint: true });
-      invariant(regularEvidenceFile(before) && await realpath(database) === database,
-        "Invalid synthetic graph evidence file");
-
-      handle = await open(database, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+      // Open before making any file-specific path decision. POSIX needs
+      // both no-follow and nonblocking flags (a substituted FIFO must not
+      // block before fstat). Windows may lack these constants: never read
+      // contents there until descriptor type, identity and canonical path
+      // checks all succeed. The owned fixture is not an atomic sandbox.
+      const noFollow = constants.O_NOFOLLOW ?? 0;
+      const nonBlocking = constants.O_NONBLOCK ?? 0;
+      invariant(process.platform === "win32" || (noFollow !== 0 && nonBlocking !== 0),
+        "Required synthetic graph descriptor flags unavailable");
+      handle = await open(database, constants.O_RDONLY | noFollow | nonBlocking);
       const opened = await handle.stat({ bigint: true });
-      invariant(sameEvidenceFile(before, opened) &&
-        sameEvidenceFile(before, await lstat(database, { bigint: true })) &&
-        await realpath(database) === database, "Synthetic graph evidence file changed before reading");
+      invariant(regularEvidenceFile(opened) &&
+        sameEvidenceFile(opened, await lstat(database, { bigint: true })) &&
+        await realpath(database) === database, "Invalid opened synthetic graph evidence file");
       for (let i = 0; i < directories.length; i++) {
         invariant(sameIdentity(initialDirectories[i], await graphDirectoryIdentity(directories[i])),
           "Synthetic graph evidence directory changed");
@@ -241,8 +246,8 @@ async function readGraphEvidence(workspace) {
       const extra = Buffer.alloc(1);
       invariant((await handle.read(extra, 0, 1, offset)).bytesRead === 0,
         "Synthetic graph evidence grew during reading");
-      invariant(sameEvidenceFile(before, await handle.stat({ bigint: true })) &&
-        sameEvidenceFile(before, await lstat(database, { bigint: true })) &&
+      invariant(sameEvidenceFile(opened, await handle.stat({ bigint: true })) &&
+        sameEvidenceFile(opened, await lstat(database, { bigint: true })) &&
         await realpath(database) === database, "Synthetic graph evidence file changed after reading");
       for (let i = 0; i < directories.length; i++) {
         invariant(sameIdentity(initialDirectories[i], await graphDirectoryIdentity(directories[i])),
@@ -251,7 +256,7 @@ async function readGraphEvidence(workspace) {
       invariant(isDeepStrictEqual((await readdir(metadata)).sort(), ["state"]) &&
         isDeepStrictEqual((await readdir(state)).sort(), ["codegraph.sqlite"]),
         "Unexpected synthetic graph evidence inventory");
-      return { bytes, identity: before };
+      return { bytes, identity: opened };
     } finally { await handle?.close(); }
   } catch {
     throw new Error("Installed synthetic graph database evidence invalid or unavailable");

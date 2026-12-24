@@ -18,6 +18,10 @@ This project follows the SSDLC/SPLC approach. The following documents are **auth
 
 Before multi-file edits, inspect the relevant contracts and dependencies. The local Lightweight Code Graph is auxiliary and incomplete, not permission to edit or a substitute for architecture review. See `docs/architecture/codegraph.md`.
 
+## Development Planning Gate
+
+Follow the mandatory planning, explicit human approval and E2E quality gates in [AGENTS.md](./AGENTS.md). This does not override SOUL, synchronization or security contracts.
+
 ## SOUL Contract (Optional, Backward-Compatible)
 
 `AGENTS.md` remains the repository engineering contract and `BOOT.md` remains the canonical rule source for synchronization. The packaged `SOUL.md` is an optional behavioral constitution; it does not replace either file or duplicate session state from handoffs. MCP document loading is on-demand: compatible agents should request the official packaged `SOUL.md` through `read_megaman_doc` or supported package-file access. Do not claim that SOUL is automatically injected into every agent system prompt.

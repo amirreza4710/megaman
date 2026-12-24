@@ -412,6 +412,135 @@ function installedText(result) {
     "Installed HTTP tool result rejected");
   return result.content[0].text;
 }
+// Local RAG is intentionally writable, but solely in this owned synthetic
+// fixture. Descriptor-first bounds also cover the one deliberate same-size
+// cache forgery and controlled source edit; never open by an index field.
+const RAG_INDEX_REL = path.join(".megaman","vectors","index.json");
+const RAG_FIXTURE_FILES = ["GUIDE.md","NOTE.md","LINK.md","B.md","SOUL.md","SOUL.local.json",RAG_INDEX_REL];
+const MAX_RAG_EVIDENCE_BYTES = 1024 * 1024;
+async function ragEvidence(workspace, relative, replacement) {
+  let handle;
+  try {
+    try {
+      const owned = path.relative(root,workspace);
+      invariant(owned && !path.isAbsolute(owned) && owned !== ".." && !owned.startsWith(".." + path.sep) &&
+        RAG_FIXTURE_FILES.includes(relative),"Invalid synthetic RAG evidence path");
+      invariant(!replacement || relative === RAG_INDEX_REL || relative === "GUIDE.md",
+        "Unexpected synthetic RAG replacement target");
+      const file = path.join(workspace,relative);
+      const directories = relative === RAG_INDEX_REL
+        ? [workspace,path.join(workspace,".megaman"),path.join(workspace,".megaman","vectors")]
+        : [workspace];
+      const initialDirectories = await Promise.all(directories.map(graphDirectoryIdentity));
+      const noFollow = constants.O_NOFOLLOW ?? 0, nonBlocking = constants.O_NONBLOCK ?? 0;
+      invariant(process.platform === "win32" || (noFollow !== 0 && nonBlocking !== 0),
+        "Required synthetic RAG descriptor flags unavailable");
+      handle = await open(file,(replacement ? constants.O_RDWR : constants.O_RDONLY) | noFollow | nonBlocking);
+      const opened = await handle.stat({bigint:true});
+      invariant(regularEvidenceFile(opened) && opened.size <= BigInt(MAX_RAG_EVIDENCE_BYTES),
+        "Invalid opened synthetic RAG evidence file");
+      async function checkIdentity(identity) {
+        invariant(sameEvidenceFile(identity,await lstat(file,{bigint:true})) &&
+          await realpath(file) === file,"Synthetic RAG evidence identity changed");
+        for (let i=0; i<directories.length; i++) {
+          invariant(sameIdentity(initialDirectories[i],await graphDirectoryIdentity(directories[i])),
+            "Synthetic RAG evidence directory changed");
+        }
+      }
+      async function readExact(identity) {
+        await checkIdentity(identity);
+        const bytes = Buffer.alloc(Number(identity.size));
+        let offset = 0;
+        while (offset < bytes.length) {
+          const {bytesRead} = await handle.read(bytes,offset,bytes.length-offset,offset);
+          invariant(bytesRead > 0,"Synthetic RAG evidence truncated");
+          offset += bytesRead;
+        }
+        invariant((await handle.read(Buffer.alloc(1),0,1,offset)).bytesRead === 0 &&
+          sameEvidenceFile(identity,await handle.stat({bigint:true})),"Synthetic RAG evidence changed while reading");
+        await checkIdentity(identity);
+        return bytes;
+      }
+      const before = await readExact(opened);
+      if (!replacement) return {bytes:before,identity:opened};
+      invariant(sameEvidenceFile(replacement.identity,opened) && before.equals(replacement.bytes) &&
+        Buffer.isBuffer(replacement.nextBytes) && replacement.nextBytes.length === before.length,
+        "Synthetic RAG replacement was not bound to exact owned evidence");
+      // Write only the already-opened, identity-verified fixture descriptor;
+      // never resolve a new path, truncate, or follow a link for replacement.
+      let offset = 0;
+      while (offset < replacement.nextBytes.length) {
+        const {bytesWritten} = await handle.write(replacement.nextBytes,offset,replacement.nextBytes.length-offset,offset);
+        invariant(bytesWritten > 0,"Synthetic RAG replacement write failed");
+        offset += bytesWritten;
+      }
+      await handle.sync();
+      const edited = await handle.stat({bigint:true});
+      invariant(regularEvidenceFile(edited) && sameIdentity(opened,edited) && edited.size === opened.size,
+        "Synthetic RAG replacement identity changed");
+      const after = await readExact(edited);
+      invariant(after.equals(replacement.nextBytes),"Synthetic RAG replacement bytes mismatch");
+      return {bytes:after,identity:edited};
+    } finally { await handle?.close(); }
+  } catch { throw new Error("Invalid synthetic RAG evidence or replacement"); }
+}
+function ragChunk(name,bytes) {
+  const content = bytes.toString("utf8");
+  const heading = content.split(/\r?\n/)[0].replace(/^#{1,3}\s+/,"").trim();
+  const id = createHash("sha256").update(name+"::"+heading+"::0").digest("hex").slice(0,24);
+  const wikilinks = [...content.matchAll(/\[\[([^\]|#]+)/g)].map(match=>match[1].trim());
+  return {id,filePath:name,heading,content:content.trim(),wikilinks,tags:[],startLine:1,endLine:content.split(/\r?\n/).length};
+}
+function assertRagSearch(results,sources) {
+  invariant(Array.isArray(results) && results.length === sources.size,"Installed local RAG result count mismatch");
+  const seen = new Set();
+  for (const hit of results) {
+    invariant(hit && sources.has(hit.filePath) && !seen.has(hit.filePath) && Number.isFinite(hit.score),
+      "Installed local RAG search result invalid");
+    const {id,tags,...expected} = ragChunk(hit.filePath,sources.get(hit.filePath));
+    const {score,...actual} = hit;
+    invariant(isDeepStrictEqual(actual,expected),"Installed local RAG search not source-derived");
+    seen.add(hit.filePath);
+  }
+}
+function assertRagIndex(index,sources,embedText,forgedContent) {
+  invariant(index && isDeepStrictEqual(Object.keys(index).sort(),["dimension","entries","files","version"]) &&
+    index.version === 1 && index.dimension === 256 &&
+    index.files && isDeepStrictEqual(Object.keys(index.files).sort(),[...sources.keys()].sort()) &&
+    Array.isArray(index.entries) && index.entries.length === sources.size,
+    "Installed RAG cache identity/schema mismatch");
+  const seen = new Set();
+  for (const entry of index.entries) {
+    const name = entry?.chunk?.filePath;
+    invariant(sources.has(name) && !seen.has(name) &&
+      isDeepStrictEqual(Object.keys(entry).sort(),["chunk","vector"]),"Installed RAG cache entry invalid");
+    const bytes = sources.get(name);
+    const chunk = ragChunk(name,bytes);
+    const meta = index.files[name];
+    invariant(meta && Number.isFinite(meta.mtimeMs) &&
+      isDeepStrictEqual(meta,{filePath:name,hash:createHash("sha256").update(bytes).digest("hex"),
+        mtimeMs:meta.mtimeMs,chunkIds:[chunk.id],wikilinks:chunk.wikilinks,tags:[]}),
+      "Installed RAG cache source metadata mismatch");
+    // The deliberate forgery changes only GUIDE's chunk content, retaining
+    // its real source hash, chunk ID, metadata and installed derived vector.
+    const expectedChunk = name === "GUIDE.md" && forgedContent !== undefined
+      ? {...chunk,content:forgedContent} : chunk;
+    invariant(isDeepStrictEqual(entry.chunk,expectedChunk) && Array.isArray(entry.vector) &&
+      entry.vector.length === 256 && entry.vector.every(Number.isFinite) &&
+      isDeepStrictEqual(entry.vector,embedText(chunk.heading+"\n"+chunk.content)),
+      "Installed RAG cache chunk/vector mismatch");
+    seen.add(name);
+  }
+}
+async function ragCache(workspace,sources,embedText,forgedContent) {
+  const data = await ragEvidence(workspace,RAG_INDEX_REL);
+  invariant(isDeepStrictEqual((await readdir(path.join(workspace,".megaman"))).sort(),["vectors"]) &&
+    isDeepStrictEqual((await readdir(path.join(workspace,".megaman","vectors"))).sort(),["index.json"]),
+    "Unexpected synthetic RAG state inventory");
+  const index = parseGraphJson(data.bytes.toString("utf8"),"Installed RAG cache JSON malformed");
+  assertRagIndex(index,sources,embedText,forgedContent);
+  return {...data,index};
+}
 function sameNames(a, b) {
   return [...a].sort().join("\0") === [...b].sort().join("\0");
 }
@@ -723,7 +852,109 @@ try {
     }
   }
   await unchangedHttpEvidence();
-  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},platform:process.platform,actualRelease:false};
+  // Local installed CLI→persisted cache→fresh installed stdio E2E. Unlike
+  // the prior HTTP snapshot, this deliberately writes only owned A/B local
+  // RAG cache files. No user cache, network/update check or Git sync.
+  const ragA = path.join(smoke,"rag-a"), ragB = path.join(smoke,"rag-b"), ragHome = path.join(root,"rag-private-home");
+  await Promise.all([mkdir(ragA),mkdir(ragB),mkdir(ragHome)]);
+  for (const directory of [ragA,ragB,ragHome]) await assertSafeFixtureDirectory(directory);
+  const ragEnv = {...fixtureEnv(ragHome),MEGAMAN_SKIP_UPDATE_CHECK:"1"};
+  const {embedText} = await import(pathToFileURL(path.join(installed,"dist/rag/embeddings.js")).href);
+  const firstMarker = "Original amber bridge marker";
+  const updatedMarker = "Revised orchid garden marker";
+  const forgedMarker = "Forged violet phantom marker";
+  invariant(firstMarker.length === updatedMarker.length && firstMarker.length === forgedMarker.length,
+    "Synthetic RAG same-size marker fixture mismatch");
+  const guide = marker => Buffer.from("# Synthetic local RAG guide\n"+marker+"\n");
+  const aSources = new Map([["GUIDE.md",guide(firstMarker)],
+    ["NOTE.md",Buffer.from("# Synthetic local related note\nSee [[GUIDE]]\n")]]);
+  const decoys = new Map([["SOUL.md",Buffer.from("# Synthetic excluded SOUL canary\n")],
+    ["SOUL.local.json",Buffer.from('{"version":1,"synthetic":"excluded local SOUL canary"}\n')]]);
+  const bSources = new Map([["B.md",Buffer.from("# Synthetic independent RAG note\nIndependent silver meadow marker\n")]]);
+  for (const [name,bytes] of [...aSources,...decoys]) await writeFile(path.join(ragA,name),bytes,{flag:"wx"});
+  for (const [name,bytes] of bSources) await writeFile(path.join(ragB,name),bytes,{flag:"wx"});
+  async function ragSourcesUnchanged(workspace,sources,extras,hasState) {
+    const expected = new Map([...sources,...extras]);
+    const names = [...expected.keys(),...(hasState ? [".megaman"] : [])].sort();
+    invariant(isDeepStrictEqual((await readdir(workspace)).sort(),names),"Synthetic RAG fixture inventory changed");
+    for (const [name,bytes] of expected) {
+      invariant((await ragEvidence(workspace,name)).bytes.equals(bytes),"Synthetic RAG source fixture changed");
+    }
+  }
+  await ragSourcesUnchanged(ragA,aSources,decoys,false);
+  await ragSourcesUnchanged(ragB,bSources,new Map(),false);
+  const cliOutput = runNode([path.join(installed,expectedBins["megaman"]),"index"],ragA,ragEnv);
+  invariant(cliOutput.trim() === "Indexed 2 updated, 0 removed.","Installed RAG CLI index result mismatch");
+  const initialRag = await ragCache(ragA,aSources,embedText);
+  await ragSourcesUnchanged(ragA,aSources,decoys,true);
+  await ragSourcesUnchanged(ragB,bSources,new Map(),false);
+  invariant(Buffer.from(JSON.stringify(initialRag.index)).equals(initialRag.bytes),"Synthetic RAG cache serialization mismatch");
+  const changed = structuredClone(initialRag.index);
+  const target = changed.entries.find(entry=>entry.chunk.filePath === "GUIDE.md");
+  invariant(target && target.chunk.content.includes(firstMarker),"Synthetic RAG forgery target missing");
+  const correctContent = target.chunk.content;
+  target.chunk.content = correctContent.replace(firstMarker,forgedMarker);
+  const forgedContent = target.chunk.content;
+  invariant(forgedContent !== correctContent,"Synthetic RAG forgery was not applied");
+  assertRagIndex(changed,aSources,embedText,forgedContent);
+  const forgedBytes = Buffer.from(JSON.stringify(changed));
+  target.chunk.content = correctContent;
+  invariant(isDeepStrictEqual(changed,initialRag.index),"Synthetic RAG forgery broadened beyond chunk content");
+  const forged = await ragEvidence(ragA,RAG_INDEX_REL,{...initialRag,nextBytes:forgedBytes});
+  const forgedOnDisk = await ragCache(ragA,aSources,embedText,forgedContent);
+  invariant(forgedOnDisk.bytes.equals(forged.bytes) && !forgedOnDisk.bytes.equals(initialRag.bytes),
+    "Synthetic RAG deliberate forgery not persisted");
+
+  async function ragCall(request,name,args) {
+    return graphToolJson(await request("tools/call",{name,arguments:args}));
+  }
+  await graphStdio(bin,ragA,ragEnv,async request=>{
+    const results = await ragCall(request,"search_knowledge",{query:firstMarker,topK:10});
+    assertRagSearch(results,aSources);
+    const related = await ragCall(request,"get_related_notes",{notePath:"NOTE.md",topSemantic:0});
+    invariant(isDeepStrictEqual(related,[{filePath:"GUIDE.md",relation:"outgoing"}]),
+      "Installed local RAG related notes did not match original sources");
+  });
+  const repaired = await ragCache(ragA,aSources,embedText);
+  invariant(!repaired.bytes.equals(forged.bytes),"Installed local RAG did not repair the forged cache");
+  await ragSourcesUnchanged(ragA,aSources,decoys,true);
+
+  // Keep the repaired disk cache from the previous process; change only
+  // owned source fixtures before a fresh installed stdio process.
+  const oldGuide = await ragEvidence(ragA,"GUIDE.md");
+  const newGuide = guide(updatedMarker);
+  await ragEvidence(ragA,"GUIDE.md",{...oldGuide,nextBytes:newGuide});
+  await rm(path.join(ragA,"NOTE.md"));
+  aSources.set("GUIDE.md",newGuide);
+  aSources.delete("NOTE.md");
+  aSources.set("LINK.md",Buffer.from("# Synthetic replacement note\nSee [[GUIDE]]\n"));
+  await writeFile(path.join(ragA,"LINK.md"),aSources.get("LINK.md"),{flag:"wx"});
+  const stillOld = await ragEvidence(ragA,RAG_INDEX_REL);
+  invariant(sameEvidenceFile(repaired.identity,stillOld.identity) && repaired.bytes.equals(stillOld.bytes),
+    "Synthetic RAG prior cache changed before restart");
+  await graphStdio(bin,ragA,ragEnv,async request=>{
+    const results = await ragCall(request,"search_knowledge",{query:updatedMarker,topK:10});
+    assertRagSearch(results,aSources);
+    const related = await ragCall(request,"get_related_notes",{notePath:"LINK.md",topSemantic:0});
+    invariant(isDeepStrictEqual(related,[{filePath:"GUIDE.md",relation:"outgoing"}]),
+      "Installed local RAG related notes did not match updated sources");
+  });
+  const freshA = await ragCache(ragA,aSources,embedText);
+  invariant(!freshA.bytes.equals(repaired.bytes),"Installed local RAG did not rebuild stale cache");
+  await ragSourcesUnchanged(ragA,aSources,decoys,true);
+  await ragSourcesUnchanged(ragB,bSources,new Map(),false);
+  await graphStdio(bin,ragB,ragEnv,async request=>{
+    const results = await ragCall(request,"search_knowledge",{query:"Independent silver meadow marker",topK:10});
+    assertRagSearch(results,bSources);
+  });
+  await ragCache(ragB,bSources,embedText);
+  await ragSourcesUnchanged(ragB,bSources,new Map(),true);
+  const afterB = await ragCache(ragA,aSources,embedText);
+  invariant(sameEvidenceFile(freshA.identity,afterB.identity) && freshA.bytes.equals(afterB.bytes),
+    "Installed independent local RAG workspace changed A cache");
+  await ragSourcesUnchanged(ragA,aSources,decoys,true);
+  invariant(isDeepStrictEqual(await readdir(ragHome),[]),"Synthetic RAG private home changed");
+  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},localRagE2E:{installedCliIndexed:true,coherentCacheForged:true,sourceRederived:true,cacheRepaired:true,restartFreshness:true,deletedNoteAbsent:true,excludedDecoysAbsent:true,independentWorkspace:true,aCacheUnchangedAfterB:true},platform:process.platform,actualRelease:false};
 } catch (error) {
   primaryFailure = true;
   throw error;

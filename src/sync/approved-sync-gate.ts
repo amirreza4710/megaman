@@ -1,5 +1,6 @@
 // Offline host-internal prototype. Not an MCP tool or a Git executor.
 import path from "node:path";
+import { types } from "node:util";
 import { SecurityError } from "../security/errors.js";
 
 const MAX_RECORDS = 1024;
@@ -22,7 +23,7 @@ interface Scope {
   branchRef: string;
 }
 
-type ApprovalScope = Readonly<Scope & (
+export type ApprovalScope = Readonly<Scope & (
   | { action: "lookup" }
   | { action: "commit"; currentHead: string; expectedTarget: string }
 )>;
@@ -48,7 +49,7 @@ function denied(): never {
   throw new SecurityError("E_AUTH_INVALID", "Exact-sync approval denied");
 }
 
-function ownData(value: unknown): Record<string, unknown> {
+export function ownData(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object") invalid();
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) invalid();
@@ -61,6 +62,16 @@ function ownData(value: unknown): Record<string, unknown> {
     entries[key] = descriptor.value;
   }
   return entries;
+}
+
+/** Synchronous host fake boundary. Native Promise rejection is observed
+ * solely to prevent an unhandled event, never awaited or authorized.
+ * Host callbacks remain trusted and cannot be cancelled here. */
+export function rejectAsyncReturn(value: unknown): void {
+  if (types.isPromise(value)) {
+    void Promise.prototype.then.call(value, undefined, () => undefined);
+    denied();
+  }
 }
 
 function identifier(value: unknown): value is string {
@@ -106,13 +117,13 @@ function canonicalHttps(value: unknown): value is string {
   }
 }
 
-function fullOid(value: unknown, format: unknown): value is string {
+export function fullOid(value: unknown, format: unknown): value is string {
   const length = format === "sha1" ? 40 : format === "sha256" ? 64 : 0;
   return typeof value === "string" && value.length === length &&
     !/[^a-f0-9]/u.test(value) && !/^0+$/u.test(value);
 }
 
-function parseScope(input: unknown): ApprovalScope {
+export function parseScope(input: unknown): ApprovalScope {
   const v = ownData(input);
   const common = ["protocolVersion", "action", "callerId", "contextId", "workspaceRoot", "gitDirectory",
     "workspaceIdentity", "gitDirectoryIdentity", "pathFlavor", "objectFormat", "normalizedOrigin",
@@ -135,7 +146,7 @@ function parseScope(input: unknown): ApprovalScope {
   return Object.freeze({ ...v }) as ApprovalScope;
 }
 
-function equalScope(a: ApprovalScope, b: ApprovalScope): boolean {
+export function equalScope(a: ApprovalScope, b: ApprovalScope): boolean {
   const keys = Object.keys(a) as Array<keyof ApprovalScope>;
   return keys.length === Object.keys(b).length &&
     keys.every(key => Object.hasOwn(b, key) && a[key] === b[key]);
@@ -207,20 +218,65 @@ export class ApprovedSyncGateV1 {
     });
   }
 
+  #consume(id: unknown, observedScope: unknown): RecordEntry {
+    if (!identifier(id)) denied();
+    const record = this.#records.get(id);
+    if (!record || record.spent) denied();
+    // Consume before validating the scope or clock, even on failure.
+    record.spent = true;
+    this.#assertLive(record);
+    let observed: ApprovalScope;
+    try { observed = parseScope(observedScope); } catch { denied(); }
+    if (!equalScope(record.scope, observed)) denied();
+    return record;
+  }
+
+  #assertLive(record: RecordEntry): void {
+    const now = this.#readTime();
+    if (now < record.issuedAt || now >= record.expiresAt) denied();
+  }
+
   claim(id: unknown, observedScope: unknown): true {
     return this.#exclusive(() => {
-      if (!identifier(id)) denied();
-      const record = this.#records.get(id);
-      if (!record || record.spent) denied();
-      // A known approval is consumed before parsing any supplied scope or clock
-      // result. A failed attempt cannot be retried with a corrected tuple.
-      record.spent = true;
-      const now = this.#readTime();
-      if (now < record.issuedAt || now >= record.expiresAt) denied();
-      let observed: ApprovalScope;
-      try { observed = parseScope(observedScope); } catch { denied(); }
-      if (!equalScope(record.scope, observed)) denied();
+      this.#consume(id, observedScope);
       return true;
+    });
+  }
+
+  /**
+   * Host-internal synchronous synthetic attempt. Hold the same exclusive
+   * lock through the whole callback. Deadline check has no renewal and
+   * cannot survive callback return; never expose it to a model/tool.
+   * This isn't a bearer lease, a cross-process lock or permission to run Git.
+   */
+  withClaim(id: unknown, scope: unknown,
+    run: (approved: ApprovalScope, assertLive: () => void) => void): void {
+    this.#exclusive(() => {
+      const record = this.#consume(id, scope);
+      let active = true;
+      let leaseFailed = false;
+      const assertLive = () => {
+        if (!active || leaseFailed) denied();
+        try {
+          this.#assertLive(record);
+        } catch {
+          leaseFailed = true;
+          denied();
+        }
+      };
+      try {
+        assertLive();
+        // Attach a rejection sink to accidental native Promises, but do
+        // not await, authorize their continuation or extend the deadline.
+        const result = run(record.scope, assertLive);
+        rejectAsyncReturn(result);
+        if (result !== undefined) denied();
+        // A callback cannot swallow a failed deadline check and return
+        // success. Revalidate on normal return even if it never checked.
+        assertLive();
+      } finally {
+        active = false;
+      }
     });
   }
 }

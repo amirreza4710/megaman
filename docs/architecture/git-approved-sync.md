@@ -274,3 +274,36 @@ service or connect it to current MCP tools. Offline synthetic tests cover
 this small primitive only; the remaining Git and host acceptance matrix
 is not implemented or verified. No runtime contract, schema, manifest,
 permissions, existing sync semantics, release or roadmap status changed.
+
+## Offline synthetic phase harness (internal, no I/O)
+
+`src/sync/approved-sync-state.ts` models the lookup and commit sequence with
+trusted synchronous fake adapters only. It extends the internal lifecycle
+with a scoped claim callback held under the same instance's exclusive lock;
+deadline checks expire when that callback returns and cannot renew a grant.
+A failed check is latched; normal callback return also checks the deadline,
+so a swallowed denial cannot turn into success.
+Known claims are consumed even on failure. Busy/reentrant attempts are denied
+before claiming; the host must discard that attempt rather than retry it
+implicitly. Cooperating calls through the same gate instance serialize; no
+cross-instance, persistent or concurrent real filesystem guarantee is implied.
+
+The harness verifies independently supplied synthetic local scope, HEAD and
+explicit safety booleans, mock exact origin/ref lookup, staged candidate OID,
+format/type/identity, mock ancestry proof and a combined final local+staged synthetic snapshot
+before
+literal exact-OID integration callback. The booleans and proof are not proof
+about Git, actual file bytes or object semantics. Invalid grants do not call
+adapters; a no-op and lookup result explicitly do not guarantee remote
+freshness. Failure results distinguish before transport, attempted lookup,
+attempted fetch (metadata may have changed) and attempted integration
+(checkout may have changed), even on exceptions. No automatic rollback, retry,
+fallback or raw exception output. Only trusted synchronous ordinary data and
+fake adapters are in scope; a hostile/async real adapter is not made safe by
+this prototype. Never wire it to network, filesystem, child process, real Git
+or MCP tools without separately designed and approved host/state enforcement. Accidental native rejected Promise returns are
+observed solely to suppress unhandled rejection, not awaited or authorized;
+callbacks cannot be cancelled by this harness and the host must discard any
+failed attempt. The combined snapshot is a mock adapter contract, not an
+atomic filesystem or real host guarantee.
+The full operational matrix above, P0-04 closure and P1-03 daemon remain open.

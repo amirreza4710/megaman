@@ -331,3 +331,30 @@ do not echo identities or evidence. This is a consistency check for trusted
 ordinary synthetic records, not authentication, an ancestry proof, or a
 sandbox for hostile objects/callbacks. Actual observation and authorized
 integration remain separately scoped; P0-04/P1-03 stay open.
+
+## Offline index/worktree evidence consistency (standalone)
+
+`src/sync/index-worktree-evidence.ts` is a separate v1 synthetic declaration
+validator for Observe §1, Gate fast-forward §5 and the hidden-index and dirty
+tree matrix rows. It binds exact phase, workspace/.git identity, object
+format, whitelisted branch ref and full HEAD OID to a separately supplied
+expected context; post-fetch also binds exact target OID and staging identity.
+Each explicit assume-unchanged, skip-worktree, sparse checkout/index,
+unmerged index, operation in progress, untracked entries, index/HEAD mismatch,
+tracked content mismatch and unsupported normalization risk must be absent.
+Missing, unknown, present or malformed entries are rejected. Both index and
+worktree inventories must explicitly be complete, and tracked comparison
+must separately declare complete direct comparison without executable filters
+or stat-cache shortcuts. Prefetch cannot claim target/stage or an ignored
+overwrite collision result; post-fetch requires exact target/stage-bound
+absent ignored overwrite collision. A distinct final synthetic record is
+revalidated against the same copied expected post-fetch context.
+
+The result is only synthetic-index-evidence-consistent or a static frozen
+rejection; no paths, filename inventory, bytes, secret or identity echoed.
+Declarations are not proof of actual detection, clean state, absence or
+freshness; distinct objects do not prove independent observation. Only
+trusted ordinary synthetic records are in scope (hostile Proxy objects
+excluded). No filesystem read, Git command, host, network or credentials;
+no conversion to harness safety flags or MCP/runtime wiring. P0-04 and P1-03
+remain open; actual observation and integration need separate design/approval.

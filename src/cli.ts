@@ -6,6 +6,8 @@ import { checkForUpdate, isVersionBlocked, runSelfUpdate, UPDATE_COMMAND } from 
 import { indexWorkspace } from "./rag/indexer.js";
 import { startSecureWebUiServer } from "./webui/server/index.js";
 import { syncRules } from "./sync/sync-engine.js";
+import { SyncConflictError } from "./sync/overwrite-guard.js";
+import { ADAPTER_MAP } from "./sync/adapters/index.js";
 import { detectDrift } from "./sync/drift-detector.js";
 import { formatConflictReport, scanWorkspaceConflicts } from "./linter/conflict-scanner.js";
 import { collectGitState } from "./handoff/git-collector.js";
@@ -39,6 +41,7 @@ Usage: megaman <command> [options]
     --port <number>     انتخاب شمارهٔ پورت دیگر
   sync                  همگام‌سازی قواعد میان ابزارهای ویرایشگر
     --targets <list>    محدود کردن هدف‌ها؛ مثال: cursor,claude
+    --dry-run           نمایش تغییرات بدون نوشتن هیچ فایلی
   doctor                بررسی هماهنگی قواعد پروژه
     --pre-exit          بررسی handoff پیش از خروج
     --pre-commit        بررسی handoff پیش از commit
@@ -172,12 +175,35 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       return 0;
     }
     if (cmd === "sync") {
-      const targetsIdx = rest.indexOf("--targets");
-      const targets = targetsIdx >= 0 && rest[targetsIdx + 1]
-        ? (rest[targetsIdx + 1].split(",") as IdeTarget[])
-        : undefined;
-      const res = await syncRules({ targets });
-      out(`Synced ${res.results.length} target(s).`);
+      // Parse strictly: sync writes files, so an unknown argument must never fall through to a write.
+      let targets: IdeTarget[] | undefined;
+      let dryRun = false;
+      for (let i = 0; i < rest.length; i++) {
+        const arg = rest[i];
+        if (arg === "--help" || arg === "-h") {
+          out(HELP_TEXT);
+          return 0;
+        }
+        if (arg === "--dry-run") dryRun = true;
+        else if (arg === "--targets") {
+          const list = (rest[++i] ?? "").split(",");
+          if (!list.every((id) => ADAPTER_MAP.has(id as IdeTarget))) {
+            out(`ERROR: --targets needs a comma-separated list of: ${[...ADAPTER_MAP.keys()].join(",")}. Nothing was written.`);
+            return 1;
+          }
+          targets = list as IdeTarget[];
+        } else if (arg !== "--json") {
+          out("ERROR: unknown sync option. Use --targets, --dry-run or --help. Nothing was written.");
+          return 1;
+        }
+      }
+      const res = await syncRules({ targets, dryRun });
+      if (dryRun) {
+        for (const item of res.results) out(`${item.status}: ${item.path}`);
+        out("Dry run: nothing was written.");
+      } else {
+        out(`Synced ${res.results.length} target(s).`);
+      }
       return 0;
     }
     if (cmd === "doctor") {
@@ -250,7 +276,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
     out(HELP_TEXT);
     return 0;
   } catch (err) {
-    if (err instanceof SecurityError) {
+    if (err instanceof SecurityError || err instanceof SyncConflictError) {
       out(`ERROR: ${err.message}`);
       return 1;
     }

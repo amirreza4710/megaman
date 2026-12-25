@@ -5,6 +5,7 @@ import { assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
 import { ALL_ADAPTERS, getAdapter } from "./adapters/index.js";
 import { computeSha256, normalizeLineEndings } from "./hash.js";
+import { canWriteSafely, SyncConflictError } from "./overwrite-guard.js";
 import type { IdeTarget, RuleAdapter, SyncItemResult, SyncReport } from "./types.js";
 
 export function resolveCanonicalSource(cwd: string, sourcePath?: string): string {
@@ -50,7 +51,10 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
   const adapters = selectAdapters(options.targets);
 
   const results: SyncItemResult[] = [];
+  const pending: { adapter: RuleAdapter; existingContent: string | null; nextContent: string }[] = [];
+  const conflicts: string[] = [];
 
+  // Inspect every target before writing any, so a conflict leaves the workspace untouched.
   for (const adapter of adapters) {
     const initialCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);
     let existingContent: string | null = null;
@@ -81,6 +85,11 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
       continue;
     }
 
+    if (existingContent !== null && !canWriteSafely(adapter, existingContent)) {
+      conflicts.push(adapter.relativePath);
+      continue;
+    }
+
     if (dryRun) {
       results.push({
         target: adapter.id,
@@ -91,6 +100,14 @@ export async function syncRules(options: SyncOptions = {}): Promise<SyncReport> 
       continue;
     }
 
+    pending.push({ adapter, existingContent, nextContent });
+  }
+
+  if (conflicts.length > 0) {
+    throw new SyncConflictError(conflicts);
+  }
+
+  for (const { adapter, existingContent, nextContent } of pending) {
     const preWriteCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);
     await mkdir(path.dirname(preWriteCheck.resolvedPath), { recursive: true });
     const postMkdirCheck = assertSafeWorkspacePath(cwd, adapter.relativePath);

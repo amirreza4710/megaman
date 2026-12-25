@@ -12,11 +12,12 @@ Full release notes (auto-generated from commits) are available on
 - Updated the repository documentation and trilingual landing page for npm 0.3.0.
 
 ### Fixed
-- `megaman sync` no longer overwrites handwritten or hand-edited rule files: it checks every target first and writes nothing if one is unsafe. `CLAUDE.md` with ambiguous `MEGAMAN` markers is refused too.
+- `megaman sync` refuses handwritten, hand-edited and unverifiable existing rule files before changing any rule target. A marked CLAUDE.md region is replaced only after its contents and SHA-256 footer are verified; user text outside that region, including mixed line endings and trailing whitespace, is retained byte-for-byte for valid UTF-8. Missing/ambiguous markers or footers inside a marked block, malformed UTF-8, and ambiguous source marker/footer tokens fail closed. SHA-256 is a consistency check, not an authentication mechanism.
+- Before writing, sync checks target bytes and file identity again; a newly created file cannot be overwritten by an exclusive install. A late conflict identifies previously completed targets, if any. This is not a cross-file transaction or a guarantee against arbitrary concurrent filesystem replacement.
 - `megaman sync --help`, `-h`, unknown arguments and a bad `--targets` value no longer write files; `--dry-run` now previews without writing.
 
 ### Changed
-- A generated rule file that was edited by hand now blocks `sync` until the edit is moved into `BOOT.md` and the file is renamed or removed.
+- New generated rule files retain the entire LF-normalized canonical body, including trailing whitespace, and the existing SHA-256 convention. Exact legacy trimmed renders of the current BOOT.md can be migrated by sync; legacy renders whose removed whitespace cannot be verified against the current canonical source fail closed (no guessing). Keep a backup and migrate against the exact original BOOT.md, move reviewed handwritten content into BOOT.md and rename the old target, or skip it with `--targets`. The read-only drift check recognizes exact current legacy and lossless renders. It rejects a malformed UTF-8 canonical source and marks malformed UTF-8 targets drifted rather than falsely reporting healthy after lossy decoding.
 
 ## [0.3.0] - 2026-12-23
 

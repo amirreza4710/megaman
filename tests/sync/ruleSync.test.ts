@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { runCli } from "../../src/cli.js";
 import { SecurityError } from "../../src/security/errors.js";
 import { detectDrift } from "../../src/sync/drift-detector.js";
-import { computeSha256, extractSha256 } from "../../src/sync/hash.js";
+import { computeSha256, extractSha256, formatSha256Footer } from "../../src/sync/hash.js";
 import { syncRules } from "../../src/sync/sync-engine.js";
 import { registerTools } from "../../src/tools/index.js";
 
@@ -69,7 +69,7 @@ describe("Multi-IDE Rule Sync & Drift Guard", () => {
     const claudePath = path.join(tempDir, "CLAUDE.md");
     await writeFile(
       claudePath,
-      "# Custom Header\nKeep this.\n\n<!-- MEGAMAN:START -->\nold rules\n<!-- MEGAMAN:END -->\n\n## Custom Footer\nKeep this too.\n",
+      `# Custom Header\nKeep this.\n\n<!-- MEGAMAN:START -->\nold rules\n\n${formatSha256Footer(computeSha256("old rules"))}\n<!-- MEGAMAN:END -->\n\n## Custom Footer\nKeep this too.\n`,
       "utf8",
     );
 

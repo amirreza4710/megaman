@@ -6,7 +6,7 @@ export const windsurfAdapter: RuleAdapter = {
   displayName: "Windsurf",
   relativePath: ".windsurfrules",
   render(canonicalContent: string, hash: string): string {
-    const body = normalizeLineEndings(canonicalContent).trimEnd();
+    const body = normalizeLineEndings(canonicalContent);
     return `${body}\n\n${formatSha256Footer(hash)}\n`;
   },
 };

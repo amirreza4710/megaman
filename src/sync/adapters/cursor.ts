@@ -6,7 +6,7 @@ export const cursorAdapter: RuleAdapter = {
   displayName: "Cursor",
   relativePath: ".cursor/rules/megaman.mdc",
   render(canonicalContent: string, hash: string): string {
-    const body = normalizeLineEndings(canonicalContent).trimEnd();
+    const body = normalizeLineEndings(canonicalContent);
     return [
       "---",
       "description: Megaman Central Core Rules",

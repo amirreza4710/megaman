@@ -1,8 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { assertSafeWorkspacePath } from "../security/pathValidator.js";
-import { computeSha256, extractSha256, normalizeLineEndings } from "./hash.js";
+import { SecurityError } from "../security/errors.js";
+import { computeSha256, decodeExactUtf8, extractSha256, normalizeLineEndings } from "./hash.js";
 import { resolveCanonicalSource, selectAdapters } from "./sync-engine.js";
+import { managedRender } from "./overwrite-guard.js";
 import type { DriftItem, DriftReport, IdeTarget } from "./types.js";
 
 export interface DriftOptions {
@@ -14,7 +16,10 @@ export interface DriftOptions {
 export async function detectDrift(options: DriftOptions = {}): Promise<DriftReport> {
   const cwd = path.resolve(options.cwd ?? process.cwd());
   const canonicalPath = resolveCanonicalSource(cwd, options.sourcePath);
-  const canonicalContent = await readFile(canonicalPath, "utf8");
+  const canonicalContent = decodeExactUtf8(await readFile(canonicalPath));
+  if (canonicalContent === null) {
+    throw new SecurityError("E_INPUT_INVALID", "Canonical rule source must be valid UTF-8.");
+  }
   const canonicalHash = computeSha256(canonicalContent);
   const adapters = selectAdapters(options.targets);
 
@@ -33,12 +38,24 @@ export async function detectDrift(options: DriftOptions = {}): Promise<DriftRepo
       continue;
     }
 
-    const content = await readFile(checked.resolvedPath, "utf8");
-    const actualHash = extractSha256(content);
+    const content = decodeExactUtf8(await readFile(checked.resolvedPath));
+    if (content === null) {
+      results.push({
+        target: adapter.id,
+        path: adapter.relativePath,
+        status: "drifted",
+        expectedHash: canonicalHash,
+        actualHash: null,
+        note: "rule file is not valid UTF-8",
+      });
+      continue;
+    }
+    const managed = managedRender(adapter, content);
+    const actualHash = managed === null || managed === undefined ? null : extractSha256(managed);
 
     if (!actualHash) {
       const contentHash = computeSha256(content);
-      if (contentHash === canonicalHash) {
+      if (managed !== undefined && contentHash === canonicalHash) {
         results.push({
           target: adapter.id,
           path: adapter.relativePath,
@@ -59,13 +76,12 @@ export async function detectDrift(options: DriftOptions = {}): Promise<DriftRepo
       continue;
     }
 
-    const expected = adapter.merge
-      ? adapter.merge(content, canonicalContent, canonicalHash)
-      : adapter.render(canonicalContent, canonicalHash);
-    // The footer is an identifier, not authentication. Compare the actual
-    // managed content to the canonical render, preserving user-managed text.
-    const matches = actualHash === canonicalHash &&
-      normalizeLineEndings(content) === normalizeLineEndings(expected);
+    // Only the managed block participates in drift comparison. Accept exact
+    // legacy trimmed renders of the current source as well as lossless ones.
+    const matches = actualHash === canonicalHash && typeof managed === "string" &&
+      (managed === adapter.render(canonicalContent, canonicalHash) ||
+       normalizeLineEndings(managed) === adapter.render(canonicalContent, canonicalHash) ||
+       normalizeLineEndings(managed) === adapter.render(normalizeLineEndings(canonicalContent).trimEnd(), canonicalHash));
     results.push({
       target: adapter.id,
       path: adapter.relativePath,

@@ -113,7 +113,7 @@ describe("Public Landing Page (docs/)", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
-  it("contains no hardcoded semver in docs/landing.js and dynamically renders bumped source versions across EN, FA, and AR", async () => {
+  it("keeps source versions dynamic and the explicit sync safety floor localized across EN, FA, and AR", async () => {
     expect(landingJs).not.toContain("v0.2.6");
     expect(landingJs).not.toContain("0.2.6");
     expect(landingJs).not.toMatch(/\bv\d+\.\d+\.\d+\b/);
@@ -185,6 +185,11 @@ describe("Public Landing Page (docs/)", () => {
 
     const brand = makeEl("span", { "data-i18n": "brandName" });
     const cta = makeEl("a", { "data-i18n": "ctaSecondary" });
+    const safetyNotices = [makeEl("p", { "data-i18n": "syncVersionNotice" }), makeEl("p", { "data-i18n": "syncVersionNotice" })];
+    const agentPrompt = makeEl("div", { "data-i18n": "agentPromptText" });
+    expect(html.match(/role="note" data-i18n="syncVersionNotice"/g)).toHaveLength(2);
+    expect(html).toContain("Do not run rule sync with npm 0.3.0");
+    const noticeTexts = ["The source version shown here can differ from the package published on npm. Do not run rule sync with npm 0.3.0; verify the installed package is 0.3.1 or later before syncing.", "نسخهٔ سورس نمایش‌داده‌شده ممکن است با بستهٔ منتشرشده در npm متفاوت باشد. با npm 0.3.0 همگام‌سازی قوانین را اجرا نکنید؛ پیش از همگام‌سازی بررسی کنید نسخهٔ نصب‌شده 0.3.1 یا جدیدتر است.", "قد يختلف إصدار المصدر المعروض عن الحزمة المنشورة على npm. لا تشغّل مزامنة القواعد باستخدام npm 0.3.0؛ تحقّق قبل المزامنة من أن الإصدار المثبّت 0.3.1 أو أحدث."];
     const docStub = {
       documentElement: { lang: "en", dir: "ltr", dataset: { manifest: "./release-manifest.json?v=fixture" } },
       title: "",
@@ -192,7 +197,7 @@ describe("Public Landing Page (docs/)", () => {
         return selector === ".brand-tag" ? brandTag : null;
       },
       querySelectorAll(selector: string) {
-        if (selector === "[data-i18n]") return [heroBadge, footerLicense, brand, cta];
+        if (selector === "[data-i18n]") return [heroBadge, footerLicense, brand, cta, ...safetyNotices, agentPrompt];
         if (selector === ".lang-btn") return langBtns;
         return [];
       },
@@ -235,6 +240,15 @@ describe("Public Landing Page (docs/)", () => {
       expect(brand.textContent).toBe(["MegaMan Central Core", "مگامن", "ميغامان"][idx]);
       expect(cta.textContent).toBe(["GitHub docs", "مستندات گیت‌هاب", "وثائق GitHub"][idx]);
       expect(docStub.documentElement.dir).toBe(expectedDir);
+      for (const notice of safetyNotices) {
+        expect(notice.textContent).toBe(noticeTexts[idx]);
+        expect(notice.textContent).toContain("0.3.0");
+        expect(notice.textContent).toContain("0.3.1");
+        expect(/\p{Script=Arabic}/u.test(notice.textContent)).toBe(idx !== 0);
+      }
+      expect(agentPrompt.textContent).toContain("0.3.0");
+      expect(agentPrompt.textContent).toContain("0.3.1");
+      expect(/\p{Script=Arabic}/u.test(agentPrompt.textContent)).toBe(idx !== 0);
       expect(heroBadge.textContent).toContain("v0.3.0");
       expect(heroBadge.textContent).toContain("11 stdio · 6 HTTP");
       expect(footerLicense.textContent).toContain("v0.3.0");

@@ -23,9 +23,11 @@
 
 النواة المركزية **ميغومان (مگامن)** هي حزمة npm مفتوحة المصدر ونواة تطوير local-first توفر خادم MCP وCLI محليين لفهرسة وبحث Markdown، ومزامنة القواعد، وفحص التعارضات، وتسليمات Git. ويمكن استخدامها كلبنة أساسية في سير العمل وعمليات التنسيق الأكبر إلى جانب عملاء MCP والأدوات المستضافة؛ غير أن نواتها لا تعتمد على خدمة خارجية ولا ترسل بيانات مساحة العمل إليها.
 
-## أبرز ميزات الإصدار `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## أبرز ميزات الإصدار `<!-- MEGAMAN:VERSION -->v0.3.1<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-> يوفّر stdio افتراضيًا 11 أداة. عند تفعيل HTTP اختياريًا مع المصادقة تتاح 6 أدوات للقراءة فقط. تتضمن الحزمة ملف SOUL.md. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. تحقّق من الإصدار المثبّت قبل استخدام هذه الميزات. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+> يوفّر stdio افتراضيًا 11 أداة. عند تفعيل HTTP اختياريًا مع المصادقة تتاح 6 أدوات للقراءة فقط. تتضمن الحزمة ملف SOUL.md. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. تحقّق من الإصدار المثبّت قبل استخدام هذه الميزات. [npm registry](https://www.npmjs.com/package/@amirreza4710/megaman-mcp) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+>
+> قد يختلف إصدار المصدر عن إصدار npm المنشور. لا تشغّل مزامنة القواعد مع npm 0.3.0؛ تحقّق من احتواء الإصدار المثبّت على الإصلاح (0.3.1 أو أحدث) قبل الاستخدام.
 >
 > **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
@@ -70,7 +72,7 @@
 ### الطريقة الأولى — تثبيت تلقائي عبر الذكاء الاصطناعي (١٥ ثانية)
 انسخ هذا الأمر وأعطه لأي أداة مثل Cursor أو Claude أو Antigravity أو ChatGPT:
 ```text
-تحقّق من Node.js 22+ واضبط npx -y @amirreza4710/megaman-mcp. تحقّق من وجود 11 أداة stdio. استخدم read_megaman_doc أولًا لقراءة SOUL.md المضمّن. اقرأ BOOT.md فقط إذا كان موجودًا في مساحة العمل.
+تحقّق من Node.js 22+ واضبط npx -y @amirreza4710/megaman-mcp. تحقّق من وجود 11 أداة stdio. استخدم read_megaman_doc أولًا لقراءة SOUL.md المضمّن. اقرأ BOOT.md فقط إذا كان موجودًا في مساحة العمل. لا تشغّل مزامنة القواعد باستخدام npm 0.3.0. تحقّق قبل المزامنة من أن الإصدار المثبّت 0.3.1 أو أحدث.
 ```
 
 ### الطريقة الثانية — التثبيت بسطر واحد

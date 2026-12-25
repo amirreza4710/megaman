@@ -1,5 +1,5 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "generatedFrom": [
     "package.json",
     "mcp-manifest.json",
@@ -61,6 +61,26 @@
     "handoff"
   ],
   "releases": [
+    {
+      "version": "0.3.1",
+      "date": "2026-12-26",
+      "sections": {
+        "Fixed": [
+          "Rule synchronization refuses handwritten, edited or unverifiable targets before changing any rule file; a verified managed CLAUDE.md block may be replaced while valid UTF-8 text outside it is retained byte-for-byte.",
+          "Reject ambiguous markers or footers and invalid UTF-8; doctor rejects malformed canonical input and reports malformed targets as drifted, not healthy.",
+          "Sync rechecks target bytes and identity before writes, refuses to overwrite a newly created target, and reports any completed targets after a late conflict. This is not a multi-file transaction or a guarantee against arbitrary concurrent writes.",
+          "`megaman sync --help`, `-h`, unknown options and invalid target values do not write files; `--dry-run` only previews.",
+          "Bound the CLI update-checker response read by its timeout and validate cached timestamps; validate persisted telemetry event shapes and WebUI search and activity input limits."
+        ],
+        "Changed": [
+          "New generated rules preserve the complete LF-normalized canonical body, including trailing whitespace, and the existing SHA-256 convention. Exact current legacy renders can migrate; unverifiable legacy renders are refused. SHA-256 checks consistency, not authenticity.",
+          "Replaced deprecated MCP tool registration with `registerTool()` without changing the tool list or approval declarations.",
+          "Added offline exact-commit approval models and evidence validators; these are not wired into live Git synchronization.",
+          "Expanded installed-package verification of handoffs, CodeGraph, read-only HTTP, RAG cache, WebUI and rule governance; bounded the post-publish registry verification retry.",
+          "Updated repository documentation and the trilingual landing page, including local Vazirmatn, language-specific release notes and revisioned assets."
+        ]
+      }
+    },
     {
       "version": "0.3.0",
       "date": "2026-12-23",

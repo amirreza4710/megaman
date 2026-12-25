@@ -23,9 +23,11 @@
 
 هسته مرکزی **مگامن** یک بستهٔ متن‌باز npm و هستهٔ local-first برای ابزارهای توسعه است که یک سرور MCP و CLI محلی برای ایندکس و جست‌وجوی Markdown، همگام‌سازی قوانین بین ابزارهای کدنویسی، lint تعارض‌ها و handoff مبتنی بر Git فراهم می‌کند. مگامن می‌تواند به‌عنوان building block در workflowها و orchestrationهای بزرگ‌تر، در کنار کلاینت‌های MCP و ابزارهای میزبانی‌شده، استفاده شود؛ با این حال برای اجرای هستهٔ خود به سرویس خارجی وابسته نیست و داده‌های workspace را ارسال نمی‌کند.
 
-## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## قابلیت‌های کلیدی نسخه `<!-- MEGAMAN:VERSION -->v0.3.1<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-> حالت پیش‌فرض stdio دارای 11 ابزار است. با فعال‌سازی اختیاری HTTP و احراز هویت، 6 ابزار فقط‌خواندنی در دسترس‌اند. فایل SOUL.md در بسته قرار دارد. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. پیش از استفاده، نسخهٔ نصب‌شده را بررسی کنید. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+> حالت پیش‌فرض stdio دارای 11 ابزار است. با فعال‌سازی اختیاری HTTP و احراز هویت، 6 ابزار فقط‌خواندنی در دسترس‌اند. فایل SOUL.md در بسته قرار دارد. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. پیش از استفاده، نسخهٔ نصب‌شده را بررسی کنید. [npm registry](https://www.npmjs.com/package/@amirreza4710/megaman-mcp) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+>
+> نسخهٔ سورس و بستهٔ منتشرشده ممکن است متفاوت باشند. با npm 0.3.0 همگام‌سازی قوانین را اجرا نکنید؛ پیش از استفاده از وجود اصلاح در نسخهٔ نصب‌شده (0.3.1 یا جدیدتر) مطمئن شوید.
 >
 > **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
@@ -81,7 +83,7 @@
 ### Method 1 — Let Your AI Install It (Easiest, 15 seconds)
 Copy this prompt and paste it into **Cursor**, **Claude**, **Antigravity**, or **ChatGPT**:
 ```text
-وجود Node.js 22+ را بررسی و npx -y @amirreza4710/megaman-mcp را تنظیم کن. فهرست 11 ابزار stdio را بررسی کن. ابتدا با read_megaman_doc فایل SOUL.md همراه بسته را بخوان. فقط اگر پروژه BOOT.md دارد آن را هم بخوان.
+وجود Node.js 22+ را بررسی و npx -y @amirreza4710/megaman-mcp را تنظیم کن. فهرست 11 ابزار stdio را بررسی کن. ابتدا با read_megaman_doc فایل SOUL.md همراه بسته را بخوان. فقط اگر پروژه BOOT.md دارد آن را هم بخوان. با npm 0.3.0 همگام‌سازی قوانین را اجرا نکن. پیش از همگام‌سازی بررسی کن نسخهٔ نصب‌شده 0.3.1 یا جدیدتر است.
 ```
 
 ### Method 2 — One-line install

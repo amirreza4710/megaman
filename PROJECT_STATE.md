@@ -2,7 +2,7 @@
 
 > Tag [v0.3.0](https://github.com/amirreza4710/megaman/tree/v0.3.0) points to `4c3d2bdbe394e594948bc14a4a51e2c3e67469bf`. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) includes SOUL.md, 11 default stdio tools and 6 opt-in authenticated read-only HTTP tools. [GitHub Release](https://github.com/amirreza4710/megaman/releases/tag/v0.3.0) is published; the npm and GitHub tarballs match byte-for-byte, SBOM and SHA256SUMS verified. [Release workflow](https://github.com/amirreza4710/megaman/actions/runs/51383003589) passed after the first registry propagation timeout. The published archive SHA-256 is `f3bbf5c85a04e094841523bb47abd19db0c872a18cefe727bf96fbc7807528a2`; both [Published Package Bin Smoke](https://github.com/amirreza4710/megaman/actions/runs/51402618155) and [Published Package Full Smoke](https://github.com/amirreza4710/megaman/actions/runs/51409427666) succeeded on Ubuntu and Windows. The full-smoke jobs (Ubuntu `158849398110`, Windows `158849397832`) verified the actual registry archive: 67 files, 3 bins, discovery of 11 stdio and 6 authenticated read-only HTTP tools with representative calls (not all 17 tools), health `200`, unauthorized `401`, and `approvalPreserved: true`; no real sync, release or deployment was performed. Gerdoo production deployment remains unverified.
 
-> **Pending fix (unreleased):** `megaman sync` refuses to overwrite handwritten rule files and its help/dry-run/unknown options no longer write. Local Linux tests only; pending owner review and Windows CI. No release implied.
+> **0.3.1 source candidate (not published by this metadata change):** PR #82 merged at `ec218d7c6d6116aa969c157fe7df40b0a3d0722e`; sync now preserves verified handwritten content or refuses writes, and drift rejects malformed UTF-8. The registry and GitHub release are separate delivery gates; do not use npm 0.3.0 for rule synchronization. See [candidate notes](docs/RELEASE_NOTES_v0.3.1.md). Owner approval of exact tag and hosted candidate gates is still required; no new release is implied.
 
 ## Reconciliation snapshot (2026-12-23; after PR #60)
 
@@ -37,7 +37,7 @@
 - Existing approval (`requires_approval: true` on `sync_megaman_branch`), path validation, prompt-injection, and package boundaries remain authoritative.
 - The Cultural Trinity is documented through spoiler-free hooks: Arcane (reality ↔ technology), One Piece (crews and islands), and Naruto (practice and responsible growth), with Megaman Variable Weapon nostalgia as the core metaphor.
 - `MEGAMAN_CLI_FLAVOR=1` is limited to human-readable handoff, doctor-warning, and sync-approval copy; JSON output, schemas, and exit codes remain unchanged.
-- Keep package version (`0.3.0`) and release metadata unchanged until an explicit release task.
+- Keep package version and release metadata unchanged outside explicit release tasks.
 
 ## Adopted Source Decisions (Included in npm 0.3.0)
 

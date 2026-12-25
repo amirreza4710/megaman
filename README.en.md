@@ -21,9 +21,11 @@
 
 **Megaman Central Core** is an open-source npm package and local-first developer core providing an MCP server and CLI for Markdown indexing/search, cross-editor rule synchronization, conflict linting, and Git-based handoffs. It can serve as a building block in larger workflows and orchestrations alongside MCP clients and hosted tools; its core does not depend on an external service and does not send workspace data away.
 
-## What's New in `<!-- MEGAMAN:VERSION -->v0.3.0<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
+## What's New in `<!-- MEGAMAN:VERSION -->v0.3.1<!-- /MEGAMAN:VERSION -->` (Local-First Suite)
 
-> 11 tools over stdio by default. Enable authenticated HTTP explicitly for 6 read-only tools. The package includes SOUL.md. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. Check the installed version before using these features. [npm 0.3.0](https://www.npmjs.com/package/@amirreza4710/megaman-mcp/v/0.3.0) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+> 11 tools over stdio by default. Enable authenticated HTTP explicitly for 6 read-only tools. The package includes SOUL.md. Node.js 22+ · CodeGraph SQLite · Node.js 22.13+. Check the installed version before using these features. [npm registry](https://www.npmjs.com/package/@amirreza4710/megaman-mcp) · [MEGAMAN_TRANSPORT=http](docs/REMOTE_MCP.md)
+>
+> Source version and published npm version may differ. Do not run rule synchronization with npm 0.3.0. Verify that the installed version includes the fix (0.3.1 or later) before use.
 >
 > **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
@@ -68,7 +70,7 @@ For newcomers, the Cultural Trinity is spoiler-free and easy to enter: `Arcane` 
 ### Method 1 — Let Your AI Install It (15 seconds)
 Copy and paste this prompt into Cursor, Claude, Antigravity, or ChatGPT:
 ```text
-Check Node.js 22+ and configure npx -y @amirreza4710/megaman-mcp. Verify 11 stdio tools. First use read_megaman_doc on bundled SOUL.md. Read BOOT.md only if the workspace provides it.
+Check Node.js 22+ and configure npx -y @amirreza4710/megaman-mcp. Verify 11 stdio tools. First use read_megaman_doc on bundled SOUL.md. Read BOOT.md only if the workspace provides it. Do not run rule sync with npm 0.3.0. Verify the installed package is 0.3.1 or later before syncing.
 ```
 
 ### Method 2 — One-line install

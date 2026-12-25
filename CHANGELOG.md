@@ -9,15 +9,21 @@ Full release notes (auto-generated from commits) are available on
 
 ## [Unreleased]
 
-- Updated the repository documentation and trilingual landing page for npm 0.3.0.
+## [0.3.1] - 2026-12-26
 
 ### Fixed
-- `megaman sync` refuses handwritten, hand-edited and unverifiable existing rule files before changing any rule target. A marked CLAUDE.md region is replaced only after its contents and SHA-256 footer are verified; user text outside that region, including mixed line endings and trailing whitespace, is retained byte-for-byte for valid UTF-8. Missing/ambiguous markers or footers inside a marked block, malformed UTF-8, and ambiguous source marker/footer tokens fail closed. SHA-256 is a consistency check, not an authentication mechanism.
-- Before writing, sync checks target bytes and file identity again; a newly created file cannot be overwritten by an exclusive install. A late conflict identifies previously completed targets, if any. This is not a cross-file transaction or a guarantee against arbitrary concurrent filesystem replacement.
-- `megaman sync --help`, `-h`, unknown arguments and a bad `--targets` value no longer write files; `--dry-run` now previews without writing.
+- Rule synchronization refuses handwritten, edited or unverifiable targets before changing any rule file; a verified managed CLAUDE.md block may be replaced while valid UTF-8 text outside it is retained byte-for-byte.
+- Reject ambiguous markers or footers and invalid UTF-8; doctor rejects malformed canonical input and reports malformed targets as drifted, not healthy.
+- Sync rechecks target bytes and identity before writes, refuses to overwrite a newly created target, and reports any completed targets after a late conflict. This is not a multi-file transaction or a guarantee against arbitrary concurrent writes.
+- `megaman sync --help`, `-h`, unknown options and invalid target values do not write files; `--dry-run` only previews.
+- Bound the CLI update-checker response read by its timeout and validate cached timestamps; validate persisted telemetry event shapes and WebUI search and activity input limits.
 
 ### Changed
-- New generated rule files retain the entire LF-normalized canonical body, including trailing whitespace, and the existing SHA-256 convention. Exact legacy trimmed renders of the current BOOT.md can be migrated by sync; legacy renders whose removed whitespace cannot be verified against the current canonical source fail closed (no guessing). Keep a backup and migrate against the exact original BOOT.md, move reviewed handwritten content into BOOT.md and rename the old target, or skip it with `--targets`. The read-only drift check recognizes exact current legacy and lossless renders. It rejects a malformed UTF-8 canonical source and marks malformed UTF-8 targets drifted rather than falsely reporting healthy after lossy decoding.
+- New generated rules preserve the complete LF-normalized canonical body, including trailing whitespace, and the existing SHA-256 convention. Exact current legacy renders can migrate; unverifiable legacy renders are refused. SHA-256 checks consistency, not authenticity.
+- Replaced deprecated MCP tool registration with `registerTool()` without changing the tool list or approval declarations.
+- Added offline exact-commit approval models and evidence validators; these are not wired into live Git synchronization.
+- Expanded installed-package verification of handoffs, CodeGraph, read-only HTTP, RAG cache, WebUI and rule governance; bounded the post-publish registry verification retry.
+- Updated repository documentation and the trilingual landing page, including local Vazirmatn, language-specific release notes and revisioned assets.
 
 ## [0.3.0] - 2026-12-23
 
@@ -175,7 +181,8 @@ Full release notes (auto-generated from commits) are available on
 - OIDC Trusted Publishing (no long-lived npm token)
 - Dependabot alerts resolved (bumped `zod` to v4 `>=4.6.7`, SDK 1.32+ peer-compatible; `vitest >=5.1.2`)
 
-[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/amirreza4710/megaman/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/amirreza4710/megaman/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/amirreza4710/megaman/compare/v0.2.6...v0.3.0
 [0.2.6]: https://github.com/amirreza4710/megaman/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/amirreza4710/megaman/compare/v0.2.4...v0.2.5

@@ -250,3 +250,83 @@ describe("Multi-IDE Rule Sync & Drift Guard", () => {
     expect(existsSync(path.join(tempDir, "CLAUDE.md"))).toBe(true);
   });
 });
+
+describe("sync never destroys handwritten work", () => {
+  let dir: string;
+  const logs: string[] = [];
+  const run = (args: string[]) => runCli(args, { cwd: dir, stdout: (m) => logs.push(m) });
+  const read = (rel: string) => readFile(path.join(dir, rel), "utf8");
+  const put = async (rel: string, text: string) => {
+    await mkdir(path.dirname(path.join(dir, rel)), { recursive: true });
+    await writeFile(path.join(dir, rel), text, "utf8");
+  };
+  const WHOLE_FILE_TARGETS = [
+    ".cursor/rules/megaman.mdc",
+    ".windsurfrules",
+    ".github/copilot-instructions.md",
+    ".agent/rules/megaman-core.md",
+  ];
+
+  beforeEach(async () => {
+    logs.length = 0;
+    dir = await mkdtemp(path.join(os.tmpdir(), "megaman-sync-safety-"));
+    await put("BOOT.md", "# Core\nRule one.\n");
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it.each(WHOLE_FILE_TARGETS)("refuses to overwrite handwritten %s and writes nothing at all", async (rel) => {
+    await put(rel, "MY HANDWRITTEN RULE\n");
+    expect(await run(["sync"])).toBe(1);
+    expect(await read(rel)).toBe("MY HANDWRITTEN RULE\n");
+    expect(logs.join("\n")).toContain(rel);
+    for (const other of [...WHOLE_FILE_TARGETS, "CLAUDE.md"].filter((p) => p !== rel)) {
+      expect(existsSync(path.join(dir, other))).toBe(false);
+    }
+  });
+
+  it.each(WHOLE_FILE_TARGETS)("refuses to overwrite a hand-edited generated %s", async (rel) => {
+    await syncRules({ cwd: dir });
+    const edited = `${await read(rel)}MY LATER NOTE\n`;
+    await put(rel, edited);
+    await put("BOOT.md", "# Core\nRule two.\n");
+    await expect(syncRules({ cwd: dir })).rejects.toThrow(/Refusing to overwrite/);
+    expect(await read(rel)).toBe(edited);
+    expect(await read("CLAUDE.md")).toContain("Rule one.");
+  });
+
+  it.each(["# Core\nRule one.", "# Core\nRule one.\n", "# Core\r\nRule one.\r\n\r\n"])(
+    "still updates untouched generated files when BOOT.md changes (%j)",
+    async (boot) => {
+      await put("BOOT.md", boot);
+      await syncRules({ cwd: dir });
+      await put("BOOT.md", "# Core\nRule two.\n");
+      const report = await syncRules({ cwd: dir });
+      expect(report.results.every((r) => r.status === "updated")).toBe(true);
+    },
+  );
+
+  it.each([
+    "Notes about <!-- MEGAMAN:START --> markers.\nMINE\n",
+    "Between <!-- MEGAMAN:START --> MINE <!-- MEGAMAN:END --> here.\n",
+    "<!-- MEGAMAN:END -->\nMINE\n<!-- MEGAMAN:START -->\n",
+  ])("refuses CLAUDE.md with ambiguous markers (%j)", async (text) => {
+    await put("CLAUDE.md", text);
+    await expect(syncRules({ cwd: dir, targets: ["claude"] })).rejects.toThrow(/Refusing to overwrite/);
+    expect(await read("CLAUDE.md")).toBe(text);
+  });
+
+  it.each([["--help"], ["-h"], ["--dry-run"]])("sync %s writes nothing and succeeds", async (flag) => {
+    expect(await run(["sync", flag])).toBe(0);
+    expect(existsSync(path.join(dir, "CLAUDE.md"))).toBe(false);
+  });
+
+  it.each([["--dryrun"], ["--targets"], ["--targets", "--dry-run"], ["claude"]])(
+    "sync rejects bad arguments without writing (%s %s)",
+    async (...args) => {
+      expect(await run(["sync", ...args.filter((a) => typeof a === "string")])).toBe(1);
+      expect(existsSync(path.join(dir, "CLAUDE.md"))).toBe(false);
+    },
+  );
+});

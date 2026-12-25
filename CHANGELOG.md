@@ -11,6 +11,13 @@ Full release notes (auto-generated from commits) are available on
 
 - Updated the repository documentation and trilingual landing page for npm 0.3.0.
 
+### Fixed
+- `megaman sync` no longer overwrites handwritten or hand-edited rule files: it checks every target first and writes nothing if one is unsafe. `CLAUDE.md` with ambiguous `MEGAMAN` markers is refused too.
+- `megaman sync --help`, `-h`, unknown arguments and a bad `--targets` value no longer write files; `--dry-run` now previews without writing.
+
+### Changed
+- A generated rule file that was edited by hand now blocks `sync` until the edit is moved into `BOOT.md` and the file is renamed or removed.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

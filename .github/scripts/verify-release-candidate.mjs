@@ -504,6 +504,106 @@ function webUiSearchHits(hits,chunks,expectedNames) {
   }
   webUiSame(seen.sort(),[...expectedNames].sort());
 }
+// Manually seeded governance fixtures, never invoking a sync adapter or
+// Git. Exact relative file names are the only descriptor evidence targets.
+const GOV_TARGETS = [
+  ["cursor",".cursor/rules/megaman.mdc"], ["claude","CLAUDE.md"],
+  ["windsurf",".windsurfrules"], ["copilot",".github/copilot-instructions.md"],
+  ["antigravity",".agent/rules/megaman-core.md"],
+];
+const GOV_ACTIVITY = ".megaman/activity.jsonl";
+const GOV_FILES = ["BOOT.md","RULES.md",".env.fixture.md","node_modules/ignored.md","OUTSIDE.md",GOV_ACTIVITY,...GOV_TARGETS.map(t=>t[1])];
+const GOV_ALLOW = "- Always run synthetic checks before sample build.";
+const GOV_DENY = "- Never run synthetic checks before sample build.";
+function govFixture(mixed) {
+  const canonical = GOV_ALLOW+"\n", hash=createHash("sha256").update(canonical).digest("hex");
+  const footer=`<!-- MEGAMAN:SHA256=${hash} -->`;
+  const standard=canonical+"\n"+footer+"\n";
+  // Claude's user-managed contradictory text is intentionally outside its
+  // managed block: drift must preserve/ignore it, and the generated target
+  // must not be duplicated by the separate heuristic conflict scanner.
+  const claude=GOV_DENY+"\n\n<!-- MEGAMAN:START -->\n"+canonical+"\n"+footer+"\n<!-- MEGAMAN:END -->\n";
+  const cursor="---\ndescription: Megaman Central Core Rules\nglobs:\nalwaysApply: true\n---\n\n"+standard;
+  const texts=new Map([["BOOT.md",canonical],[".cursor/rules/megaman.mdc",cursor],["CLAUDE.md",claude],
+    [".windsurfrules",mixed?GOV_DENY+"\n\n"+footer+"\n":standard],
+    [".agent/rules/megaman-core.md",mixed?"Synthetic footerless drift sample\n":standard],
+    [".env.fixture.md",GOV_DENY+"\n"],["node_modules/ignored.md",GOV_DENY+"\n"]]);
+  if(mixed) texts.set("RULES.md",GOV_DENY+"\n");
+  else texts.set(".github/copilot-instructions.md",standard);
+  return {hash,files:new Map([...texts].map(([name,text])=>[name,Buffer.from(text)]))};
+}
+function govDriftExpected(workspace,hash,mixed) {
+  return {canonicalPath:path.join(workspace,"BOOT.md"),canonicalHash:hash,inSync:!mixed,
+    results:GOV_TARGETS.map(([target,file])=>{
+      const missing=mixed&&target==="copilot", noHash=mixed&&target==="antigravity", forged=mixed&&target==="windsurf";
+      return {target,path:file,status:missing?"missing":noHash||forged?"drifted":"synced",expectedHash:hash,
+        actualHash:missing||noHash?null:hash,...(noHash?{note:"hash missing"}:forged?{note:"managed content or footer differs"}:{})};
+    })};
+}
+function govConflictsExpected(mixed) {
+  return {conflicts:mixed?[{id:"conflict-1",severity:"high",similarity:1,opposingPair:["always","never"],
+    ruleA:{file:"BOOT.md",line:1,text:GOV_ALLOW,keyword:"always"},
+    ruleB:{file:"RULES.md",line:1,text:GOV_DENY,keyword:"never"},
+    recommendation:{keep:"A",reason:"BOOT.md is the canonical authority."}}]:[]};
+}
+async function govEvidence(directory,relative) {
+  let handle;
+  try {
+    const rel=path.relative(root,directory);
+    invariant(rel&&!path.isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+path.sep)&&GOV_FILES.includes(relative),
+      "Synthetic governance evidence path rejected");
+    const parts=relative.split("/"), file=path.join(directory,...parts), parents=[directory];
+    for(let i=1;i<parts.length;i++) parents.push(path.join(directory,...parts.slice(0,i)));
+    const identities=await Promise.all(parents.map(graphDirectoryIdentity));
+    const noFollow=constants.O_NOFOLLOW??0, nonBlocking=constants.O_NONBLOCK??0;
+    invariant(process.platform==="win32"||noFollow&&nonBlocking,"Required synthetic governance flags unavailable");
+    handle=await open(file,constants.O_RDONLY|noFollow|nonBlocking);
+    const stat=await handle.stat({bigint:true});
+    invariant(regularEvidenceFile(stat)&&stat.size<=64n*1024n,"Synthetic governance evidence size/type invalid");
+    async function check(){
+      invariant(sameEvidenceFile(stat,await handle.stat({bigint:true}))&&sameEvidenceFile(stat,await lstat(file,{bigint:true}))&&
+        await realpath(file)===file,"Synthetic governance evidence changed");
+      for(let i=0;i<parents.length;i++) invariant(sameIdentity(identities[i],await graphDirectoryIdentity(parents[i])),
+        "Synthetic governance evidence directory changed");
+    }
+    await check(); const bytes=Buffer.alloc(Number(stat.size));let offset=0;
+    while(offset<bytes.length){const {bytesRead}=await handle.read(bytes,offset,bytes.length-offset,offset);
+      invariant(bytesRead>0,"Synthetic governance evidence truncated");offset+=bytesRead;}
+    invariant((await handle.read(Buffer.alloc(1),0,1,offset)).bytesRead===0,"Synthetic governance evidence grew");
+    await check();return {bytes,identity:stat};
+  } catch {throw new Error("Invalid synthetic governance evidence");}
+  finally {await handle?.close();}
+}
+// Enumerate only predeclared fixture directories; reject an extra name before
+// descending into it. No unrelated data reads or directory traversal.
+async function govInventory(directory,names) {
+  const dirs=new Map([["",new Set()]]);
+  for(const name of names){const parts=name.split("/");for(let i=0;i<parts.length;i++){
+    const parent=parts.slice(0,i).join("/");if(!dirs.has(parent))dirs.set(parent,new Set());dirs.get(parent).add(parts[i]);}}
+  for(const [parent,expected] of dirs){const actual=path.join(directory,...(parent?parent.split("/"):[]));
+    await graphDirectoryIdentity(actual);
+    invariant(isDeepStrictEqual((await readdir(actual)).sort(),[...expected].sort()),"Synthetic governance inventory changed");}
+}
+function govSame(actual,expected) {
+  invariant(isDeepStrictEqual(actual,expected),"Synthetic governance response or telemetry mismatch");
+}
+function govTelemetry(bytes,mixed) {
+  const text=bytes.toString("utf8");invariant(text.endsWith("\n"),"Synthetic governance telemetry framing invalid");
+  const lines=text.slice(0,-1).split("\n");
+  const expected=[{type:"tool_call",source:"mcp",message:"check_rule_drift"},
+    {type:"lint_run",source:"mcp",message:"audit_rule_conflicts"},
+    ...(mixed?[{type:"conflict_detected",source:"mcp",message:"Found 1 rule conflict(s)",metadata:{count:1}}]:[])];
+  invariant(lines.length===expected.length,"Synthetic governance telemetry count mismatch");
+  const ids=new Set();
+  for(let i=0;i<lines.length;i++){
+    const event=parseGraphJson(lines[i],"Synthetic governance telemetry JSON malformed");
+    invariant(event&&typeof event==="object"&&!Array.isArray(event),"Synthetic governance telemetry event invalid");
+    const {id,timestamp,...payload}=event;
+    invariant(typeof id==="string"&&id.length>0&&id.length<=64&&!ids.has(id)&&typeof timestamp==="string"&&
+      Number.isFinite(Date.parse(timestamp))&&new Date(timestamp).toISOString()===timestamp,"Synthetic governance telemetry identity invalid");
+    ids.add(id);govSame(payload,expected[i]);
+  }
+}
 function installedText(result) {
   invariant(result.isError !== true && result.content?.length === 1 &&
     result.content[0]?.type === "text" && typeof result.content[0].text === "string",
@@ -1187,7 +1287,55 @@ try {
   }
   await unchangedWebDocs(true);
   await unchangedWebCache();
-  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},localRagE2E:{installedCliIndexed:true,coherentCacheForged:true,sourceRederived:true,cacheRepaired:true,restartFreshness:true,deletedNoteAbsent:true,excludedDecoysAbsent:true,independentWorkspace:true,aCacheUnchangedAfterB:true},webUiE2E:{installedServer:true,rootHtmlAndSecurityHeaders:true,hostOriginDenied:true,forbiddenPathsDenied:true,invalidTopKDenied:true,syntheticReindex:true,treeFileSearchGraphMatched:true,docsAndCacheUnchangedAfterReads:true,closed:true},platform:process.platform,actualRelease:false};
+  // Fresh installed stdio governance tools, intentionally no Git or sync
+  // invocation. Fixture files are manually rendered independently of runtime.
+  const govA=path.join(smoke,"governance-mixed"),govB=path.join(smoke,"governance-clean"),
+    govOutside=path.join(smoke,"governance-outside"),govHome=path.join(root,"governance-private-home");
+  await Promise.all([mkdir(govA),mkdir(govB),mkdir(govOutside),mkdir(govHome)]);
+  for(const directory of [govA,govB,govOutside,govHome]) await assertSafeFixtureDirectory(directory);
+  const govEnv={...fixtureEnv(govHome),MEGAMAN_SKIP_UPDATE_CHECK:"1"};
+  const outsideRule=Buffer.from(GOV_DENY+"\n");
+  await writeFile(path.join(govOutside,"OUTSIDE.md"),outsideRule,{flag:"wx"});
+  const govOutsideBefore=await govEvidence(govOutside,"OUTSIDE.md");
+  invariant(govOutsideBefore.bytes.equals(outsideRule),"Synthetic governance outside fixture mismatch");
+  async function govSeed(workspace,mixed){
+    const fixture=govFixture(mixed), evidence=new Map();
+    for(const [name,bytes] of fixture.files){
+      const file=path.join(workspace,...name.split("/"));
+      await mkdir(path.dirname(file),{recursive:true});await writeFile(file,bytes,{flag:"wx"});
+      const ev=await govEvidence(workspace,name);invariant(ev.bytes.equals(bytes),"Synthetic governance initial source mismatch");
+      evidence.set(name,ev);
+    }
+    await govInventory(workspace,fixture.files.keys());return {...fixture,evidence};
+  }
+  const ga=await govSeed(govA,true),gb=await govSeed(govB,false);
+  async function unchangedGov(workspace,fixture,telemetry){
+    await govInventory(workspace,[...fixture.files.keys(),...(telemetry?[GOV_ACTIVITY]:[])]);
+    for(const [name,prior] of fixture.evidence){const ev=await govEvidence(workspace,name);
+      invariant(sameEvidenceFile(prior.identity,ev.identity)&&prior.bytes.equals(ev.bytes),"Synthetic governance source changed");}
+    if(telemetry){const ev=await govEvidence(workspace,GOV_ACTIVITY);
+      invariant(sameEvidenceFile(telemetry.identity,ev.identity)&&telemetry.bytes.equals(ev.bytes),"Synthetic governance telemetry changed");}
+    await govInventory(govOutside,["OUTSIDE.md"]);
+    const outside=await govEvidence(govOutside,"OUTSIDE.md");
+    invariant(sameEvidenceFile(govOutsideBefore.identity,outside.identity)&&govOutsideBefore.bytes.equals(outside.bytes),"Synthetic governance outside fixture changed");
+    govSame(await readdir(govHome),[]);
+  }
+  async function checkGovernance(workspace,fixture,mixed){
+    await graphStdio(bin,workspace,govEnv,async request=>{
+      const drift=graphToolJson(await request("tools/call",{name:"check_rule_drift",arguments:{}}));
+      govSame(drift,govDriftExpected(workspace,fixture.hash,mixed));
+      const conflicts=graphToolJson(await request("tools/call",{name:"audit_rule_conflicts",arguments:{similarityThreshold:0.45}}));
+      govSame(conflicts,govConflictsExpected(mixed));
+    });
+    const receipt=await govEvidence(workspace,GOV_ACTIVITY);govTelemetry(receipt.bytes,mixed);
+    await unchangedGov(workspace,fixture,receipt);return receipt;
+  }
+  await unchangedGov(govA,ga);await unchangedGov(govB,gb);
+  const gaReceipt=await checkGovernance(govA,ga,true);
+  await unchangedGov(govB,gb);
+  const gbReceipt=await checkGovernance(govB,gb,false);
+  await unchangedGov(govA,ga,gaReceipt);await unchangedGov(govB,gb,gbReceipt);
+  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},localRagE2E:{installedCliIndexed:true,coherentCacheForged:true,sourceRederived:true,cacheRepaired:true,restartFreshness:true,deletedNoteAbsent:true,excludedDecoysAbsent:true,independentWorkspace:true,aCacheUnchangedAfterB:true},webUiE2E:{installedServer:true,rootHtmlAndSecurityHeaders:true,hostOriginDenied:true,forbiddenPathsDenied:true,invalidTopKDenied:true,syntheticReindex:true,treeFileSearchGraphMatched:true,docsAndCacheUnchangedAfterReads:true,closed:true},governanceE2E:{installedStdio:true,allFiveAdapterResults:true,retainedHashForgeryDetected:true,missingTargetDetected:true,healthyControl:true,exactConflict:true,excludedDecoysAndCleanControl:true,documentsUnchanged:true,scopedTelemetry:true,closed:true},platform:process.platform,actualRelease:false};
 } catch (error) {
   primaryFailure = true;
   throw error;

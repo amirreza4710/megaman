@@ -406,6 +406,104 @@ function assertFixtureSearch(results,docsExpected,maxCount) {
     seen.add(hit.filePath);
   }
 }
+// Fixed test-only HTTP targets. Even denied Host/Origin values are sent to
+// the literal owned listener, never resolved as a network destination.
+function webUiRequest(port, method, pathname, query = {}, denial) {
+  invariant(Number.isInteger(port) && port > 0 && port <= 65535 &&
+    (method === "GET" && ["/","/api/health","/api/tree","/api/file","/api/search","/api/graph"].includes(pathname) ||
+     method === "POST" && pathname === "/api/reindex") &&
+    [undefined,"host","origin"].includes(denial) && (denial !== "origin" || method === "POST"),
+    "Synthetic WebUI request rejected");
+  const qs = new URLSearchParams(query).toString();
+  invariant(qs.length <= 1024 && (method === "GET" || !qs),"Synthetic WebUI query rejected");
+  const headers = {Host: denial === "host" ? "invalid.example" : "127.0.0.1:"+port};
+  if (method === "POST") headers.Origin = denial === "origin" ? "https://invalid.example" : "http://127.0.0.1:"+port;
+  return new Promise((resolve,reject)=>{
+    const fail = () => reject(new Error("Synthetic WebUI loopback request failed"));
+    const req = httpRequest({hostname:"127.0.0.1",port,agent:false,method,headers,
+      path:pathname+(qs ? "?"+qs : ""),signal:AbortSignal.timeout(10_000)},res=>{
+      const parts = []; let size = 0;
+      res.on("error",fail); res.on("aborted",fail);
+      res.on("data",chunk=>{
+        size+=chunk.length;
+        if (size>256*1024) {fail(); req.destroy();} else parts.push(chunk);
+      });
+      res.on("end",()=>{
+        if (size>256*1024 || res.statusCode<200 || res.statusCode>599 ||
+          res.statusCode>=300 && res.statusCode<400) return fail();
+        resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(parts).toString("utf8")});
+      });
+    });
+    req.on("error",fail); req.end();
+  });
+}
+const WEBUI_STATE_FILES = [path.join(".megaman","state","index-manifest.json"),
+  path.join(".megaman","state","graph-cache.json"),path.join(".megaman","vectors","chunks.json")];
+// Exact owned file names only; descriptor-first bounded evidence, never
+// trust filenames supplied by an API or cache. No file writes here.
+async function webUiEvidence(directory, relative) {
+  let handle;
+  try {
+    const rel = path.relative(root,directory);
+    invariant(rel && !path.isAbsolute(rel) && rel !== ".." && !rel.startsWith(".."+path.sep) &&
+      ["GUIDE.md","NOTE.md",".env.fixture.md","OUTSIDE.md",...WEBUI_STATE_FILES].includes(relative),
+      "Synthetic WebUI evidence path rejected");
+    const file = path.join(directory,relative), parents = [directory];
+    if (WEBUI_STATE_FILES.includes(relative)) parents.push(path.join(directory,".megaman"),path.dirname(file));
+    const identities = await Promise.all(parents.map(graphDirectoryIdentity));
+    const noFollow = constants.O_NOFOLLOW ?? 0, nonBlocking = constants.O_NONBLOCK ?? 0;
+    invariant(process.platform === "win32" || noFollow && nonBlocking,"Required synthetic WebUI flags unavailable");
+    handle=await open(file,constants.O_RDONLY|noFollow|nonBlocking);
+    const stat=await handle.stat({bigint:true});
+    invariant(regularEvidenceFile(stat) && stat.size<=1024n*1024n,"Invalid synthetic WebUI evidence size/type");
+    async function check() {
+      invariant(sameEvidenceFile(stat,await handle.stat({bigint:true})) &&
+        sameEvidenceFile(stat,await lstat(file,{bigint:true})) && await realpath(file)===file,
+        "Synthetic WebUI evidence changed");
+      for(let i=0;i<parents.length;i++) invariant(sameIdentity(identities[i],await graphDirectoryIdentity(parents[i])),
+        "Synthetic WebUI evidence directory changed");
+    }
+    await check();
+    const bytes=Buffer.alloc(Number(stat.size)); let offset=0;
+    while(offset<bytes.length){const {bytesRead}=await handle.read(bytes,offset,bytes.length-offset,offset);
+      invariant(bytesRead>0,"Truncated synthetic WebUI evidence"); offset+=bytesRead;}
+    invariant((await handle.read(Buffer.alloc(1),0,1,offset)).bytesRead===0,"Synthetic WebUI evidence grew");
+    await check(); return {bytes,identity:stat};
+  } catch { throw new Error("Invalid synthetic WebUI evidence"); }
+  finally { await handle?.close(); }
+}
+function webUiCheckedJson(response,status) {
+  invariant(response.status===status && response.headers["content-type"]==="application/json; charset=utf-8" &&
+    response.headers["content-security-policy"]==="default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'" &&
+    response.headers["x-content-type-options"]==="nosniff" && response.headers["x-frame-options"]==="DENY",
+    "Synthetic WebUI response status/headers mismatch");
+  return parseGraphJson(response.body,"Synthetic WebUI JSON malformed");
+}
+function webUiSame(actual,expected) {
+  invariant(isDeepStrictEqual(actual,expected),"Synthetic WebUI response schema/content mismatch");
+}
+function webUiSorted(items,key) {
+  invariant(Array.isArray(items),"Synthetic WebUI result list invalid");
+  return [...items].sort((a,b)=>String(a?.[key]).localeCompare(String(b?.[key])));
+}
+function webUiExpectedChunk(name,title,body,links,embedLexicalVector) {
+  const id=name.slice(0,-3);
+  const embeddingText=`passage: [doc | normal] ${id} > ${title}\n${body}`;
+  return {chunkId:createHash("sha256").update(`${name}::${title}::0`).digest("hex").slice(0,24),
+    filePath:name,noteId:id,type:"doc",priority:"normal",status:"active",tags:[],headingPath:title,
+    content:body,embeddingText,tokenCount:Math.ceil(body.length/3.8),links,vector:embedLexicalVector(embeddingText)};
+}
+function webUiSearchHits(hits,chunks,expectedNames) {
+  invariant(Array.isArray(hits) && hits.length===expectedNames.length,"Synthetic WebUI search count mismatch");
+  const seen=[];
+  for(const hit of hits){
+    invariant(hit && typeof hit==="object" && Number.isFinite(hit.score) && chunks.has(hit.chunk?.filePath),
+      "Synthetic WebUI hit invalid");
+    webUiSame(Object.keys(hit).sort(),["chunk","score"]);
+    webUiSame(hit.chunk,chunks.get(hit.chunk.filePath)); seen.push(hit.chunk.filePath);
+  }
+  webUiSame(seen.sort(),[...expectedNames].sort());
+}
 function installedText(result) {
   invariant(result.isError !== true && result.content?.length === 1 &&
     result.content[0]?.type === "text" && typeof result.content[0].text === "string",
@@ -954,7 +1052,142 @@ try {
     "Installed independent local RAG workspace changed A cache");
   await ragSourcesUnchanged(ragA,aSources,decoys,true);
   invariant(isDeepStrictEqual(await readdir(ragHome),[]),"Synthetic RAG private home changed");
-  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},localRagE2E:{installedCliIndexed:true,coherentCacheForged:true,sourceRederived:true,cacheRepaired:true,restartFreshness:true,deletedNoteAbsent:true,excludedDecoysAbsent:true,independentWorkspace:true,aCacheUnchangedAfterB:true},platform:process.platform,actualRelease:false};
+  // Installed WebUI server/API E2E (not browser JavaScript/UI interaction).
+  // One synthetic reindex writes only this owned fixture's separate cache.
+  const webRoot=path.join(smoke,"webui-a"), webOutside=path.join(smoke,"webui-outside"), webHome=path.join(root,"webui-private-home");
+  await Promise.all([mkdir(webRoot),mkdir(webOutside),mkdir(webHome)]);
+  for(const directory of [webRoot,webOutside,webHome]) await assertSafeFixtureDirectory(directory);
+  const webSources=new Map([["GUIDE.md",Buffer.from("# Synthetic WebUI Guide\nSaffron orchard beacon\n")],
+    ["NOTE.md",Buffer.from("# Synthetic WebUI Note\nSee [[GUIDE]]\n")],
+    [".env.fixture.md",Buffer.from("# Synthetic forbidden decoy\nForbidden quartz canary\n")]]);
+  const outsideBytes=Buffer.from("# Synthetic outside decoy\nOutside copper canary\n");
+  for(const [name,bytes] of webSources) await writeFile(path.join(webRoot,name),bytes,{flag:"wx"});
+  await writeFile(path.join(webOutside,"OUTSIDE.md"),outsideBytes,{flag:"wx"});
+  const webSourceEvidence=new Map();
+  for(const [name,bytes] of webSources){const ev=await webUiEvidence(webRoot,name);
+    invariant(ev.bytes.equals(bytes),"Synthetic WebUI initial source mismatch"); webSourceEvidence.set(name,ev);}
+  const outsideEvidence=await webUiEvidence(webOutside,"OUTSIDE.md");
+  invariant(outsideEvidence.bytes.equals(outsideBytes),"Synthetic WebUI outside fixture mismatch");
+  async function unchangedWebDocs(hasState){
+    webUiSame((await readdir(webRoot)).sort(),[...webSources.keys(),...(hasState?[".megaman"]:[])].sort());
+    for(const [name,prior] of webSourceEvidence){const ev=await webUiEvidence(webRoot,name);
+      invariant(sameEvidenceFile(prior.identity,ev.identity)&&prior.bytes.equals(ev.bytes),"Synthetic WebUI document changed");}
+    webUiSame(await readdir(webOutside),["OUTSIDE.md"]);
+    const out=await webUiEvidence(webOutside,"OUTSIDE.md");
+    invariant(sameEvidenceFile(outsideEvidence.identity,out.identity)&&outsideEvidence.bytes.equals(out.bytes),"Synthetic WebUI outside fixture changed");
+    webUiSame(await readdir(webHome),[]);
+  }
+  async function webCacheInventory(expected){
+    const metadata=path.join(webRoot,".megaman"), state=path.join(metadata,"state"), vectors=path.join(metadata,"vectors");
+    for(const dir of [metadata,state,vectors]) await graphDirectoryIdentity(dir);
+    webUiSame((await readdir(metadata)).sort(),["state","vectors"]);
+    webUiSame((await readdir(state)).sort(),expected?["graph-cache.json","index-manifest.json"]:[]);
+    webUiSame(await readdir(vectors),expected?["chunks.json"]:[]);
+  }
+  await unchangedWebDocs(false);
+  const {startSecureWebUiServer}=await import(pathToFileURL(path.join(installed,"dist/webui/server/index.js")).href);
+  const {embedLexicalVector}=await import(pathToFileURL(path.join(installed,"dist/rag/embedder.js")).href);
+  const webChunks=new Map([["GUIDE.md",webUiExpectedChunk("GUIDE.md","Synthetic WebUI Guide","Saffron orchard beacon",[],embedLexicalVector)],
+    ["NOTE.md",webUiExpectedChunk("NOTE.md","Synthetic WebUI Note","See [[GUIDE]]",["GUIDE"],embedLexicalVector)]]);
+  const webNodes=[{id:"GUIDE",title:"Synthetic WebUI Guide",type:"doc",priority:"normal",ghost:false,degree:1},
+    {id:"NOTE",title:"Synthetic WebUI Note",type:"doc",priority:"normal",ghost:false,degree:1}];
+  const webEdges=[{source:"NOTE",target:"GUIDE",kind:"wikilink"}];
+  const priorHome=new Map(["HOME","USERPROFILE","XDG_CONFIG_HOME"].map(key=>[key,process.env[key]]));
+  let webServer,webStart,webAborted=false,webFailure=false,webStage="start";
+  const webCache=new Map();
+  async function unchangedWebCache(){
+    await webCacheInventory(true);
+    invariant(webCache.size===WEBUI_STATE_FILES.length,"Synthetic WebUI cache receipt incomplete");
+    for(const [name,prior] of webCache){const next=await webUiEvidence(webRoot,name);
+      invariant(sameEvidenceFile(prior.identity,next.identity)&&prior.bytes.equals(next.bytes),"Synthetic WebUI cache changed after read/denial/close");}
+  }
+  async function stopWebServer(handle){
+    const closing=handle.close();
+    try{await bounded(closing,5_000,"Synthetic WebUI close timed out");}
+    catch{handle.server.closeAllConnections(); await bounded(closing,5_000,"Synthetic WebUI forced cleanup timed out");
+      throw new Error("Synthetic WebUI required forced cleanup");}
+    invariant(!handle.server.listening,"Synthetic WebUI still listening");
+  }
+  try {
+    for(const key of priorHome.keys()) process.env[key]=webHome;
+    webStart=startSecureWebUiServer(webRoot,0).then(async handle=>{
+      if(webAborted){await stopWebServer(handle); throw new Error("Synthetic WebUI startup timed out");}
+      return handle;
+    });
+    webServer=await bounded(webStart,10_000,"Synthetic WebUI startup timed out");
+    const address=webServer.server.address();
+    invariant(address && typeof address==="object" && address.address==="127.0.0.1" && address.port===webServer.port &&
+      webServer.server.listening,"Synthetic WebUI bound unexpected address");
+    const call=(method,route,params={},denial)=>webUiRequest(webServer.port,method,route,params,denial);
+    const get=async(route,params={})=>webUiCheckedJson(await call("GET",route,params),200);
+    webStage="root and security headers";
+    const page=await call("GET","/");
+    invariant(page.status===200 && page.headers["content-type"]==="text/html; charset=utf-8" &&
+      page.headers["content-security-policy"]==="default-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'" &&
+      page.headers["x-content-type-options"]==="nosniff" && page.headers["x-frame-options"]==="DENY" &&
+      page.body.startsWith("<!doctype html>") && page.body.includes("<title>MEGAMAN VAULT — Local Knowledge OS</title>") &&
+      ["id=\"file-tree\"","id=\"search-input\"","id=\"graph-canvas\""].every(s=>page.body.includes(s)),
+      "Synthetic WebUI installed HTML/security headers mismatch");
+    webUiSame(await get("/api/health"),{status:"ok",workspaceRoot:webRoot,nodes:0,edges:0,embedder:"bm25-lexical"});
+    await webCacheInventory(false);
+    webStage="denials before reindex";
+    for(const denial of ["host","origin"]){const response=await call(denial==="host"?"GET":"POST",
+      denial==="host"?"/api/health":"/api/reindex",{},denial);
+      webUiSame(webUiCheckedJson(response,403),{error:"Forbidden Host or Origin"});}
+    for(const forbidden of ["../webui-outside/OUTSIDE.md",".env.fixture.md",".git/CONFIG.md"]){
+      webUiSame(webUiCheckedJson(await call("GET","/api/file",{path:forbidden}),403),{error:"Forbidden path"});}
+    for(const value of ["0","21","1.5","NaN"]){webUiSame(webUiCheckedJson(await call("GET","/api/search",{q:"",topK:value}),400),
+      {error:"topK must be an integer between 1 and 20"});}
+    await webCacheInventory(false);
+    webUiSame(await get("/api/graph"),{nodes:[],edges:[]});
+    await unchangedWebDocs(true);
+    webStage="synthetic reindex";
+    const reindex=webUiCheckedJson(await call("POST","/api/reindex"),200);
+    invariant(Number.isFinite(reindex.durationMs)&&reindex.durationMs>=0,"Synthetic WebUI reindex duration invalid");
+    webUiSame(reindex,{updated:2,removed:0,durationMs:reindex.durationMs});
+    await webCacheInventory(true);
+    for(const name of WEBUI_STATE_FILES) webCache.set(name,await webUiEvidence(webRoot,name));
+    const cacheJson=name=>parseGraphJson(webCache.get(name).bytes.toString("utf8"),"Synthetic WebUI cache JSON malformed");
+    const expectedManifest=Object.fromEntries([...webChunks].map(([name,chunk])=>[name,{sha256:createHash("sha256").update(webSources.get(name)).digest("hex"),chunkIds:[chunk.chunkId]}]));
+    webUiSame(cacheJson(WEBUI_STATE_FILES[0]),expectedManifest);
+    const cachedGraph=cacheJson(WEBUI_STATE_FILES[1]);
+    webUiSame({...cachedGraph,nodes:webUiSorted(cachedGraph.nodes,"id")},{nodes:webNodes,edges:webEdges});
+    webUiSame(webUiSorted(cacheJson(WEBUI_STATE_FILES[2]),"filePath"),[...webChunks.values()]);
+    webStage="read API DTOs";
+    webUiSame(await get("/api/health"),{status:"ok",workspaceRoot:webRoot,nodes:2,edges:1,embedder:"bm25-lexical"});
+    const tree=await get("/api/tree");
+    webUiSame({...tree,files:webUiSorted(tree.files,"path")},webNodes.reduce((out,n)=>{
+      out.files.push({path:n.id+".md",id:n.id,title:n.title,type:n.type,priority:n.priority}); return out;},{files:[]}));
+    const note=await get("/api/file",{path:"NOTE.md"});
+    const {neighbors,...fileDTO}=note;
+    webUiSame(fileDTO,{path:"NOTE.md",content:webSources.get("NOTE.md").toString("utf8"),
+      frontmatter:{id:"NOTE",title:"Synthetic WebUI Note",type:"doc",priority:"normal",status:"active",tags:[],applies_to:[],updated:""},
+      links:[{raw:"[[GUIDE]]",target:"GUIDE",kind:"wikilink"}]});
+    webUiSearchHits(neighbors,webChunks,["GUIDE.md"]);
+    const search=await get("/api/search",{q:"Saffron orchard beacon",topK:"2"});
+    webUiSame(Object.keys(search),["results"]); webUiSearchHits(search.results,webChunks,["GUIDE.md","NOTE.md"]);
+    const top=await get("/api/search",{q:"Saffron orchard beacon",topK:"1"});
+    webUiSame(Object.keys(top),["results"]); webUiSearchHits(top.results,webChunks,["GUIDE.md"]);
+    for(const args of [{},{focus:"NOTE"}]){const graph=await get("/api/graph",args);
+      webUiSame({...graph,nodes:webUiSorted(graph.nodes,"id")},{nodes:webNodes,edges:webEdges});}
+    // Wrong-origin mutation is still refused after materialization; exact
+    // cache descriptors prove no changed bytes/identity after all read calls.
+    webUiSame(webUiCheckedJson(await call("POST","/api/reindex",{},"origin"),403),{error:"Forbidden Host or Origin"});
+    await unchangedWebCache();
+    await unchangedWebDocs(true);
+  } catch {webFailure=true; webAborted=true; throw new Error("Installed WebUI E2E failed at "+webStage);}
+  finally {
+    let cleanupFailed=false;
+    try{if(webServer) await stopWebServer(webServer);
+      else if(webStart&&webAborted) await bounded(webStart.catch(()=>{}),5_000,"Synthetic WebUI startup cleanup timed out");}
+    catch{cleanupFailed=true;}
+    finally{for(const [key,value] of priorHome){if(value===undefined) delete process.env[key]; else process.env[key]=value;}}
+    if(cleanupFailed){if(!webFailure) throw new Error("Installed WebUI cleanup failed");
+      console.error("Installed WebUI cleanup failed; preserving earlier failure");}
+  }
+  await unchangedWebDocs(true);
+  await unchangedWebCache();
+  successReceipt = {version:source.version,integrity,files:entries.size,bins:3,stdioTools:11,httpTools:6,health:200,unauthenticated:401,approvalPreserved:true,codeGraphE2E:{installedCliToStdio:true,snapshotCounts:{files:2,nodes:4,edges:1},lookup:true,blast:true,emptyWorkspaceDenied:true,databaseUnchanged:true},httpE2E:{allSixReadOnly:true,missingAndWrongAuthDenied:true,unsharedDenied:true,unknownToolDenied:true,cliSnapshotMatched:true,databaseAndDocsUnchanged:true},localRagE2E:{installedCliIndexed:true,coherentCacheForged:true,sourceRederived:true,cacheRepaired:true,restartFreshness:true,deletedNoteAbsent:true,excludedDecoysAbsent:true,independentWorkspace:true,aCacheUnchangedAfterB:true},webUiE2E:{installedServer:true,rootHtmlAndSecurityHeaders:true,hostOriginDenied:true,forbiddenPathsDenied:true,invalidTopKDenied:true,syntheticReindex:true,treeFileSearchGraphMatched:true,docsAndCacheUnchangedAfterReads:true,closed:true},platform:process.platform,actualRelease:false};
 } catch (error) {
   primaryFailure = true;
   throw error;

@@ -1,5 +1,45 @@
 // Exact English keys prevent stale translations after changelog edits.
 window.MEGAMAN_RELEASE_TEXT = {
+  "Rule synchronization refuses handwritten, edited or unverifiable targets before changing any rule file; a verified managed CLAUDE.md block may be replaced while valid UTF-8 text outside it is retained byte-for-byte.": {
+    "fa": "همگام‌سازی قوانین پیش از تغییر هر فایل، مقصدهای دست‌نویس، ویرایش‌شده یا تأییدناپذیر را رد می‌کند؛ فقط بلوک تأییدشدهٔ CLAUDE.md قابل جایگزینی است و متن معتبر UTF-8 بیرون آن بایت‌به‌بایت حفظ می‌شود.",
+    "ar": "ترفض مزامنة القواعد الملفات المكتوبة يدويًا أو المعدّلة أو غير القابلة للتحقق قبل تغيير أي ملف؛ يمكن استبدال كتلة CLAUDE.md المتحقق منها مع حفظ نص UTF-8 الصالح خارجها حرفيًا."
+  },
+  "Reject ambiguous markers or footers and invalid UTF-8; doctor rejects malformed canonical input and reports malformed targets as drifted, not healthy.": {
+    "fa": "نشانگرها یا پانوشت‌های مبهم و UTF-8 نامعتبر رد می‌شوند؛ doctor ورودی مرجع ناسالم را رد می‌کند و مقصد ناسالم را منحرف، نه سالم، گزارش می‌کند.",
+    "ar": "تُرفض العلامات أو التذييلات الملتبسة وUTF-8 غير الصالح؛ يرفض doctor المصدر المرجعي التالف ويبلغ عن الأهداف التالفة بوصفها منحرفة لا سليمة."
+  },
+  "Sync rechecks target bytes and identity before writes, refuses to overwrite a newly created target, and reports any completed targets after a late conflict. This is not a multi-file transaction or a guarantee against arbitrary concurrent writes.": {
+    "fa": "همگام‌سازی پیش از نوشتن، بایت‌ها و هویت مقصد را دوباره بررسی می‌کند، مقصد تازه‌ساخته را بازنویسی نمی‌کند و در تعارض دیرهنگام مقصدهای تکمیل‌شده را گزارش می‌دهد. این تراکنش چندفایلی یا تضمین در برابر نوشتن هم‌زمان دلخواه نیست.",
+    "ar": "تعيد المزامنة فحص بايتات الهدف وهويته قبل الكتابة، وترفض الكتابة فوق هدف أُنشئ حديثًا، وتبلّغ عن الأهداف المكتملة عند تعارض متأخر. ليست هذه معاملة متعددة الملفات ولا ضمانًا ضد الكتابة المتزامنة العشوائية."
+  },
+  "`megaman sync --help`, `-h`, unknown options and invalid target values do not write files; `--dry-run` only previews.": {
+    "fa": "فرمان‌های `megaman sync --help`، `-h`، گزینه‌های ناشناخته و مقادیر نامعتبر مقصد هیچ فایلی نمی‌نویسند؛ `--dry-run` فقط پیش‌نمایش است.",
+    "ar": "لا تكتب الأوامر `megaman sync --help` و`-h` والخيارات المجهولة وقيم الأهداف غير الصالحة أي ملفات؛ يقتصر `--dry-run` على المعاينة."
+  },
+  "Bound the CLI update-checker response read by its timeout and validate cached timestamps; validate persisted telemetry event shapes and WebUI search and activity input limits.": {
+    "fa": "خواندن پاسخ بررسی به‌روزرسانی CLI به مهلت زمانی محدود شد و زمان‌های ذخیره‌شده اعتبارسنجی می‌شوند؛ ساختار رویدادهای ثبت‌شده و محدودیت ورودی جست‌وجو و فعالیت WebUI نیز بررسی می‌شوند.",
+    "ar": "قُيّدت قراءة استجابة التحقق من تحديث CLI بالمهلة وفُحصت الطوابع الزمنية المخزنة؛ تُفحص أيضًا بنية أحداث القياس المخزنة وحدود إدخال البحث والنشاط في WebUI."
+  },
+  "New generated rules preserve the complete LF-normalized canonical body, including trailing whitespace, and the existing SHA-256 convention. Exact current legacy renders can migrate; unverifiable legacy renders are refused. SHA-256 checks consistency, not authenticity.": {
+    "fa": "قوانین تولیدشدهٔ جدید تمام متن مرجع با پایان خط LF، از جمله فاصله‌های انتهایی، و قرارداد SHA-256 قبلی را حفظ می‌کنند. خروجی قدیمی دقیقاً منطبق با مرجع فعلی قابل مهاجرت است؛ خروجی تأییدناپذیر رد می‌شود. SHA-256 سازگاری را می‌سنجد، نه اصالت.",
+    "ar": "تحفظ القواعد المولّدة الجديدة كامل النص المرجعي الموحّد إلى LF بما فيه المسافات الختامية واتفاق SHA-256 السابق. يمكن ترحيل المخرجات القديمة المطابقة للمصدر الحالي وتُرفض المخرجات غير القابلة للتحقق. يفحص SHA-256 الاتساق لا الأصالة."
+  },
+  "Replaced deprecated MCP tool registration with `registerTool()` without changing the tool list or approval declarations.": {
+    "fa": "ثبت منسوخ ابزارهای MCP با `registerTool()` جایگزین شد، بدون تغییر فهرست ابزارها یا اعلان‌های تأیید.",
+    "ar": "استُبدل تسجيل أدوات MCP المتقادم بـ `registerTool()` دون تغيير قائمة الأدوات أو إعلانات الموافقة."
+  },
+  "Added offline exact-commit approval models and evidence validators; these are not wired into live Git synchronization.": {
+    "fa": "مدل‌های تأیید کامیت دقیق آفلاین و اعتبارسنج‌های شواهد اضافه شدند؛ هنوز به همگام‌سازی زندهٔ Git متصل نیستند.",
+    "ar": "أضيفت نماذج الموافقة على الالتزام المحدد دون اتصال ومدققات الأدلة؛ وهي غير موصولة بمزامنة Git الفعلية."
+  },
+  "Expanded installed-package verification of handoffs, CodeGraph, read-only HTTP, RAG cache, WebUI and rule governance; bounded the post-publish registry verification retry.": {
+    "fa": "آزمون بستهٔ نصب‌شده برای تحویل کار، CodeGraph، ‏HTTP فقط‌خواندنی، کش RAG، ‏WebUI و حاکمیت قوانین گسترش یافت؛ تلاش مجدد تأیید رجیستری پس از انتشار نیز محدود شد.",
+    "ar": "وُسّع التحقق من الحزمة المثبّتة للتسليم وCodeGraph وHTTP للقراءة فقط وذاكرة RAG وWebUI وحوكمة القواعد؛ وقُيّدت إعادة محاولة التحقق من السجل بعد النشر."
+  },
+  "Updated repository documentation and the trilingual landing page, including local Vazirmatn, language-specific release notes and revisioned assets.": {
+    "fa": "مستندات مخزن و صفحهٔ فرود سه‌زبانه، از جمله فونت محلی Vazirmatn، یادداشت‌های نسخه به زبان انتخاب‌شده و دارایی‌های نسخه‌دار به‌روز شدند.",
+    "ar": "حُدّثت وثائق المستودع وصفحة الهبوط بثلاث لغات، بما في ذلك خط Vazirmatn المحلي وملاحظات الإصدار المترجمة والأصول ذات المراجعات."
+  },
   "Added a bilingual `SOUL.md` behavioral constitution with immutable Layer 1, adaptive Layer 2, Observe → Propose → Confirm evolution, and an optional ignored `SOUL.local.json` override.": {
     "fa": "سند دوزبانهٔ `SOUL.md` با لایهٔ 1 ثابت، لایهٔ 2 تطبیقی و چرخهٔ مشاهده، پیشنهاد و تأیید اضافه شد. تنظیمات اختیاری `SOUL.local.json` را Git نادیده می‌گیرد.",
     "ar": "أضيف ميثاق `SOUL.md` باللغتين بطبقة 1 ثابتة وطبقة 2 قابلة للتكيّف ودورة ملاحظة ثم اقتراح ثم تأكيد. يتجاهل Git ملف التخصيص الاختياري `SOUL.local.json`."

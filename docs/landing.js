@@ -2,6 +2,7 @@
 (function () {
   const I18N = {
     en: {
+      syncVersionNotice: "The source version shown here can differ from the package published on npm. Do not run rule sync with npm 0.3.0; verify the installed package is 0.3.1 or later before syncing.",
       workflowAria: "Context handoff workflow",
       explorerAria: "Unified 3-Level Explorer Hub",
       scenariosAria: "Simulated scenarios",
@@ -113,7 +114,7 @@
       setupTabJson: "Manual JSON Config",
       promptHeader: "Paste into Cursor, Claude Code, Antigravity, or VS Code",
       agentPromptText:
-        "Check Node.js 22+ and configure npx -y @amirreza4710/megaman-mcp. Verify 11 stdio tools. First use read_megaman_doc on bundled SOUL.md. Read BOOT.md only if the workspace provides it.",
+        "Check Node.js 22+ and configure npx -y @amirreza4710/megaman-mcp. Verify 11 stdio tools. First use read_megaman_doc on bundled SOUL.md. Read BOOT.md only if the workspace provides it. Do not run rule sync with npm 0.3.0. Verify the installed package is 0.3.1 or later before syncing.",
       footerLicense: "MIT · @amirreza4710/megaman-mcp · Source {version}",
       scenarios: [
         {
@@ -216,6 +217,7 @@
     },
 
     fa: {
+      syncVersionNotice: "نسخهٔ سورس نمایش‌داده‌شده ممکن است با بستهٔ منتشرشده در npm متفاوت باشد. با npm 0.3.0 همگام‌سازی قوانین را اجرا نکنید؛ پیش از همگام‌سازی بررسی کنید نسخهٔ نصب‌شده 0.3.1 یا جدیدتر است.",
       workflowAria: "مراحل تحویل کار",
       explorerAria: "آشنایی با امکانات در سه سطح",
       scenariosAria: "سناریوهای شبیه‌سازی‌شده",
@@ -241,7 +243,7 @@
       navPreview: "پیش‌نمایش",
       navQuickstart: "شروع سریع",
       navReleases: "نسخه‌ها",
-      heroBadge: "مگامن · نسخهٔ {version} · 11 stdio · 6 HTTP",
+      heroBadge: "مگامن · نسخهٔ منبع {version} · 11 stdio · 6 HTTP",
       heroTitle: "قواعد پروژه را یک‌بار بنویسید و کار را در هر ابزار ادامه دهید",
       heroSubtitle: "ابزارهای Cursor، Claude Code، VS Code و Antigravity را به یک سرور محلی MCP وصل کنید. همه از قواعد مشترک پروژه استفاده می‌کنند. وضعیت کار را با Git ذخیره کنید و همگام‌سازی شاخه را فقط با تأیید خودتان انجام دهید.",
       ctaPrimary: "شروع سریع",
@@ -324,7 +326,7 @@
       setupTabJson: "پیکربندی دستی JSON",
       promptHeader: "در Cursor، Claude Code، Antigravity یا VS Code جای‌گذاری کنید",
       agentPromptText:
-        "وجود Node.js 22+ را بررسی و npx -y @amirreza4710/megaman-mcp را تنظیم کن. فهرست 11 ابزار stdio را بررسی کن. ابتدا با read_megaman_doc فایل SOUL.md همراه بسته را بخوان. فقط اگر پروژه BOOT.md دارد آن را هم بخوان.",
+        "وجود Node.js 22+ را بررسی و npx -y @amirreza4710/megaman-mcp را تنظیم کن. فهرست 11 ابزار stdio را بررسی کن. ابتدا با read_megaman_doc فایل SOUL.md همراه بسته را بخوان. فقط اگر پروژه BOOT.md دارد آن را هم بخوان. با npm 0.3.0 همگام‌سازی قوانین را اجرا نکن. پیش از همگام‌سازی بررسی کن نسخهٔ نصب‌شده 0.3.1 یا جدیدتر است.",
       footerLicense: "MIT · @amirreza4710/megaman-mcp · نسخهٔ منبع {version}",
       scenarios: [
         {
@@ -427,6 +429,7 @@
     },
 
     ar: {
+      syncVersionNotice: "قد يختلف إصدار المصدر المعروض عن الحزمة المنشورة على npm. لا تشغّل مزامنة القواعد باستخدام npm 0.3.0؛ تحقّق قبل المزامنة من أن الإصدار المثبّت 0.3.1 أو أحدث.",
       workflowAria: "خطوات تسليم العمل",
       explorerAria: "استكشاف الميزات على ثلاثة مستويات",
       scenariosAria: "سيناريوهات محاكاة",
@@ -537,7 +540,7 @@
       setupTabJson: "إعداد JSON يدوي",
       promptHeader: "انسخ وألصق في Cursor أو Claude Code أو Antigravity أو VS Code",
       agentPromptText:
-        "تحقّق من Node.js 22+ واضبط npx -y @amirreza4710/megaman-mcp. تحقّق من وجود 11 أداة stdio. استخدم read_megaman_doc أولًا لقراءة SOUL.md المضمّن. اقرأ BOOT.md فقط إذا كان موجودًا في مساحة العمل.",
+        "تحقّق من Node.js 22+ واضبط npx -y @amirreza4710/megaman-mcp. تحقّق من وجود 11 أداة stdio. استخدم read_megaman_doc أولًا لقراءة SOUL.md المضمّن. اقرأ BOOT.md فقط إذا كان موجودًا في مساحة العمل. لا تشغّل مزامنة القواعد باستخدام npm 0.3.0. تحقّق قبل المزامنة من أن الإصدار المثبّت 0.3.1 أو أحدث.",
       footerLicense: "MIT · @amirreza4710/megaman-mcp · المصدر {version}",
       scenarios: [
         {

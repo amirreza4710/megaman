@@ -8,6 +8,12 @@ export function normalizeLineEndings(content: string): string {
   return content.replace(/\r\n/g, "\n");
 }
 
+/** Reject lossy UTF-8 decoding; genuine encoded U+FFFD still round-trips. */
+export function decodeExactUtf8(bytes: Buffer): string | null {
+  const decoded = bytes.toString("utf8");
+  return Buffer.from(decoded, "utf8").equals(bytes) ? decoded : null;
+}
+
 export function computeSha256(content: string): string {
   return createHash("sha256").update(normalizeLineEndings(content), "utf8").digest("hex");
 }

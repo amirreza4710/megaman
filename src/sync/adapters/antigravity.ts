@@ -6,7 +6,7 @@ export const antigravityAdapter: RuleAdapter = {
   displayName: "Antigravity",
   relativePath: ".agent/rules/megaman-core.md",
   render(canonicalContent: string, hash: string): string {
-    const body = normalizeLineEndings(canonicalContent).trimEnd();
+    const body = normalizeLineEndings(canonicalContent);
     return `${body}\n\n${formatSha256Footer(hash)}\n`;
   },
 };

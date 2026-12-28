@@ -40,7 +40,7 @@ export function getWebUiStyles(): string {
       font-size: 11px; padding: 3px 8px; border-radius: 999px;
       background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
     }
-    .stat-pill.clickable { cursor: pointer; }
+    .stat-pill.clickable { cursor: pointer; font-family: inherit; line-height: inherit; }
     .stat-pill.clickable:hover { border-color: var(--accent); color: var(--text); }
     .stat-pill.has-conflicts { color: var(--red); border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.08); }
     .breadcrumb {
@@ -75,6 +75,7 @@ export function getWebUiStyles(): string {
     .cat-group { margin-bottom: 8px; }
     .cat-header {
       display: flex; align-items: center; justify-content: space-between;
+      width: 100%; background: transparent; border: none; font-family: inherit; text-align: start;
       padding: 5px 8px; border-radius: 6px; cursor: pointer;
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted);
     }
@@ -87,10 +88,16 @@ export function getWebUiStyles(): string {
       padding: 6px 9px; border-radius: 6px; cursor: pointer;
       font-size: 13px; margin-bottom: 3px; border: 1px solid transparent;
     }
+    .tree-item, .search-item, .conn-item {
+      display: block; width: 100%; background: transparent; color: inherit;
+      font-family: inherit; text-align: start;
+    }
     .tree-item:hover, .search-item:hover, .conn-item:hover { background: var(--panel-2); border-color: var(--border); }
     .tree-item.active { background: var(--accent-soft); border-color: rgba(167, 139, 250, 0.45); color: var(--heading-1); }
-    .tree-title { font-size: 13px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tree-path { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-title { display: block; font-size: 13px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-path { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .conn-label, .search-item-row { display: block; }
+    .search-item-heading { display: block; font-size: 11px; color: var(--muted); }
     .badge {
       display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 999px;
       background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
@@ -144,6 +151,7 @@ export function getWebUiStyles(): string {
     .wikilink {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 1px 7px; border-radius: 5px; cursor: pointer; font-size: 0.92em;
+      font-family: inherit; line-height: inherit; text-decoration: none;
       background: rgba(167, 139, 250, 0.14); border: 1px solid rgba(167, 139, 250, 0.38); color: var(--heading-1);
     }
     .wikilink:hover { background: rgba(167, 139, 250, 0.25); }
@@ -163,20 +171,55 @@ export function getWebUiStyles(): string {
     #graph-canvas { width: 100%; height: 100%; display: block; background: #0f1116; cursor: grab; }
     #graph-canvas:active { cursor: grabbing; }
     .graph-toolbar {
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted);
     }
+    .graph-toolbar-actions { display: inline-flex; align-items: center; gap: 6px; }
+    .btn-sm { padding: 3px 8px; font-size: 11px; }
+    .graph-node-list {
+      position: absolute; top: 40px; left: 10px; right: 10px; max-height: calc(100% - 110px);
+      overflow-y: auto; z-index: 10; padding: 8px;
+      background: rgba(25, 28, 36, 0.96); border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .graph-node-list[hidden] { display: none; }
+    .graph-node-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .graph-node-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .graph-node-meta { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .graph-overlay {
       position: absolute; left: 10px; right: 10px; bottom: 10px; pointer-events: none;
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
     .graph-legend, .graph-controls {
-      pointer-events: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      pointer-events: auto; display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
       background: rgba(25, 28, 36, 0.88); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px;
       font-size: 10.5px; color: var(--muted); backdrop-filter: blur(4px);
     }
+    .graph-controls .btn { padding: 3px 7px; font-size: 11px; }
     .legend-item { display: inline-flex; align-items: center; gap: 4px; }
     .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+    button:focus-visible,
+    .btn:focus-visible,
+    .seg-btn:focus-visible,
+    .tab-btn:focus-visible,
+    .stat-pill.clickable:focus-visible,
+    .cat-header:focus-visible,
+    .tree-item:focus-visible,
+    .search-item:focus-visible,
+    .conn-item:focus-visible,
+    .wikilink:focus-visible,
+    .ext-link:focus-visible,
+    .md-badge:focus-visible,
+    .graph-node-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .search-input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
     .section-title { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 10px 4px 6px; }
     .preview-pane .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; }
     .preview-pane table { width: 100%; border-collapse: collapse; font-size: 13px; }

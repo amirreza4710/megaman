@@ -110,11 +110,12 @@ describe("Connections Tab Regression Tests", () => {
       sandbox
     );
 
-    expect(appended.map((x) => x.textContent)).toEqual([
+    const connItems = appended.filter((x) => x.className === "conn-item");
+    expect(connItems.map((x) => x.textContent)).toEqual([
       "Architecture",
       "notes/todo.md",
       "plain-link",
     ]);
-    expect(appended.some((x) => x.textContent.includes("[object Object]"))).toBe(false);
+    expect(connItems.some((x) => x.textContent.includes("[object Object]"))).toBe(false);
   });
 });

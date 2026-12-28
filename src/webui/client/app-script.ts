@@ -130,9 +130,14 @@ export function getAppScript(): string {
           const items = groups.get(cat.name) || [];
           if (!items.length) continue;
           const grp = document.createElement("div");
-          grp.className = "cat-group" + (collapsedCats.has(cat.name) ? " collapsed" : "");
-          const hdr = document.createElement("div");
+          const isCollapsed = collapsedCats.has(cat.name);
+          grp.className = "cat-group" + (isCollapsed ? " collapsed" : "");
+          const listId = "cat-items-" + cat.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          const hdr = document.createElement("button");
+          hdr.type = "button";
           hdr.className = "cat-header";
+          hdr.setAttribute("aria-expanded", String(!isCollapsed));
+          hdr.setAttribute("aria-controls", listId);
           hdr.innerHTML =
             '<span class="cat-left"><span class="cat-dot" style="background:' + cat.color + '"></span>' +
             escHtml(cat.name) + '</span><span class="badge">' + items.length + '</span>';
@@ -140,16 +145,21 @@ export function getAppScript(): string {
             if (collapsedCats.has(cat.name)) collapsedCats.delete(cat.name);
             else collapsedCats.add(cat.name);
             grp.classList.toggle("collapsed");
+            hdr.setAttribute("aria-expanded", String(!collapsedCats.has(cat.name)));
           };
           const list = document.createElement("div");
+          list.id = listId;
           list.className = "cat-items";
           for (const f of items) {
-            const div = document.createElement("div");
-            div.className = "tree-item" + (f.path === currentPath ? " active" : "");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const isActive = f.path === currentPath;
+            btn.className = "tree-item" + (isActive ? " active" : "");
+            if (isActive) btn.setAttribute("aria-current", "page");
             const title = cleanTitle(f.title || f.path);
-            div.innerHTML = '<div class="tree-title">' + escHtml(title) + '</div><div class="tree-path">' + escHtml(f.path) + '</div>';
-            div.onclick = () => openFile(f.path);
-            list.appendChild(div);
+            btn.innerHTML = '<span class="tree-title">' + escHtml(title) + '</span><span class="tree-path">' + escHtml(f.path) + '</span>';
+            btn.onclick = () => openFile(f.path);
+            list.appendChild(btn);
           }
           grp.appendChild(hdr);
           grp.appendChild(list);
@@ -187,7 +197,11 @@ export function getAppScript(): string {
       }
 
       function renderConnections(links, neighbors) {
-        connEl.innerHTML = '<div class="section-title">Outbound Links</div>';
+        connEl.innerHTML = "";
+        const outboundTitle = document.createElement("div");
+        outboundTitle.className = "section-title";
+        outboundTitle.textContent = "Outbound Links";
+        connEl.appendChild(outboundTitle);
         for (const l of links) {
           const rawLabel = typeof l === "string"
             ? l
@@ -197,19 +211,24 @@ export function getAppScript(): string {
             ? l
             : String((l && (l.target || l.filePath || l.path || l.alias || l.title)) || "");
           if (!label && !target) continue;
-          const d = document.createElement("div");
-          d.className = "conn-item";
-          d.textContent = label || target;
-          d.onclick = () => openOrCreate(target.endsWith(".md") ? target : target + ".md", label || target);
-          connEl.appendChild(d);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "conn-item";
+          btn.textContent = label || target;
+          btn.onclick = () => openOrCreate(target.endsWith(".md") ? target : target + ".md", label || target);
+          connEl.appendChild(btn);
         }
-        connEl.innerHTML += '<div class="section-title">Semantic Neighbors (RAG)</div>';
+        const neighborsTitle = document.createElement("div");
+        neighborsTitle.className = "section-title";
+        neighborsTitle.textContent = "Semantic Neighbors (RAG)";
+        connEl.appendChild(neighborsTitle);
         for (const n of neighbors) {
-          const d = document.createElement("div");
-          d.className = "conn-item";
-          d.innerHTML = '<div>' + escHtml(n.chunk.heading || n.chunk.filePath) + '</div><span class="badge badge-score">score ' + Number(n.score).toFixed(2) + '</span>';
-          d.onclick = () => openFile(n.chunk.filePath);
-          connEl.appendChild(d);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "conn-item";
+          btn.innerHTML = '<span class="conn-label">' + escHtml(n.chunk.heading || n.chunk.filePath) + '</span><span class="badge badge-score">score ' + Number(n.score).toFixed(2) + '</span>';
+          btn.onclick = () => openFile(n.chunk.filePath);
+          connEl.appendChild(btn);
         }
       }
 
@@ -235,11 +254,12 @@ export function getAppScript(): string {
         searchResultsEl.innerHTML = "";
         searchResultsEl.classList.add("open");
         for (const r of data.results || []) {
-          const d = document.createElement("div");
-          d.className = "search-item";
-          d.innerHTML = '<div>' + escHtml(r.chunk.filePath) + ' <span class="badge badge-score">' + Number(r.score).toFixed(2) + '</span></div><div style="font-size:11px;color:#9ca3af">' + escHtml(r.chunk.heading || "") + '</div>';
-          d.onclick = () => openFile(r.chunk.filePath);
-          searchResultsEl.appendChild(d);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "search-item";
+          btn.innerHTML = '<span class="search-item-row">' + escHtml(r.chunk.filePath) + ' <span class="badge badge-score">' + Number(r.score).toFixed(2) + '</span></span><span class="search-item-heading">' + escHtml(r.chunk.heading || "") + '</span>';
+          btn.onclick = () => openFile(r.chunk.filePath);
+          searchResultsEl.appendChild(btn);
         }
       }
 
@@ -253,11 +273,12 @@ export function getAppScript(): string {
         }
         conflictsEl.innerHTML = "";
         for (const c of list) {
-          const d = document.createElement("div");
-          d.className = "conn-item";
-          d.innerHTML = '<span class="badge badge-high">' + escHtml(c.severity) + '</span> ' + escHtml(c.ruleA.file) + ':' + c.ruleA.line + ' vs ' + escHtml(c.ruleB.file) + ':' + c.ruleB.line;
-          d.onclick = () => openFile(c.ruleA.file);
-          conflictsEl.appendChild(d);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "conn-item";
+          btn.innerHTML = '<span class="badge badge-high">' + escHtml(c.severity) + '</span> ' + escHtml(c.ruleA.file) + ':' + c.ruleA.line + ' vs ' + escHtml(c.ruleB.file) + ':' + c.ruleB.line;
+          btn.onclick = () => openFile(c.ruleA.file);
+          conflictsEl.appendChild(btn);
         }
         if (!list.length) {
           conflictsEl.innerHTML = '<div class="badge">No rule conflicts detected</div>';
@@ -300,6 +321,7 @@ export function getAppScript(): string {
       previewEl.addEventListener("click", (e) => {
         const t = e.target.closest("[data-wikilink]");
         if (!t) return;
+        e.preventDefault();
         const link = t.getAttribute("data-wikilink");
         openOrCreate(link.endsWith(".md") ? link : link + ".md", link);
       });
@@ -334,6 +356,16 @@ export function getAppScript(): string {
 
       window.megamanOpenFile = openFile;
       window.megamanOpenOrCreate = openOrCreate;
+      window.megamanResolveNodePath = (nodeId) => {
+        const norm = String(nodeId || "").trim().toLowerCase().replace(/\\.md$/, "");
+        const match = files.find((f) => {
+          const p = (f.path || "").toLowerCase().replace(/\\.md$/, "");
+          const base = p.split("/").pop();
+          const id = (f.id || "").toLowerCase();
+          return id === norm || p === norm || base === norm;
+        });
+        return match ? match.path : "";
+      };
       window.megamanUpdateLinkStat = (count) => {
         if (statLinksEl) statLinksEl.textContent = count + " Links";
       };

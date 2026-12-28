@@ -26,8 +26,12 @@ export function getGraphScript(): string {
         ghost: "#6b7280",
       };
 
+      function isGhostNode(n) {
+        return Boolean(n && (n.isGhost || n.ghost));
+      }
+
       function nodeColor(n) {
-        if (n.isGhost) return TYPE_COLORS.ghost;
+        if (isGhostNode(n)) return TYPE_COLORS.ghost;
         if (n.priority === "critical") return TYPE_COLORS.critical;
         return TYPE_COLORS[n.type] || TYPE_COLORS.doc;
       }
@@ -277,6 +281,77 @@ export function getGraphScript(): string {
         cam.zoom = Math.max(0.25, Math.min(3, cam.zoom * factor));
       }, { passive: false });
 
+      async function openGraphNode(n) {
+        if (!n) return;
+        const label = n.label || n.title || n.id;
+        if (isGhostNode(n)) {
+          if (window.megamanOpenOrCreate) {
+            const target = String(n.id || "").endsWith(".md") ? n.id : n.id + ".md";
+            await window.megamanOpenOrCreate(target, label);
+          }
+          return;
+        }
+        const resolvedPath = n.filePath || (window.megamanResolveNodePath ? window.megamanResolveNodePath(n.id) : "");
+        if (resolvedPath && window.megamanOpenFile) {
+          await window.megamanOpenFile(resolvedPath);
+        } else if (window.megamanOpenOrCreate) {
+          const target = String(n.id || "").endsWith(".md") ? n.id : n.id + ".md";
+          await window.megamanOpenOrCreate(target, label);
+        }
+      }
+
+      function updateCanvasLabel() {
+        const modeLabel = localMode ? "Local" : "Global";
+        canvas.setAttribute(
+          "aria-label",
+          "2D Knowledge Graph (" + modeLabel + " mode, " + nodes.length + " nodes, " + edges.length + " edges)"
+        );
+      }
+
+      function renderNodeList(deg) {
+        const listEl = document.getElementById("graph-node-list");
+        if (!listEl) return;
+        listEl.innerHTML = "";
+        if (!nodes.length) {
+          const empty = document.createElement("div");
+          empty.className = "badge";
+          empty.textContent = "No graph nodes";
+          listEl.appendChild(empty);
+          return;
+        }
+        for (const n of nodes) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "conn-item graph-node-item";
+          const label = n.label || n.title || n.id;
+          const ghost = isGhostNode(n);
+          const typeLabel = ghost ? "ghost" : (n.priority === "critical" ? "critical rule" : (n.type || "doc"));
+          const count = typeof n.degree === "number" ? n.degree : (deg.get(n.id) || 0);
+
+          const titleSpan = document.createElement("span");
+          titleSpan.className = "graph-node-label";
+          titleSpan.textContent = label;
+
+          const metaSpan = document.createElement("span");
+          metaSpan.className = "graph-node-meta";
+
+          const typeBadge = document.createElement("span");
+          typeBadge.className = "badge" + (ghost ? " badge-ghost" : "");
+          typeBadge.textContent = typeLabel;
+
+          const countBadge = document.createElement("span");
+          countBadge.className = "badge badge-score";
+          countBadge.textContent = count + (count === 1 ? " link" : " links");
+
+          metaSpan.appendChild(typeBadge);
+          metaSpan.appendChild(countBadge);
+          btn.appendChild(titleSpan);
+          btn.appendChild(metaSpan);
+          btn.onclick = () => { void openGraphNode(n); };
+          listEl.appendChild(btn);
+        }
+      }
+
       async function loadGraph() {
         const focus = localMode && window.megamanActiveId ? "?focus=" + encodeURIComponent(window.megamanActiveId) : "";
         const res = await fetch("/api/graph" + focus);
@@ -302,6 +377,8 @@ export function getGraphScript(): string {
           };
         });
         settleTicks = 45;
+        updateCanvasLabel();
+        renderNodeList(deg);
         if (window.megamanUpdateLinkStat) window.megamanUpdateLinkStat(edges.length);
       }
 
@@ -313,6 +390,26 @@ export function getGraphScript(): string {
           loadGraph();
         });
       });
+
+      const nodeListToggleBtn = document.getElementById("graph-node-list-toggle");
+      const nodeListEl = document.getElementById("graph-node-list");
+      if (nodeListToggleBtn && nodeListEl) {
+        nodeListToggleBtn.onclick = () => {
+          const willOpen = nodeListEl.hidden;
+          nodeListEl.hidden = !willOpen;
+          nodeListToggleBtn.setAttribute("aria-expanded", String(willOpen));
+        };
+      }
+
+      const PAN_STEP = 60;
+      const panLeftBtn = document.getElementById("graph-pan-left");
+      const panRightBtn = document.getElementById("graph-pan-right");
+      const panUpBtn = document.getElementById("graph-pan-up");
+      const panDownBtn = document.getElementById("graph-pan-down");
+      if (panLeftBtn) panLeftBtn.onclick = () => { cam.x += PAN_STEP / cam.zoom; };
+      if (panRightBtn) panRightBtn.onclick = () => { cam.x -= PAN_STEP / cam.zoom; };
+      if (panUpBtn) panUpBtn.onclick = () => { cam.y += PAN_STEP / cam.zoom; };
+      if (panDownBtn) panDownBtn.onclick = () => { cam.y -= PAN_STEP / cam.zoom; };
 
       const zoomInBtn = document.getElementById("graph-zoom-in");
       const zoomOutBtn = document.getElementById("graph-zoom-out");

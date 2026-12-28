@@ -129,7 +129,12 @@ export function getMarkdownScript(): string {
           const exists = typeof window.megamanNoteExists === "function" ? window.megamanNoteExists(target) : true;
           const cls = exists ? "wikilink" : "wikilink wikilink-ghost";
           const prefix = exists ? "" : "+ ";
-          return stash('<span class="' + cls + '" data-wikilink="' + target + '">' + prefix + label + "</span>");
+          const ariaAttr = exists ? "" : ' aria-label="Create note ' + label + '"';
+          return stash(
+            '<button type="button" class="' + cls + '" data-wikilink="' + target + '"' + ariaAttr + ">" +
+              prefix + label +
+            "</button>"
+          );
         });
 
         out = formatInlineCodeAndEmphasis(out);

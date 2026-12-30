@@ -250,6 +250,16 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
     }
     if (cmd === "handoff") {
       const sub = rest[0] ?? "resume";
+      const handoffUsage = 'Usage: megaman handoff [resume | create --summary "<summary>"]';
+      if (sub === "help" || sub === "--help" || sub === "-h") {
+        out(handoffUsage);
+        return 0;
+      }
+      if (sub !== "create" && sub !== "resume") {
+        out("ERROR: unknown handoff subcommand.");
+        out(handoffUsage);
+        return 1;
+      }
       if (sub === "create") {
         const git = await collectGitState(cwd);
         const summaryIdx = rest.indexOf("--summary");

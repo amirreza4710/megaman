@@ -42,7 +42,12 @@ import * as Helpers from './helpers';
 import { Thing } from "@/thing";
 export const Component = () => <div>It's a simple view</div>;`,
     "other.jsx":`import { Item } from './items';
-const View = () => <div>See import examples here</div>;`,
+const View = () => <div>See import './late'; example here</div>;`,
+    "angleString.tsx":`import './side';
+const label = "Price < 100";`,
+    "angleComment.tsx":`// A comparison: a < b
+import './side';
+const label = "Price";`,
     "late.tsx":`const View = () => <div>Example</div>;
 import './late';`,
     "noSemi.tsx":`import './late'
@@ -55,6 +60,8 @@ export const View = () => <div />;`,
   const edges=(name:string)=>g.edges.filter(e=>e.fromNodeId===`module:${name}`).map(e=>e.toNodeId);
   expect(edges("component.tsx")).toEqual(["module:helpers.ts","module:items.ts","module:model.ts","module:side.ts"]);
   expect(edges("other.jsx")).toEqual(["module:items.ts"]);
+  expect(edges("angleString.tsx")).toEqual(["module:side.ts"]);
+  expect(edges("angleComment.tsx")).toEqual(["module:side.ts"]);
   expect(edges("late.tsx")).toEqual([]);
   expect(edges("noSemi.tsx")).toEqual([]);
   expect(g.nodes.filter(n=>n.filePath==="component.tsx"&&n.kind==="symbol")).toEqual([]);

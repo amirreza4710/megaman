@@ -116,16 +116,17 @@ function symbolId(relativePath: string, name: string): string {
 type Token = { value: string; kind: "word" | "string" | "punct" };
 // A deliberately conservative scanner, not a full JS/TS AST parser.
 // Skip template interpolation/JSX-like ambiguous constructs rather than invent edges.
-function tokens(content: string): Token[] {
+function tokens(content: string, jsxPrefix = false): Token[] {
   const result: Token[] = [];
   let i = 0;
   while (i < content.length) {
     const c = content[i], n = content[i+1];
     if (/\s/.test(c)) { i++; continue; }
+    if (jsxPrefix && c === "<") return result;
     if (c === "/" && n === "/") { while (i < content.length && content[i] !== "\n") i++; continue; }
     if (c === "/" && n === "*") {
       const end = content.indexOf("*/", i+2);
-      if (end < 0) return [];
+      if (end < 0) return jsxPrefix ? result : [];
       i = end+2; continue;
     }
     if (c === "'" || c === '"' || c === "`") {
@@ -138,7 +139,7 @@ function tokens(content: string): Token[] {
         if (c === "`" && ch === "$" && content[i] === "{") return result; // no nested template grammar in MVP
         value += ch;
       }
-      if (!closed) return [];
+      if (!closed) return jsxPrefix ? result : [];
       result.push({kind: c === "`" || escaped ? "punct" : "string", value: c === "`" || escaped ? "<literal>" : value});
       continue;
     }
@@ -203,11 +204,11 @@ function analyze(content: string) {
 }
 
 // JSX/TSX is deliberately limited to complete, semicolon-terminated static
-// imports in the declaration prefix. Stop before any raw angle bracket and
-// at the first unsupported statement; never interpret JSX text or guess aliases.
+// imports in the declaration prefix. Stop at an angle bracket outside strings
+// and comments, and at the first unsupported statement; never interpret JSX
+// text or guess aliases. A partial token cannot complete an import.
 function leadingJsxImports(content: string): string[] {
-  const angle = content.indexOf("<");
-  const ts = tokens(angle === -1 ? content : content.slice(0, angle));
+  const ts = tokens(content, true);
   const specs = new Set<string>();
   const word = (i: number, value: string) => ts[i]?.kind === "word" && ts[i].value === value;
   const punct = (i: number, value: string) => ts[i]?.kind === "punct" && ts[i].value === value;

@@ -41,6 +41,27 @@ describe("CLI diagnostics", () => {
     expect(readFileSync(path.join(cwd, "README.md"), "utf8")).toBe(note);
   });
 
+  it.each([
+    ["lint", "--help"], ["lint", "-h"],
+    ["doctor", "--help"], ["doctor", "-h"],
+  ])("displays %s %s help before workspace diagnostics", async (command, argument) => {
+    const output: string[] = [];
+    const code = await runCli([command, argument], { cwd, stdout: (line) => output.push(line) });
+    expect(code).toBe(0);
+    expect(output.join("\n")).toContain("Usage: megaman <command> [options]");
+    expect(readdirSync(cwd)).toEqual(["package.json"]);
+  });
+
+  it("keeps plain lint and uninitialized doctor behavior unchanged", async () => {
+    const lint: string[] = [];
+    expect(await runCli(["lint"], { cwd, stdout: (line) => lint.push(line) })).toBe(0);
+    expect(lint).toEqual(["CLEAN: 0 rule conflicts detected."]);
+    const doctor: string[] = [];
+    expect(await runCli(["doctor"], { cwd, stdout: (line) => doctor.push(line) })).toBe(1);
+    expect(doctor.join("\n")).toContain("Canonical rule source BOOT.md not found");
+    expect(readdirSync(cwd)).toEqual(["package.json"]);
+  });
+
   it("still indexes Markdown for the plain index command", async () => {
     writeFileSync(path.join(cwd, "README.md"), "# Project notes\n\nOrdinary index example.\n");
     const output: string[] = [];

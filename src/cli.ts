@@ -142,7 +142,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       out(HELP_TEXT);
       return 0;
     }
-    if (cmd === "index" && rest.length === 1 && (rest[0] === "--help" || rest[0] === "-h")) {
+    if ((cmd === "index" || cmd === "lint" || cmd === "doctor") && rest.length === 1 && (rest[0] === "--help" || rest[0] === "-h")) {
       out(HELP_TEXT);
       return 0;
     }

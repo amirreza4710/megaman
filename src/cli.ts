@@ -287,6 +287,10 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
         out(handoffUsage);
         return 1;
       }
+      if (rest.length === 2 && (rest[1] === "--help" || rest[1] === "-h")) {
+        out(handoffUsage);
+        return 0;
+      }
       if (sub === "create") {
         const git = await collectGitState(cwd);
         const summaryIdx = rest.indexOf("--summary");

@@ -515,14 +515,16 @@ const GOV_ACTIVITY = ".megaman/activity.jsonl";
 const GOV_FILES = ["BOOT.md","RULES.md",".env.fixture.md","node_modules/ignored.md","OUTSIDE.md",GOV_ACTIVITY,...GOV_TARGETS.map(t=>t[1])];
 const GOV_ALLOW = "- Always run synthetic checks before sample build.";
 const GOV_DENY = "- Never run synthetic checks before sample build.";
+const GOV_NOTE = "- Keep synthetic release notes concise.";
 function govFixture(mixed) {
   const canonical = GOV_ALLOW+"\n", hash=createHash("sha256").update(canonical).digest("hex");
   const footer=`<!-- MEGAMAN:SHA256=${hash} -->`;
   const standard=canonical+"\n"+footer+"\n";
   // Claude's user-managed contradictory text is intentionally outside its
-  // managed block: drift must preserve/ignore it, and the generated target
-  // must not be duplicated by the separate heuristic conflict scanner.
-  const claude=GOV_DENY+"\n\n<!-- MEGAMAN:START -->\n"+canonical+"\n"+footer+"\n<!-- MEGAMAN:END -->\n";
+  // managed block in mixed mode, while the healthy control uses a compatible
+  // user-managed note: drift preserves/ignores both, and only verified
+  // managed content is suppressed by the conflict scanner.
+  const claude=(mixed?GOV_DENY:GOV_NOTE)+"\n\n<!-- MEGAMAN:START -->\n"+canonical+"\n"+footer+"\n<!-- MEGAMAN:END -->\n";
   const cursor="---\ndescription: Megaman Central Core Rules\nglobs:\nalwaysApply: true\n---\n\n"+standard;
   const texts=new Map([["BOOT.md",canonical],[".cursor/rules/megaman.mdc",cursor],["CLAUDE.md",claude],
     [".windsurfrules",mixed?GOV_DENY+"\n\n"+footer+"\n":standard],
@@ -541,10 +543,20 @@ function govDriftExpected(workspace,hash,mixed) {
     })};
 }
 function govConflictsExpected(mixed) {
-  return {conflicts:mixed?[{id:"conflict-1",severity:"high",similarity:1,opposingPair:["always","never"],
-    ruleA:{file:"BOOT.md",line:1,text:GOV_ALLOW,keyword:"always"},
-    ruleB:{file:"RULES.md",line:1,text:GOV_DENY,keyword:"never"},
-    recommendation:{keep:"A",reason:"BOOT.md is the canonical authority."}}]:[]};
+  return {conflicts:mixed?[
+    {id:"conflict-1",severity:"high",similarity:1,opposingPair:["never","always"],
+      ruleA:{file:".windsurfrules",line:1,text:GOV_DENY,keyword:"never"},
+      ruleB:{file:"BOOT.md",line:1,text:GOV_ALLOW,keyword:"always"},
+      recommendation:{keep:"B",reason:"BOOT.md is the canonical authority."}},
+    {id:"conflict-2",severity:"high",similarity:1,opposingPair:["always","never"],
+      ruleA:{file:"BOOT.md",line:1,text:GOV_ALLOW,keyword:"always"},
+      ruleB:{file:"CLAUDE.md",line:1,text:GOV_DENY,keyword:"never"},
+      recommendation:{keep:"A",reason:"BOOT.md is the canonical authority."}},
+    {id:"conflict-3",severity:"high",similarity:1,opposingPair:["always","never"],
+      ruleA:{file:"BOOT.md",line:1,text:GOV_ALLOW,keyword:"always"},
+      ruleB:{file:"RULES.md",line:1,text:GOV_DENY,keyword:"never"},
+      recommendation:{keep:"A",reason:"BOOT.md is the canonical authority."}},
+  ]:[]};
 }
 async function govEvidence(directory,relative) {
   let handle;
@@ -592,7 +604,7 @@ function govTelemetry(bytes,mixed) {
   const lines=text.slice(0,-1).split("\n");
   const expected=[{type:"tool_call",source:"mcp",message:"check_rule_drift"},
     {type:"lint_run",source:"mcp",message:"audit_rule_conflicts"},
-    ...(mixed?[{type:"conflict_detected",source:"mcp",message:"Found 1 rule conflict(s)",metadata:{count:1}}]:[])];
+    ...(mixed?[{type:"conflict_detected",source:"mcp",message:"Found 3 rule conflict(s)",metadata:{count:3}}]:[])];
   invariant(lines.length===expected.length,"Synthetic governance telemetry count mismatch");
   const ids=new Set();
   for(let i=0;i<lines.length;i++){

@@ -10,9 +10,10 @@ read-only query tools. The legacy loopback snapshot excludes them. Both return s
 
 The conservative lexical scanner recognizes relative static JS/TS module
 edges and simple exported names, not a complete grammar. For JSX/TSX it
-recognizes only complete semicolon-terminated leading static imports, stopping
+recognizes only complete semicolon-terminated leading static imports and
+relative named/star re-exports, stopping
 at the first unsupported statement or angle bracket outside strings and comments;
-JSX/TSX symbols and later imports remain omitted. It omits the remainder of files
+JSX/TSX symbols and later imports/re-exports remain omitted. It omits the remainder of files
 after an interpolated template, ambiguous slash syntax, aliases and dynamic
 imports. It must never be used as a complete dependency or symbol graph. Symbol blast-radius is module-level. Supply filePath for ambiguous
 names. Re-index after changes; timestamp marks snapshot age, not correctness.

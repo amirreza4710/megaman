@@ -204,21 +204,46 @@ function analyze(content: string) {
 }
 
 // JSX/TSX is deliberately limited to complete, semicolon-terminated static
-// imports in the declaration prefix. Stop at an angle bracket outside strings
+// imports and re-exports in the declaration prefix. Stop at an angle bracket outside strings
 // and comments, and at the first unsupported statement; never interpret JSX
-// text or guess aliases. A partial token cannot complete an import.
-function leadingJsxImports(content: string): string[] {
+// text or guess aliases. A partial token cannot complete a declaration.
+function leadingJsxModuleSpecs(content: string): string[] {
   const ts = tokens(content, true);
   const specs = new Set<string>();
   const word = (i: number, value: string) => ts[i]?.kind === "word" && ts[i].value === value;
   const punct = (i: number, value: string) => ts[i]?.kind === "punct" && ts[i].value === value;
   const identifier = (i: number) => ts[i]?.kind === "word";
+  const namedEnd = (start: number): number | null => {
+    let j = start + 1;
+    while (!punct(j, "}")) {
+      if (!identifier(j)) return null;
+      if (word(j, "type") && identifier(j + 1) && !word(j + 1, "as")) j++;
+      j++;
+      if (word(j, "as") && identifier(j + 1)) j += 2;
+      if (!punct(j, ",")) break;
+      j++;
+    }
+    return punct(j, "}") ? j + 1 : null;
+  };
   let i = 0;
-  // An optional directive prologue can precede the import block.
+  // An optional directive prologue can precede the declaration block.
   while (ts[i]?.kind === "string" && punct(i + 1, ";")) i += 2;
-  while (word(i, "import")) {
+  while (word(i, "import") || word(i, "export")) {
     let j = i + 1;
-    if (ts[j]?.kind !== "string") {
+    if (word(i, "export")) {
+      if (word(j, "type") && (punct(j + 1, "{") || punct(j + 1, "*"))) j++;
+      if (punct(j, "*")) {
+        j++;
+        if (word(j, "as") && identifier(j + 1)) j += 2;
+      } else if (punct(j, "{")) {
+        const end = namedEnd(j);
+        if (end === null) break;
+        j = end;
+      } else break;
+      // Local exports and declarations are not part of the supported prefix.
+      if (!word(j, "from")) break;
+      j++;
+    } else if (ts[j]?.kind !== "string") {
       if (word(j, "type") && !word(j + 1, "from")) j++;
       let needsBinding = true;
       if (identifier(j)) {
@@ -230,17 +255,9 @@ function leadingJsxImports(content: string): string[] {
         if (punct(j, "*") && word(j + 1, "as") && identifier(j + 2)) {
           j += 3;
         } else if (punct(j, "{")) {
-          j++;
-          while (!punct(j, "}")) {
-            if (!identifier(j)) return [...specs].sort();
-            if (word(j, "type") && identifier(j + 1) && !word(j + 1, "as")) j++;
-            j++;
-            if (word(j, "as") && identifier(j + 1)) j += 2;
-            if (!punct(j, ",")) break;
-            j++;
-          }
-          if (!punct(j, "}")) break;
-          j++;
+          const end = namedEnd(j);
+          if (end === null) break;
+          j = end;
         } else break;
       }
       if (!word(j, "from")) break;
@@ -279,7 +296,7 @@ export async function parseStaticGraph(rootDir: string): Promise<ParsedGraph> {
   for (const file of files) {
     const module = moduleId(file.relativePath);
     nodes.push({ nodeId: module, kind: "module", name: file.relativePath, filePath: file.relativePath, moduleId: module });
-    const {names, specs} = /\.[jt]sx$/i.test(file.relativePath) ? {names: [], specs: leadingJsxImports(file.content)} : analyze(file.content);
+    const {names, specs} = /\.[jt]sx$/i.test(file.relativePath) ? {names: [], specs: leadingJsxModuleSpecs(file.content)} : analyze(file.content);
     for (const name of names) {
       nodes.push({ nodeId: symbolId(file.relativePath, name), kind: "symbol", name, filePath: file.relativePath, moduleId: module });
     }

@@ -112,8 +112,19 @@ Edit `claude_desktop_config.json`:
 ### Cursor
 Edit `~/.cursor/mcp.json` (or `.cursor/mcp.json` in project) with the same JSON block.
 
-### VS Code (Copilot Agent Mode)
-Command Palette → `MCP: Add Server` → paste the JSON block above.
+### VS Code (Copilot)
+
+برای راه‌اندازی جدید Copilot، در نشست موردنظر `Chat: Open Customizations` → MCP Servers → Add Server را باز کنید. فرمان `npx` با آرگومان‌های `-y` و `@amirreza4710/megaman-mcp` را برای stdio وارد و مقصد مناسب، مثلاً `Copilot Global`، انتخاب کنید. پس از نصب Node.js 22+ روی میزبان اجرا، ابتدا ابزار فقط‌خواندنی `get_project_status` را بررسی کنید. [راهنمای رسمی تنظیمات VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+فقط برای نگهداری تنظیمات قدیمی editor-managed در `.vscode/mcp.json` (Local harness)، قالب `servers` زیر را استفاده کنید؛ این قالب را در تنظیمات native Copilot یا Claude/Cursor وارد نکنید.
+
+```json
+{
+  "servers": {
+    "megaman": { "type": "stdio", "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
+  }
+}
+```
 
 ### Install from source
 ```bash

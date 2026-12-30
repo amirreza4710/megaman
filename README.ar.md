@@ -87,11 +87,25 @@ npx -y @amirreza4710/megaman-mcp
 
 تفشل `search_knowledge` بشكل مغلق مع خطأ منظم عند اكتشاف prompt injection.
 
-### Claude Desktop / Cursor / VS Code
+### Claude Desktop / Cursor
 ```json
 {
   "mcpServers": {
     "megaman": { "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
+  }
+}
+```
+
+### VS Code (Copilot)
+
+لإعداد اتصال Copilot جديد، افتح في الجلسة المطلوبة `Chat: Open Customizations` ← MCP Servers ← Add Server. اختر stdio، وأدخل الأمر `npx` مع الوسيطين `-y` و`@amirreza4710/megaman-mcp`، ثم اختر الوجهة المناسبة، مثل `Copilot Global`. ثبّت Node.js 22+ على مضيف التنفيذ وتحقّق أولًا من أداة القراءة فقط `get_project_status`. [مرجع إعدادات VS Code الرسمي](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+لصيانة إعداد موجود يديره المحرر في `.vscode/mcp.json` (Local harness) فقط، استخدم صيغة `servers` التالية، وليس إعداد Copilot الأصلي أو Claude/Cursor.
+
+```json
+{
+  "servers": {
+    "megaman": { "type": "stdio", "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
   }
 }
 ```

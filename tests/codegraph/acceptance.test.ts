@@ -31,6 +31,34 @@ it("rejects ambiguous source counterparts and unsupported extensions",async()=>{
   })) await writeFile(path.join(root,name),src);
   expect((await parseStaticGraph(root)).edges.filter(e=>e.fromNodeId==="module:main.ts").map(e=>e.toNodeId)).toEqual(["module:exact.js","module:unique.ts"]);
 });
+it("indexes only complete leading relative imports in JSX/TSX modules",async()=>{
+  const root=await fixture();
+  for(const [name,src] of Object.entries({
+    "component.tsx":`"use client";
+import './side';
+import type { Model } from './model';
+import Default, { Item as Renamed, type Props } from './items';
+import * as Helpers from './helpers';
+import { Thing } from "@/thing";
+export const Component = () => <div>It's a simple view</div>;`,
+    "other.jsx":`import { Item } from './items';
+const View = () => <div>See import examples here</div>;`,
+    "late.tsx":`const View = () => <div>Example</div>;
+import './late';`,
+    "noSemi.tsx":`import './late'
+export const View = () => <div />;`,
+    "side.ts":"export const s=1;", "model.ts":"export type Model=string;",
+    "items.ts":"export const Item=1; export type Props=number;", "helpers.ts":"export const h=1;",
+    "thing.ts":"export const Thing=1;", "late.ts":"export const late=1;"
+  })) await writeFile(path.join(root,name),src);
+  const g=await parseStaticGraph(root);
+  const edges=(name:string)=>g.edges.filter(e=>e.fromNodeId===`module:${name}`).map(e=>e.toNodeId);
+  expect(edges("component.tsx")).toEqual(["module:helpers.ts","module:items.ts","module:model.ts","module:side.ts"]);
+  expect(edges("other.jsx")).toEqual(["module:items.ts"]);
+  expect(edges("late.tsx")).toEqual([]);
+  expect(edges("noSemi.tsx")).toEqual([]);
+  expect(g.nodes.filter(n=>n.filePath==="component.tsx"&&n.kind==="symbol")).toEqual([]);
+});
 it("indexes type-only re-exports and their relative module edges",async()=>{
   const root=await fixture();
   await writeFile(path.join(root,"types.ts"),"export type Alpha = string;\nexport interface Beta { id: number }\n");

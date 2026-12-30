@@ -11,6 +11,9 @@ import {
   formatConflictReport,
   jaccardSimilarity,
 } from "../../src/linter/conflict-scanner.js";
+import { antigravityAdapter, claudeAdapter, copilotAdapter, cursorAdapter, ALL_ADAPTERS } from "../../src/sync/adapters/index.js";
+import { computeSha256 } from "../../src/sync/hash.js";
+
 
 describe("conflict-scanner", () => {
   let tempDir: string;
@@ -100,9 +103,11 @@ describe("conflict-scanner", () => {
     mkdirSync(path.join(tempDir, ".cursor", "rules"), { recursive: true });
     mkdirSync(path.join(tempDir, "node_modules", "pkg"), { recursive: true });
 
+    const bootContent = "- Always run unit tests before committing.\n";
+    const bootHash = computeSha256(bootContent);
     writeFileSync(
       path.join(tempDir, "BOOT.md"),
-      "- Always run unit tests before committing.\n",
+      bootContent,
       "utf8",
     );
     writeFileSync(
@@ -113,20 +118,20 @@ describe("conflict-scanner", () => {
     // Generated target should be excluded to avoid double-reporting
     writeFileSync(
       path.join(tempDir, ".cursor", "rules", "megaman.mdc"),
-      "- Never run unit tests before committing.\n",
+      cursorAdapter.render(bootContent, bootHash),
       "utf8",
     );
     // Generated adapter targets (Claude + Antigravity copies of BOOT.md)
     // must also be excluded, or the same conflict is reported 3 times.
     writeFileSync(
       path.join(tempDir, "CLAUDE.md"),
-      "- Always run unit tests before committing.\n",
+      claudeAdapter.merge!(null, bootContent, bootHash),
       "utf8",
     );
     mkdirSync(path.join(tempDir, ".agent", "rules"), { recursive: true });
     writeFileSync(
       path.join(tempDir, ".agent", "rules", "megaman-core.md"),
-      "- Always run unit tests before committing.\n",
+      antigravityAdapter.render(bootContent, bootHash),
       "utf8",
     );
     // node_modules should be ignored
@@ -289,4 +294,79 @@ describe("conflict-scanner", () => {
     expect(conflicts[1].ruleB.file).toBe("SECOND.md");
     expect(conflicts[1].similarity).toBe(1);
   });
+  it("scans handwritten rules around the verified Claude block, preserving line locations", () => {
+    const bootContent = "- Always run unit tests before committing.\n";
+    const bootHash = computeSha256(bootContent);
+    writeFileSync(path.join(tempDir, "BOOT.md"), bootContent, "utf8");
+    writeFileSync(path.join(tempDir, "AGENTS.md"),
+      "- Always use camelCase for function names.\n", "utf8");
+    const managed = claudeAdapter.merge!(null, bootContent, bootHash);
+    writeFileSync(path.join(tempDir, "CLAUDE.md"),
+      `${managed}\n- Never use camelCase for function names.\n`, "utf8");
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].ruleA.file).toBe("AGENTS.md");
+    expect(conflicts[0].ruleB.file).toBe("CLAUDE.md");
+    expect(conflicts[0].ruleB.line).toBe(managed.split("\n").length + 1);
+  });
+
+  it("scans a handwritten Windsurf rule while suppressing a verified Copilot render", () => {
+    const bootContent = "- Always run unit tests before committing.\n";
+    const bootHash = computeSha256(bootContent);
+    writeFileSync(path.join(tempDir, "BOOT.md"), bootContent, "utf8");
+    writeFileSync(path.join(tempDir, "AGENTS.md"), "- Always use single quotes in TypeScript.\n", "utf8");
+    writeFileSync(path.join(tempDir, ".windsurfrules"), "- Never use single quotes in TypeScript.\n", "utf8");
+    mkdirSync(path.join(tempDir, ".github"), { recursive: true });
+    writeFileSync(path.join(tempDir, ".github", "copilot-instructions.md"),
+      copilotAdapter.render(bootContent, bootHash), "utf8");
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].ruleA.file).toBe(".windsurfrules");
+    expect(conflicts[0].ruleB.file).toBe("AGENTS.md");
+  });
+
+  it("keeps an ordinary hand-edited adapter visible in the conflict scan", () => {
+    const bootContent = "- Always run unit tests before committing.\n";
+    const bootHash = computeSha256(bootContent);
+    writeFileSync(path.join(tempDir, "BOOT.md"), bootContent, "utf8");
+    writeFileSync(path.join(tempDir, "AGENTS.md"), "- Always use strict TypeScript checks.\n", "utf8");
+    mkdirSync(path.join(tempDir, ".cursor", "rules"), { recursive: true });
+    const rendered = cursorAdapter.render(bootContent, bootHash);
+    writeFileSync(path.join(tempDir, ".cursor", "rules", "megaman.mdc"),
+      rendered + "\n- Never use strict TypeScript checks.\n", "utf8");
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].ruleA.file).toBe(".cursor/rules/megaman.mdc");
+    expect(conflicts[0].ruleB.file).toBe("AGENTS.md");
+  });
+
+  it("produces zero conflicts for compatible English and Persian rules and actual adapter renders", () => {
+    const bootContent = "- Always run unit tests before committing.\n- همیشه پیش از کامیت تست های واحد را اجرا کنید.\n";
+    const bootHash = computeSha256(bootContent);
+    writeFileSync(path.join(tempDir, "BOOT.md"), bootContent, "utf8");
+    writeFileSync(path.join(tempDir, "AGENTS.md"),
+      "- Always use camelCase for function names.\n- همیشه از نام گذاری واضح برای توابع استفاده کنید.\n", "utf8");
+    for (const adapter of ALL_ADAPTERS) {
+      const target = path.join(tempDir, adapter.relativePath);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, adapter.merge ? adapter.merge(null, bootContent, bootHash) : adapter.render(bootContent, bootHash), "utf8");
+    }
+    expect(scanWorkspaceConflicts(tempDir)).toHaveLength(0);
+  });
+
+  it("reports one real conflict rather than duplicates across all five rendered adapters", () => {
+    const bootContent = "- Always use camelCase for function names.\n";
+    const bootHash = computeSha256(bootContent);
+    writeFileSync(path.join(tempDir, "BOOT.md"), bootContent, "utf8");
+    writeFileSync(path.join(tempDir, "AGENTS.md"), "- Never use camelCase for function names.\n", "utf8");
+    for (const adapter of ALL_ADAPTERS) {
+      const target = path.join(tempDir, adapter.relativePath);
+      mkdirSync(path.dirname(target), { recursive: true });
+      writeFileSync(target, adapter.merge ? adapter.merge(null, bootContent, bootHash) : adapter.render(bootContent, bootHash), "utf8");
+    }
+    const conflicts = scanWorkspaceConflicts(tempDir);
+    expect(conflicts).toHaveLength(1);
+    expect([conflicts[0].ruleA.file, conflicts[0].ruleB.file]).toEqual(["AGENTS.md", "BOOT.md"]);
+  });
+
 });

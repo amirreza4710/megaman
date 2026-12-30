@@ -2,6 +2,9 @@
 import { closeSync, constants, fstatSync, openSync, opendirSync, readSync } from "node:fs";
 import path from "node:path";
 import { ALL_ADAPTERS } from "../sync/adapters/index.js";
+import { findClaudeRegion } from "../sync/adapters/claude.js";
+import { computeSha256, normalizeLineEndings } from "../sync/hash.js";
+import type { RuleAdapter } from "../sync/types.js";
 import { SecurityError } from "../security/errors.js";
 import { assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { isSecretFile } from "../security/secretBlocker.js";
@@ -385,22 +388,56 @@ const IGNORED_DIRS = new Set([
   "out",
 ]);
 
-// Generated adapter target files mirror BOOT.md; exclude them so the same
-// conflict is not double-reported across BOOT.md and its synced targets.
-// Derived from the adapters themselves so the list cannot drift out of sync
-// with the real sync targets (a hardcoded list previously missed CLAUDE.md
-// and .agent/rules/megaman-core.md and listed two non-targets).
-const GENERATED_ADAPTER_TARGETS = new Set(
-  ALL_ADAPTERS.map((adapter) => adapter.relativePath),
+const ADAPTER_BY_PATH = new Map<string, RuleAdapter>(
+  ALL_ADAPTERS.map((adapter) => [adapter.relativePath, adapter]),
 );
 
 function isRuleFile(relPosixPath: string): boolean {
-  if (GENERATED_ADAPTER_TARGETS.has(relPosixPath)) return false;
+  if (ADAPTER_BY_PATH.has(relPosixPath)) return true;
   const base = path.posix.basename(relPosixPath);
   if (relPosixPath.endsWith(".md") || relPosixPath.endsWith(".mdc")) return true;
   if (base === ".cursorrules") return true;
   if (relPosixPath.startsWith(".cursor/rules/")) return true;
   return false;
+}
+
+function matchesCanonicalRender(
+  adapter: RuleAdapter,
+  candidate: string,
+  canonicalContent: string,
+  canonicalHash: string,
+): boolean {
+  const normalized = normalizeLineEndings(candidate);
+  return (
+    candidate === adapter.render(canonicalContent, canonicalHash) ||
+    normalized === adapter.render(canonicalContent, canonicalHash) ||
+    normalized === adapter.render(normalizeLineEndings(canonicalContent).trimEnd(), canonicalHash)
+  );
+}
+
+// Strip only verified adapter renders that match the workspace's BOOT.md so
+// handwritten or ambiguous adapter content remains visible with original line numbers.
+function stripVerifiedAdapterContent(
+  relPosixPath: string,
+  content: string,
+  canonicalContent: string,
+  canonicalHash: string,
+): string | null {
+  const adapter = ADAPTER_BY_PATH.get(relPosixPath);
+  if (!adapter) return content;
+
+  if (adapter.id === "claude") {
+    const region = findClaudeRegion(content);
+    if (region.kind !== "managed") return content;
+    const managed = content.slice(region.start, region.end);
+    if (!matchesCanonicalRender(adapter, managed, canonicalContent, canonicalHash)) {
+      return content;
+    }
+    const blankLines = "\n".repeat((managed.match(/\n/g) ?? []).length);
+    return content.slice(0, region.start) + blankLines + content.slice(region.end);
+  }
+
+  return matchesCanonicalRender(adapter, content, canonicalContent, canonicalHash) ? null : content;
 }
 
 function collectRuleFiles(workspaceDir: string): string[] {
@@ -474,7 +511,23 @@ export function scanWorkspaceConflicts(
     if (fileMtimes[relPath] === undefined) fileMtimes[relPath] = data.mtime;
   }
 
-  return scanRuleConflicts(documents, { ...options, fileMtimes });
+  const bootDoc = documents.find((doc) => doc.file.split(path.sep).join("/") === "BOOT.md");
+  if (!bootDoc) {
+    return scanRuleConflicts(documents, { ...options, fileMtimes });
+  }
+
+  const canonicalContent = bootDoc.content;
+  const canonicalHash = computeSha256(canonicalContent);
+  const filteredDocuments: Array<{ file: string; content: string }> = [];
+  for (const doc of documents) {
+    const relPosix = doc.file.split(path.sep).join("/");
+    const stripped = stripVerifiedAdapterContent(relPosix, doc.content, canonicalContent, canonicalHash);
+    if (stripped !== null) {
+      filteredDocuments.push({ file: doc.file, content: stripped });
+    }
+  }
+
+  return scanRuleConflicts(filteredDocuments, { ...options, fileMtimes });
 }
 
 export function formatConflictReport(conflicts: RuleConflict[]): string {

@@ -63,6 +63,7 @@ Usage: megaman <command> [options]
   megaman --help        نمایش همین راهنما
   megaman help          نمایش همین راهنما
   megaman -h            نمایش همین راهنما
+  megaman --version     نمایش نسخهٔ بستهٔ نصب‌شده (یا -v)
 `;
 
 function installPreCommitHook(cwd: string, out: (msg: string) => void): number {
@@ -135,6 +136,21 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
     if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") {
       out(HELP_TEXT);
       return 0;
+    }
+    if (cmd === "--version" || cmd === "-v") {
+      try {
+        const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json");
+        const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { version?: unknown };
+        if (typeof pkg.version !== "string" || !pkg.version.trim()) {
+          out("ERROR: installed package version unavailable.");
+          return 1;
+        }
+        out(pkg.version);
+        return 0;
+      } catch {
+        out("ERROR: installed package version unavailable.");
+        return 1;
+      }
     }
     if (cmd === "update") {
       return runSelfUpdate(out);
@@ -284,8 +300,9 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       out(`${latest.metadata.id} [${latest.metadata.branch}]: ${latest.metadata.summary}`);
       return 0;
     }
+    out("ERROR: unknown command.");
     out(HELP_TEXT);
-    return 0;
+    return 1;
   } catch (err) {
     if (err instanceof SecurityError || err instanceof SyncConflictError) {
       out(`ERROR: ${err.message}`);

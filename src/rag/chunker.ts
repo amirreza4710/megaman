@@ -202,7 +202,28 @@ export function extractTags(text: string): string[] {
 
 export function chunkMarkdown(filePath: string, content: string): Array<{ id: string; filePath: string; heading: string; content: string; wikilinks: string[]; tags: string[]; startLine: number; endLine: number }> {
   // Keep physical offsets even for whitespace-only sections that are not emitted.
-  const sections = content.split(/(?=^#{1,3}\s+)/m);
+  // Preserve the legacy heading boundaries, except inside ordinary fenced code.
+  // Keep offsets in the original string, including its original line endings.
+  const sections: string[] = [];
+  let sectionOffset = 0;
+  let fence: { marker: string; length: number } | undefined;
+  for (const boundary of content.matchAll(/(?=^#{1,3}\s+)|^ {0,3}(`{3,}|~{3,})([^\r\n\u2028\u2029]*)/gm)) {
+    const run = boundary[1];
+    if (run) {
+      const rest = boundary[2];
+      if (fence) {
+        if (run[0] === fence.marker && run.length >= fence.length && /^[ \t]*$/.test(rest)) {
+          fence = undefined;
+        }
+      } else if (run[0] !== "`" || !rest.includes("`")) {
+        fence = { marker: run[0], length: run.length };
+      }
+    } else if (!fence && boundary.index > sectionOffset) {
+      sections.push(content.slice(sectionOffset, boundary.index));
+      sectionOffset = boundary.index;
+    }
+  }
+  sections.push(content.slice(sectionOffset));
   const lineBreaks = (text: string): number => (text.match(/\r\n|\n|\r/g) ?? []).length;
   let nextLine = 1;
   let idx = 0;

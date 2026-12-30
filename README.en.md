@@ -30,6 +30,7 @@
 > **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
 - **Local RAG + Obsidian WebUI (`megaman ui`)**: Local vector search, 2D Knowledge Graph, RTL/LTR support, auto port fallback, and a 3-pane Obsidian-style dark-mode UI served on `127.0.0.1` with zero external CDNs, live SSE updates, DNS Rebinding, and Path Traversal guards.
+- **Optional CodeGraph (`megaman-codegraph-index`)**: After installing the package, run the standalone command from the workspace root; `megaman-codegraph-index --help` only shows usage. Requires Node.js 22.13+. Unlike `megaman index`, which indexes Markdown knowledge, this builds a local, incomplete code-module graph. Re-index after code changes; aliases and parts of JSX/TSX are unsupported. Query the bounded snapshot with `codegraph_lookup` and `codegraph_blast_radius`.
 - **Git Handoff**: Create and resume structured session handoffs across agents and branches (`create_handoff` / `resume_latest_handoff`).
 - **Multi-IDE Sync (`megaman sync`)**: Synchronize rules across Cursor, Windsurf, Claude Code, Copilot, and Antigravity.
 - **Explicit approval for sync**: The mutating `sync_megaman_branch` tool is marked `requires_approval: true` in the manifest and must be approved by the host before invocation.

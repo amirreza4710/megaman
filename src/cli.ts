@@ -64,6 +64,11 @@ Usage: megaman <command> [options]
   megaman help          نمایش همین راهنما
   megaman -h            نمایش همین راهنما
   megaman --version     نمایش نسخهٔ بستهٔ نصب‌شده (یا -v)
+
+CodeGraph (اختیاری، Node.js 22.13+):
+  megaman-codegraph-index --help  راهنمای فرمان مستقل، بدون ایندکس
+  megaman-codegraph-index         ساخت گراف محلیِ محدود از ریشه پروژه
+  megaman index فقط دانش Markdown را ایندکس می‌کند؛ CodeGraph گراف کامل وابستگی نیست.
 `;
 
 function installPreCommitHook(cwd: string, out: (msg: string) => void): number {

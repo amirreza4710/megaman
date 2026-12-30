@@ -27,6 +27,33 @@ afterEach(() => {
 });
 
 describe("Phase 1: Auto-handoff, Stale Resume, and Fresh Index", () => {
+  it("rejects an unknown handoff subcommand instead of reporting a successful resume", async () => {
+    const dir = makeTempDir("megaman-cli-handoff-commands-");
+    const saved = await saveCheckpoint({
+      summary: "Synthetic checkpoint",
+      git: { isGitRepo: true, branch: "main", status: [], recentCommits: [], diffStat: "" },
+    }, dir);
+    const before = readFileSync(saved.filePath);
+    for (const args of [["handoff"], ["handoff", "resume"]]) {
+      const logs: string[] = [];
+      expect(await runCli(args, { cwd: dir, stdout: (m) => logs.push(m) })).toBe(0);
+      expect(logs.join("\n")).toContain("Synthetic checkpoint");
+    }
+    const logs: string[] = [];
+    expect(await runCli(["handoff", "resumee"], { cwd: dir, stdout: (m) => logs.push(m) })).toBe(1);
+    expect(logs.join("\n")).toContain("unknown handoff subcommand");
+    expect(logs.join("\n")).not.toContain("Synthetic checkpoint");
+    expect(readFileSync(saved.filePath)).toEqual(before);
+  });
+
+  it.each(["--help", "-h", "help"])("shows handoff %s without reading or writing a checkpoint", async (flag) => {
+    const dir = makeTempDir("megaman-cli-handoff-help-");
+    const logs: string[] = [];
+    expect(await runCli(["handoff", flag], { cwd: dir, stdout: (m) => logs.push(m) })).toBe(0);
+    expect(logs.join("\n")).toContain("Usage: megaman handoff");
+    expect(existsSync(path.join(dir, ".megaman"))).toBe(false);
+  });
+
   it("megaman doctor --pre-exit exits 1 when tracked files changed and no handoff in last 24h", async () => {
     const repo = makeTempDir("megaman-doctor-");
     execSync("git init", { cwd: repo, stdio: "ignore" });

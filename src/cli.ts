@@ -116,6 +116,7 @@ function installPreCommitHook(cwd: string, out: (msg: string) => void): number {
         } finally { fs.closeSync(existing); }
       } catch { /* Never follow or overwrite unsupported existing targets. */ }
       out("ERROR: pre-commit hook already exists. Refusing to overwrite it. Install the Megaman guard manually.");
+      out("For a shell hook, review its existing flow and add this command so a nonzero exit still stops the commit: npx -y @amirreza4710/megaman-mcp doctor --pre-commit");
       return 1;
     }
     throw err;

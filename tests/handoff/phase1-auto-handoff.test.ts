@@ -259,6 +259,7 @@ describe("doctor --install-pre-commit-hook", () => {
     const code = await runCli(["doctor", "--install-pre-commit-hook"], { cwd: repo, stdout: (m) => logs.push(m) });
     expect(code).toBe(1);
     expect(logs.join("\n")).toContain("Refusing to overwrite");
+    expect(logs.join("\n")).toContain("npx -y @amirreza4710/megaman-mcp doctor --pre-commit");
     expect(readFileSync(hookPath, "utf8")).toBe("#!/bin/sh\necho hi\n");
   });
 

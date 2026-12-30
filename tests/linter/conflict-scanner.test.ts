@@ -38,6 +38,29 @@ describe("conflict-scanner", () => {
     expect(() => scanRuleConflicts([{ file: "a.md", content: "x".repeat(CONFLICT_SCAN_LIMITS.maxFileBytes + 1) }])).toThrowError(/E_RESOURCE_LIMIT/);
   });
 
+  it("does not report a conflict for explicit generated usage versus no hand-edit", () => {
+    const generated = "- **Contract-First:** Always use generated React Query hooks from @workspace/api-client-react.";
+    const noEdit = "| Generated client | lib/api-client-react/generated/ | generated React Query hooks; never hand-edit |";
+    expect(scanRuleConflicts([{ file: "cop.md", content: generated }, { file: "guide.md", content: noEdit }])).toHaveLength(0);
+    expect(scanRuleConflicts([
+      { file: "A.md", content: "- Always use generated React Query hooks." },
+      { file: "B.md", content: "- Never hand-edit generated React Query hooks." },
+    ])).toHaveLength(0);
+  });
+
+  it("retains conflicts for same action, compound, or ambiguous usage rules", () => {
+    const pairs = [
+      ["Always use generated React Query hooks.", "Never use generated React Query hooks."],
+      ["Always hand-edit generated React Query hooks.", "Never hand-edit generated React Query hooks."],
+      ["Always use generated React Query hooks by editing generated files.", "Never hand-edit generated React Query hooks."],
+      ["Always use generated React Query hooks; edit generated React Query hooks.", "Never hand-edit generated React Query hooks."],
+      ["Always use generated React Query hooks.", "Never hand-edit generated React Query hooks; do not use generated React Query hooks."],
+    ];
+    for (const [a, b] of pairs) {
+      expect(scanRuleConflicts([{ file: "A.md", content: a }, { file: "B.md", content: b }])).toHaveLength(1);
+    }
+  });
+
   it("detects opposing directive keywords with high similarity", () => {
     const conflicts = scanRuleConflicts([
       {

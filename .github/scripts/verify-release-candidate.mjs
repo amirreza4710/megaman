@@ -401,7 +401,7 @@ function assertFixtureSearch(results,docsExpected,maxCount) {
       filePath:hit.filePath,
       heading:hit.filePath === "BOOT.md" ? "Synthetic HTTP release smoke" : "Synthetic related note",
       content:expected.trim(), wikilinks:hit.filePath === "BOOT.md" ? [] : ["BOOT"],
-      startLine:1,endLine:expected.split(/\r?\n/).length,
+      startLine:1,endLine:expected.trimEnd().split(/\r?\n/).length,
     }),"Installed HTTP search chunk/schema did not match allowlisted fixture");
     seen.add(hit.filePath);
   }
@@ -699,7 +699,7 @@ function ragChunk(name,bytes) {
   const heading = content.split(/\r?\n/)[0].replace(/^#{1,3}\s+/,"").trim();
   const id = createHash("sha256").update(name+"::"+heading+"::0").digest("hex").slice(0,24);
   const wikilinks = [...content.matchAll(/\[\[([^\]|#]+)/g)].map(match=>match[1].trim());
-  return {id,filePath:name,heading,content:content.trim(),wikilinks,tags:[],startLine:1,endLine:content.split(/\r?\n/).length};
+  return {id,filePath:name,heading,content:content.trim(),wikilinks,tags:[],startLine:1,endLine:content.trimEnd().split(/\r?\n/).length};
 }
 function assertRagSearch(results,sources) {
   invariant(Array.isArray(results) && results.length === sources.size,"Installed local RAG result count mismatch");

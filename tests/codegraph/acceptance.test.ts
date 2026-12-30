@@ -31,6 +31,22 @@ it("rejects ambiguous source counterparts and unsupported extensions",async()=>{
   })) await writeFile(path.join(root,name),src);
   expect((await parseStaticGraph(root)).edges.filter(e=>e.fromNodeId==="module:main.ts").map(e=>e.toNodeId)).toEqual(["module:exact.js","module:unique.ts"]);
 });
+it("indexes type-only re-exports and their relative module edges",async()=>{
+  const root=await fixture();
+  await writeFile(path.join(root,"types.ts"),"export type Alpha = string;\nexport interface Beta { id: number }\n");
+  await writeFile(path.join(root,"index.ts"),"export type { Alpha, Beta as BetaAlias } from './types';\n");
+  const graph=await parseStaticGraph(root);
+  expect(graph.edges.filter(e=>e.fromNodeId==="module:index.ts").map(e=>e.toNodeId)).toEqual(["module:types.ts"]);
+  expect(graph.nodes.filter(n=>n.filePath==="index.ts"&&n.kind==="symbol").map(n=>n.name).sort()).toEqual(["Alpha","BetaAlias"]);
+});
+it("indexes type-only star re-export edges without treating type aliases as imports",async()=>{
+  const root=await fixture();
+  await writeFile(path.join(root,"types.ts"),"export type Alpha = string;");
+  await writeFile(path.join(root,"index.ts"),"export type * from './types';\nexport type Local = string;\n");
+  const graph=await parseStaticGraph(root);
+  expect(graph.edges.filter(e=>e.fromNodeId==="module:index.ts").map(e=>e.toNodeId)).toEqual(["module:types.ts"]);
+  expect(graph.nodes.filter(n=>n.filePath==="index.ts"&&n.kind==="symbol").map(n=>n.name)).toEqual(["Local"]);
+});
 it("refuses oversized source and preserves the last snapshot on scan failure",async()=>{
   const root=await fixture();vi.stubEnv("MEGAMAN_CODEGRAPH_DB_PATH","");
   await writeFile(path.join(root,"original.ts"),"export const original=1;");

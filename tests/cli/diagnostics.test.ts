@@ -30,6 +30,26 @@ describe("CLI diagnostics", () => {
     expect(readdirSync(cwd)).toEqual(["package.json"]);
   });
 
+  it.each(["--help", "-h"])("displays index help without indexing for %s", async (argument) => {
+    const note = "# Project notes\n\nOrdinary index example.\n";
+    writeFileSync(path.join(cwd, "README.md"), note);
+    const output: string[] = [];
+    const code = await runCli(["index", argument], { cwd, stdout: (line) => output.push(line) });
+    expect(code).toBe(0);
+    expect(output.join("\n")).toContain("Usage: megaman <command> [options]");
+    expect(readdirSync(cwd).sort()).toEqual(["README.md", "package.json"]);
+    expect(readFileSync(path.join(cwd, "README.md"), "utf8")).toBe(note);
+  });
+
+  it("still indexes Markdown for the plain index command", async () => {
+    writeFileSync(path.join(cwd, "README.md"), "# Project notes\n\nOrdinary index example.\n");
+    const output: string[] = [];
+    const code = await runCli(["index"], { cwd, stdout: (line) => output.push(line) });
+    expect(code).toBe(0);
+    expect(output).toEqual(["Indexed 1 updated, 0 removed."]);
+    expect(readFileSync(path.join(cwd, ".megaman", "vectors", "index.json"), "utf8")).toContain("README.md");
+  });
+
   it("identifies missing and drifted targets without editing workspace files", async () => {
     const boot = "# Project rules\n- Use tests.\n";
     const handwritten = "# Local style notes\n";

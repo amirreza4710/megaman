@@ -142,6 +142,10 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
       out(HELP_TEXT);
       return 0;
     }
+    if (cmd === "index" && rest.length === 1 && (rest[0] === "--help" || rest[0] === "-h")) {
+      out(HELP_TEXT);
+      return 0;
+    }
     if (cmd === "--version" || cmd === "-v") {
       try {
         const pkgPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "package.json");

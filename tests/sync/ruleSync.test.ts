@@ -129,6 +129,18 @@ describe("Multi-IDE Rule Sync & Drift Guard", () => {
     expect(report.results[0].status).toBe("drifted");
   });
 
+  it("reports missing project BOOT.md as actionable input without writing files", async () => {
+    await unlink(path.join(tempDir, "BOOT.md"));
+    const messages: string[] = [];
+    expect(await runCli(["doctor"], { cwd: tempDir, stdout: m => messages.push(m) })).toBe(1);
+    expect(messages.join("\n")).toContain("BOOT.md not found in workspace");
+    expect(messages.join("\n")).not.toContain(tempDir);
+    await expect(detectDrift({ cwd: tempDir })).rejects.toMatchObject({ code: "E_INPUT_INVALID" });
+    await expect(syncRules({ cwd: tempDir })).rejects.toMatchObject({ code: "E_INPUT_INVALID" });
+    expect(existsSync(path.join(tempDir, "BOOT.md"))).toBe(false);
+    expect(existsSync(path.join(tempDir, ".cursor"))).toBe(false);
+  });
+
   it("runs megaman sync and megaman doctor CLI commands", async () => {
     const logs: string[] = [];
     const doctorBefore = await runCli(["doctor"], { cwd: tempDir, stdout: (m) => logs.push(m) });

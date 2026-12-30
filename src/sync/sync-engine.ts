@@ -20,9 +20,10 @@ export function resolveCanonicalSource(cwd: string, sourcePath?: string): string
 
   if (!checked.exists) {
     if (sourcePath) {
-      throw new Error(`Canonical rule source not found: ${canonicalRelative}`);
+      throw new SecurityError("E_INPUT_INVALID", "Canonical rule source not found in workspace.");
     }
-    throw new Error(
+    throw new SecurityError(
+      "E_INPUT_INVALID",
       "Canonical rule source BOOT.md not found in workspace. Create a project BOOT.md from templates/BOOT.template.md, then run megaman sync.",
     );
   }

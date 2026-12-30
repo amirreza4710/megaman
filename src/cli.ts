@@ -258,6 +258,7 @@ export async function runCli(argv: string[], optsOrCwd: string | CliOptions = pr
         return 0;
       }
       out(`DRIFT: ${outOfSync.length} out-of-sync file(s).`);
+      for (const item of outOfSync) out(`${item.status}: ${item.path}`);
       return 1;
     }
     if (cmd === "lint") {

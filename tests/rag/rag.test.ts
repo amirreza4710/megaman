@@ -1,6 +1,6 @@
 // tests/rag/rag.test.ts
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -90,6 +90,23 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
     expect(store.search("   ", 5)).toEqual([]);
     expect(store.search("Vector search", 5)[0]?.filePath).toBe("beta.md");
     expect(store.search("معماری مگامن", 5)[0]?.filePath).toBe("alpha.md");
+  });
+
+  it("retrieves only indexed chunks for an exact relative document path", async () => {
+    await mkdir(path.join(tmpDir, "docs"));
+    await writeFile(path.join(tmpDir, "docs", "guide.md"), "# Introduction\nFirst note.\n\n## Details\nSecond note.", "utf8");
+    await writeFile(path.join(tmpDir, "guide.md"), "# Different note\nA distinct root document.", "utf8");
+    const { store } = await indexWorkspace(tmpDir);
+    const hits = store.search("docs/guide.md", 5);
+    expect(hits).toHaveLength(2);
+    expect(hits.every(hit => hit.filePath === "docs/guide.md")).toBe(true);
+    expect(hits.map(hit => hit.startLine).sort((a, b) => a - b)).toEqual([1, 4]);
+    expect(hits[0].score).toBeGreaterThanOrEqual(hits[1].score);
+    expect(store.search(" docs/guide.md ", 1)).toEqual(hits.slice(0, 1));
+    expect(store.search("guide.md", 5).map(hit => hit.filePath)).toEqual(["guide.md"]);
+    for (const query of ["docs/guide", "DOCS/guide.md", "Vector search", "معماری مگامن"]) {
+      expect(store.search(query, 5)).toHaveLength(5);
+    }
   });
 
   it("indexes workspace into .megaman/vectors/ incrementally and resolves graph", async () => {

@@ -288,6 +288,21 @@ function sharesConceptTokenIndexed(a: IndexedDirective, b: IndexedDirective): bo
   return false;
 }
 
+// Recognize only explicit simple English rules about the same generated artifact.
+// Compound or ambiguous wording keeps its original conflict diagnostic.
+function isComplementaryGeneratedUse(pos: IndexedDirective, neg: IndexedDirective): boolean {
+  if (pos.groupIndex > 1 || neg.groupIndex > 1) return false;
+  const usage = /^(?:[-*]\s+)?(?:\*\*[a-z0-9-]+:\*\*\s+)?(?:always|must) use generated ([a-z0-9]+(?:[ -][a-z0-9]+)*?)(?: from `?@?[a-z0-9][a-z0-9/_@.-]*`?)?\.?$/i.exec(pos.text);
+  const direct = /^(?:[-*]\s+)?(?:never|must not) hand-edit generated ([a-z0-9]+(?:[ -][a-z0-9]+)*)\.?$/i.exec(neg.text);
+  const table = /^\|\s*generated [a-z0-9 -]+\s*\|\s*`?[a-z0-9][a-z0-9/_.-]*`?\s*\|\s*generated ([a-z0-9]+(?:[ -][a-z0-9]+)*);\s*(?:never|must not) hand-edit\s*\|$/i.exec(neg.text);
+  const artifact = usage?.[1]?.toLowerCase();
+  const other = (direct ?? table)?.[1]?.toLowerCase();
+  if (!artifact || artifact !== other) return false;
+  // Do not infer equivalence when the subject itself contains qualifying
+  // language or another directive.
+  return !/\b(?:and|or|but|then|while|by|after|before|except|unless|if|must|always|never|edit|editing|hand-edit|modify|modifying|change|changing|overwrite|write|update|updating|use|using)\b/.test(artifact);
+}
+
 export function scanRuleConflicts(
   documents: Array<{ file: string; content: string }>,
   options: ScanOptions = {},
@@ -350,6 +365,7 @@ export function scanRuleConflicts(
           similarity >= 0.3 && sharesConceptTokenIndexed(pos, neg);
 
         if (similarity < threshold && !conceptMatch) continue;
+        if (isComplementaryGeneratedUse(pos, neg)) continue;
 
         const [a, b] = pos.order < neg.order ? [pos, neg] : [neg, pos];
         if (matchedPairs.length >= CONFLICT_SCAN_LIMITS.maxMatches) throw limitError();

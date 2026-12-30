@@ -85,11 +85,25 @@ This tool performs the mutating `git pull` operation and is marked `requires_app
 
 `search_knowledge` fails closed with a structured error when prompt injection is detected in a result.
 
-### Claude Desktop / Cursor / VS Code
+### Claude Desktop / Cursor
 ```json
 {
   "mcpServers": {
     "megaman": { "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
+  }
+}
+```
+
+### VS Code (Copilot)
+
+For a new Copilot connection, open `Chat: Open Customizations` → MCP Servers → Add Server in the intended session. Choose stdio, enter command `npx` with arguments `-y` and `@amirreza4710/megaman-mcp`, and choose the intended destination, such as `Copilot Global`. Install Node.js 22+ on the execution host and verify a read-only `get_project_status` call first. [Official VS Code configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+For maintenance of an existing editor-managed `.vscode/mcp.json` (Local harness) only, use the following `servers` format, not the native Copilot or Claude/Cursor configuration.
+
+```json
+{
+  "servers": {
+    "megaman": { "type": "stdio", "command": "npx", "args": ["-y", "@amirreza4710/megaman-mcp"] }
   }
 }
 ```

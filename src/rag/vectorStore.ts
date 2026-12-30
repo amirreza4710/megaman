@@ -259,7 +259,12 @@ export class VectorStore {
     if (qVec.every((value) => value === 0)) return [];
     const qTerms = query.toLowerCase().split(/\s+/).filter((t) => t.length >= 2);
 
-    const scored = this.data.entries.map((entry) => {
+    // An exact indexed relative path selects that document; ordinary queries keep
+    // the original candidate set and scoring. No filesystem lookup is involved.
+    const exactPath = query.trim();
+    const exactEntries = this.data.entries.filter((entry) => entry.chunk.filePath === exactPath);
+    const candidates = exactEntries.length > 0 ? exactEntries : this.data.entries;
+    const scored = candidates.map((entry) => {
       let score = cosineSimilarity(qVec, entry.vector);
       const hay = `${entry.chunk.heading}\n${entry.chunk.content}`.toLowerCase();
       for (const term of qTerms) {

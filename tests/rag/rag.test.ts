@@ -60,6 +60,42 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
     expect(preamble.map(c => [c.startLine, c.endLine])).toEqual([[1, 1], [3, 4]]);
   });
 
+  it.each(["\n", "\r\n"])("keeps ordinary fenced examples in their real section (%j)", (eol) => {
+    const lines = ["# Setup", "", "```text", "# example comment", "Some text [[Guide]] #example", "## example subsection", "```", "", "## Next", "Done"];
+    const chunks = chunkMarkdown("test.md", lines.join(eol));
+    expect(chunks.map(c => [c.heading, c.startLine, c.endLine])).toEqual([
+      ["Setup", 1, 7], ["Next", 9, 10],
+    ]);
+    expect(chunks[0].content).toBe(lines.slice(0, 7).join(eol));
+    expect(chunks[0].wikilinks).toEqual(["Guide"]);
+    expect(chunks[0].tags).toEqual(["example"]);
+  });
+
+  it("matches a closing fence of the same marker and sufficient length", () => {
+    const lines = ["# Setup", "````text", "```", "## nested example", "~~~~", "# still example", "`````", "## Next", "Done"];
+    const chunks = chunkMarkdown("test.md", lines.join("\n"));
+    expect(chunks.map(c => [c.heading, c.startLine, c.endLine])).toEqual([
+      ["Setup", 1, 7], ["Next", 8, 9],
+    ]);
+    expect(chunks[0].content).toBe(lines.slice(0, 7).join("\n"));
+  });
+
+  it("keeps ordinary tilde fences and an unclosed fence intact", () => {
+    const lines = ["# Setup", "  ~~~text", "## example", "  ~~~~", "## Next", "```text", "## remaining example"];
+    const chunks = chunkMarkdown("test.md", lines.join("\n"));
+    expect(chunks.map(c => [c.heading, c.startLine, c.endLine])).toEqual([
+      ["Setup", 1, 4], ["Next", 5, 7],
+    ]);
+    expect(chunks[1].content).toBe(lines.slice(4).join("\n"));
+  });
+
+  it("does not open a code fence on an invalid backtick info string", () => {
+    const md = ["# Setup", "```example`inline```", "## Next", "Done"].join("\n");
+    expect(chunkMarkdown("test.md", md).map(c => [c.heading, c.startLine, c.endLine])).toEqual([
+      ["Setup", 1, 2], ["Next", 3, 4],
+    ]);
+  });
+
   it("refreshes old section-relative citations from an otherwise unchanged warm cache", async () => {
     const first = await indexWorkspace(tmpDir);
     const data = JSON.parse(await readFile(first.store.indexFile, "utf8")) as VectorIndexData;

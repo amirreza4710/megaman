@@ -10,6 +10,8 @@ describe("CLI help", () => {
     expect(output.join("\n")).toContain("Usage: megaman <command> [options]");
     expect(output.join("\n")).toContain("اگر تازه شروع کرده‌اید");
     expect(output.join("\n")).toContain("megaman ui --port 4711");
+    expect(output.join("\n")).toContain("megaman-codegraph-index --help");
+    expect(output.join("\n")).toContain("22.13+");
   });
 
   it.each(["help", "--help", "-h"])("supports %s", async (argument) => {

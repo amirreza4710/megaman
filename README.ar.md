@@ -32,6 +32,7 @@
 > **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
 - **RAG محلي + واجهة ويب Obsidian (`megaman ui`)**: بحث متجهي محلي، رسم بياني للمعرفة ثنائي الأبعاد (2D Knowledge Graph)، دعم RTL/LTR، منفذ تلقائي (auto port fallback)، وواجهة داكنة ثلاثية الأجزاء على `127.0.0.1` بدون أي CDN خارجي، مع تحديثات SSE المباشرة وحماية ضد DNS Rebinding وPath Traversal.
+- **رسم CodeGraph الاختياري (`megaman-codegraph-index`)**: بعد تثبيت الحزمة، شغّل الأمر المستقل من جذر مساحة العمل؛ يعرض `megaman-codegraph-index --help` المساعدة فقط. يتطلب Node.js 22.13+‎. بخلاف `megaman index` الذي يفهرس معرفة Markdown، ينشئ هذا الأمر رسمًا محليًا غير مكتمل لوحدات الشيفرة. أعد الفهرسة بعد تغييرات الشيفرة؛ الأسماء المستعارة وأجزاء من JSX/TSX غير مدعومة. استعلم عن اللقطة المحدودة بواسطة `codegraph_lookup` و`codegraph_blast_radius`.
 - **تسليم السياق عبر Git (`Git Handoff`)**: إنشاء واستئناف ملخصات الجلسات بين الوكلاء والفروع (`create_handoff` / `resume_latest_handoff`).
 - **مزامنة البيئات المتعددة (`megaman sync`)**: مزامنة القواعد عبر Cursor وWindsurf وClaude Code وCopilot وAntigravity.
 - **موافقة صريحة للمزامنة**: الأداة المغيّرة `sync_megaman_branch` محددة بـ `requires_approval: true` ويجب أن يوافق المضيف عليها قبل الاستدعاء.

@@ -32,6 +32,7 @@
 > **HTTP (6)** — `get_project_status`, `read_megaman_doc`, `search_knowledge`, `get_related_notes`, `codegraph_lookup`, `codegraph_blast_radius`.
 
 - **RAG محلی + رابط وب Obsidian (`megaman ui`)**: جستجوی برداری محلی، گراف دانش دوبعدی (2D Knowledge Graph)، پشتیبانی کامل RTL/LTR، پورت خودکار با fallback و رابط کاربری سه‌ستونه تیره روی `127.0.0.1` بدون هیچ CDN خارجی، همراه با به‌روزرسانی زنده SSE و محافظت در برابر DNS Rebinding و Path Traversal.
+- **CodeGraph اختیاری (`megaman-codegraph-index`)**: پس از نصب بسته، از ریشه workspace اجرا کنید؛ `megaman-codegraph-index --help` فقط راهنماست. به Node.js 22.13+ نیاز دارد. برخلاف `megaman index` که دانش Markdown را ایندکس می‌کند، این فرمان یک گراف محلی و ناقص از ماژول‌های کد می‌سازد؛ پس از تغییر کد دوباره ایندکس کنید. Alias و بخش‌هایی از JSX/TSX پشتیبانی نمی‌شوند. سپس `codegraph_lookup` و `codegraph_blast_radius` را برای پرس‌وجوی محدود به کار ببرید.
 - **تحویل کانتکست مبتنی بر گیت (`Git Handoff`)**: ایجاد و بازیابی آنی وضعیت جلسه در بین ایجنت‌ها و شاخه‌ها (`create_handoff` / `resume_latest_handoff`).
 - **همگام‌سازی چند-IDE (`Multi-IDE Sync`)**: هم‌ترازی خودکار قوانین بین Cursor، Windsurf، Claude Code، Copilot و Antigravity (`megaman sync`).
 - **Approval شفاف برای sync**: ابزار تغییردهندهٔ `sync_megaman_branch` در manifest با `requires_approval: true` مشخص شده و باید پیش از فراخوانی توسط میزبان از کاربر تأیید شود.

@@ -8,6 +8,7 @@ import { redact } from "../security/logger.js";
 import { assertSafeWorkspacePath } from "../security/pathValidator.js";
 import { assertNoPromptInjection } from "../security/promptScanner.js";
 import { assertNotSecret } from "../security/secretBlocker.js";
+import { loadPackagedSoul, renderSoulContext } from "../soul/soul-loader.js";
 
 const MAX_DOC_BYTES = 64 * 1024;
 const MAX_DOCS = 32;
@@ -22,6 +23,9 @@ export interface ServerIdentity {
 function validateName(name: string): void {
   if (!DOC_NAME.test(name) || name.includes("..")) {
     throw new SecurityError("E_PATH_FORBIDDEN", "Only explicitly allowed Markdown basenames are accepted");
+  }
+  if (name.toLowerCase() === "soul.local.md") {
+    throw new SecurityError("E_SECRET_BLOCKED", "Local SOUL preferences are not shared");
   }
   assertNotSecret(name);
 }
@@ -75,6 +79,10 @@ export class RemoteKnowledge {
     this.store = new VectorStore(root);
     for (const name of names) {
       validateName(name);
+      if (name.toLowerCase() === "soul.md") {
+        this.docs.set(name, renderSoulContext(loadPackagedSoul()));
+        continue;
+      }
       const safe = assertSafeWorkspacePath(root, name);
       if (!safe.exists) throw new SecurityError("E_PATH_FORBIDDEN", "Allowlisted document is missing");
       const text = readDocument(safe.resolvedPath);

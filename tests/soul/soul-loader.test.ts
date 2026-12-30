@@ -180,4 +180,19 @@ describe("SOUL architecture", () => {
       expect(finalPath.dev).toBe(beforeStat.dev);
     } finally { closeSync(fd); }
   });
+  it("ignores the unsupported local Markdown format without creating JSON or tracking legacy preferences", () => {
+    const cwd = createTempWorkspace();
+    const note = "Ordinary legacy private preference";
+    const localMarkdown = path.join(cwd, "SOUL.local.md");
+    writeFileSync(localMarkdown, note, "utf8");
+    const loaded = loadSoul(cwd, "en");
+    expect(loaded.localConfigApplied).toBe(false);
+    expect(renderSoulContext(loaded)).not.toContain(note);
+    expect(existsSync(path.join(cwd, "SOUL.local.json"))).toBe(false);
+    expect(readFileSync(localMarkdown, "utf8")).toBe(note);
+    const patterns = readFileSync(path.resolve(process.cwd(), ".gitignore"), "utf8").split(/\r?\n/);
+    expect(patterns).toContain("SOUL.local.json");
+    expect(patterns).toContain("SOUL.local.md");
+  });
+
 });

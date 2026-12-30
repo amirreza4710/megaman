@@ -113,19 +113,29 @@ function renderProfile(profile: SoulProfile): string {
   ].join("\n");
 }
 
-export function loadSoul(cwd: string, language: SoulLanguage = activeLanguage()): LoadedSoul {
+/** Load only the bundled constitution and generic profile, never workspace preferences. */
+export function loadPackagedSoul(language: SoulLanguage = activeLanguage()): LoadedSoul {
   const raw = readPackagedSoul();
   const section = raw ? sectionForLanguage(raw, language) : null;
-  const selected = section && scanForPromptInjection(section).safe ? section : FALLBACK_LAYER_1;
+  const validSection = section && scanForPromptInjection(section).safe ? section : null;
+  const selected = validSection ?? FALLBACK_LAYER_1;
   const layers = splitLayers(selected);
-  const local = readValidatedLocalConfig(cwd);
-  const profile = local ?? mergeSoulProfile();
   return {
     language,
     section: selected,
     layer1: layers.layer1 || FALLBACK_LAYER_1,
-    profile,
-    source: section ? "file" : "fallback",
+    profile: mergeSoulProfile(),
+    source: validSection ? "file" : "fallback",
+    localConfigApplied: false,
+  };
+}
+
+export function loadSoul(cwd: string, language: SoulLanguage = activeLanguage()): LoadedSoul {
+  const packaged = loadPackagedSoul(language);
+  const local = readValidatedLocalConfig(cwd);
+  return {
+    ...packaged,
+    profile: local ?? packaged.profile,
     localConfigApplied: Boolean(local),
   };
 }

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { extract } from "tar";
@@ -7,21 +7,21 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 
-function packWithNpm(): string {
-  const npmArgs = ["pack", "--json", "--ignore-scripts"];
+function packWithNpm(cwd = ROOT, dryRun = false): string {
+  const npmArgs = ["pack", "--json", "--ignore-scripts", ...(dryRun ? ["--dry-run"] : [])];
   if (process.platform === "win32") {
     const npmExecPath = process.env.npm_execpath;
     if (!npmExecPath) {
       throw new Error("npm_execpath is required to run npm pack on Windows");
     }
     return execFileSync(process.execPath, [npmExecPath, ...npmArgs], {
-      cwd: ROOT,
+      cwd,
       encoding: "utf8",
     });
   }
 
   return execFileSync("npm", npmArgs, {
-    cwd: ROOT,
+    cwd,
     encoding: "utf8",
   });
 }
@@ -58,4 +58,31 @@ describe("Published npm tarball smoke test", () => {
       await rm(tempDir, { recursive: true, force: true });
     }
   }, 30_000);
+  it("excludes unsupported local SOUL notes and local database artifacts from the package allowlist", async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "megaman-pack-isolation-"));
+    try {
+      await writeFile(path.join(tempDir, "package.json"), await readFile(path.join(ROOT, "package.json")));
+      await mkdir(path.join(tempDir, "dist", "soul"), { recursive: true });
+      await mkdir(path.join(tempDir, "templates"));
+      await writeFile(path.join(tempDir, "SOUL.md"), "generic constitution");
+      await writeFile(path.join(tempDir, "dist", "soul", "soul-loader.js"), "export {};");
+      await writeFile(path.join(tempDir, "dist", "soul", "soul-schema.js"), "export {};");
+      await writeFile(path.join(tempDir, "templates", "SOUL.local.template.json"), "{}");
+      const local = ["SOUL.local.json", "SOUL.local.md", "codegraph.sqlite", "codegraph.sqlite-wal",
+        "codegraph.sqlite-shm", "codegraph.sqlite.lock"];
+      for (const name of local) {
+        await writeFile(path.join(tempDir, "dist", name), "ordinary synthetic placeholder");
+      }
+      const packed = JSON.parse(packWithNpm(tempDir, true)) as Array<{ files: Array<{ path: string }> }>;
+      const files = packed[0].files.map((f) => f.path);
+      expect(files).toContain("SOUL.md");
+      expect(files).toContain("dist/soul/soul-loader.js");
+      expect(files).toContain("dist/soul/soul-schema.js");
+      expect(files).toContain("templates/SOUL.local.template.json");
+      for (const name of local) expect(files).not.toContain("dist/" + name);
+    } finally {
+      await rm(tempDir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
 });

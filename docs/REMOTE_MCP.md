@@ -13,7 +13,11 @@ Use one private replica behind TLS. Inject `MEGAMAN_AUTH_TOKEN` as a host
 secret generated from 32 random bytes encoded in hex. Never put it in config.
 Set `MEGAMAN_HTTP_DOCS_DIR` to an absolute directory at or below the real working directory and `MEGAMAN_HTTP_DOCS`
 to a comma-separated list of reviewed Markdown filenames. Missing credentials
-or document configuration prevent startup. Browser access requires explicit
+or document configuration prevent startup. If explicitly allowlisted,
+`SOUL.md` resolves to the bundled constitution and generic profile, not the
+workspace file, and is not indexed for knowledge search. Local SOUL preferences
+(`SOUL.local.json` and legacy `SOUL.local.md`) cannot be shared.
+Browser access requires explicit
 comma-separated HTTPS origins in `MEGAMAN_HTTP_ORIGINS`. Clients without
 an Origin header still require bearer authentication for MCP.
 

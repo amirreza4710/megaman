@@ -10,6 +10,7 @@ gcp-oauth.keys.json
 
 # Local behavioral preferences
 SOUL.local.json
+SOUL.local.md
 
 # Node & Build
 node_modules/

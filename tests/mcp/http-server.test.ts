@@ -8,6 +8,9 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { httpOptionsFromEnv, startHttpServer } from "../../src/mcp/http-server.js";
 import { RemoteKnowledge } from "../../src/mcp/remote-knowledge.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { loadSoul, renderSoulContext } from "../../src/soul/soul-loader.js";
 
 const identity = { name: "test-megaman", version: "0.2.6" };
 let root: string;
@@ -128,4 +131,36 @@ describe("Opt-in Streamable HTTP", () => {
     await symlink(path.join(root, "SECRET.md"), path.join(root, "LINK.md"));
     expect(() => new RemoteKnowledge(root, ["LINK.md"])).toThrow("E_PATH_FORBIDDEN");
   });
+  it("keeps obsolete local SOUL Markdown outside explicitly shared remote documents", async () => {
+    await writeFile(path.join(root, "SOUL.local.md"), "Ordinary private preference note");
+    expect(() => new RemoteKnowledge(root, ["SOUL.local.md"])).toThrow("E_SECRET_BLOCKED");
+  });
+
+  it("serves only the packaged SOUL on explicit opt-in, with no local profile or RAG entry", async () => {
+    await writeFile(path.join(root, "SOUL.md"), "Ordinary workspace reference, not the package");
+    await writeFile(path.join(root, "SOUL.local.json"), JSON.stringify({ version: 1, profile: { communication: { tone: "warm" } } }));
+    const empty = path.join(root, "empty");
+    await mkdir(empty);
+    const expected = renderSoulContext(loadSoul(empty));
+    const knowledge = new RemoteKnowledge(root, ["BOOT.md", "SOUL.md"]);
+    const mcpServer = new McpServer(identity);
+    knowledge.register(mcpServer, identity);
+    const remoteClient = new Client({ name: "remote-soul-audit", version: "1" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    try {
+      await Promise.all([mcpServer.connect(serverTransport), remoteClient.connect(clientTransport)]);
+      const doc = await remoteClient.callTool({ name: "read_megaman_doc", arguments: { docName: "SOUL.md" } });
+      expect(doc.isError).not.toBe(true);
+      expect((doc.content as Array<{text:string}>)[0].text).toBe(expected);
+      const result = await remoteClient.callTool({ name: "search_knowledge", arguments: { query: "central knowledge system", topK: 5 } });
+      expect(result.isError).not.toBe(true);
+      const notes = JSON.parse((result.content as Array<{text:string}>)[0].text) as Array<{filePath:string}>;
+      expect(notes.some(note => note.filePath === "BOOT.md")).toBe(true);
+      expect(notes.every(note => note.filePath !== "SOUL.md")).toBe(true);
+    } finally {
+      await remoteClient.close();
+      await mcpServer.close();
+    }
+  });
+
 });

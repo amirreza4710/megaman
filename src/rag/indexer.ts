@@ -18,7 +18,8 @@ const IGNORED_DIRS = new Set([
 
 export function isExcludedMarkdownPath(filePath: string): boolean {
   const normalized = toPosix(filePath).toLowerCase();
-  return path.posix.basename(normalized) === "soul.md";
+  const basename = path.posix.basename(normalized);
+  return basename === "soul.md" || basename === "soul.local.md";
 }
 
 /** Conservative local-first bounds; these prevent accidental workspace-wide DoS. */

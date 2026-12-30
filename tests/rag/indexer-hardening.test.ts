@@ -18,11 +18,13 @@ async function tempWorkspace(): Promise<string> {
 }
 
 describe("RAG index hardening", () => {
-  it("excludes SOUL.md from collection and vector-store writes while keeping ordinary Markdown", async () => {
+  it("excludes SOUL and legacy local preferences from collection and vector-store writes while keeping ordinary Markdown", async () => {
     const dir = await tempWorkspace();
     await writeFile(path.join(dir, "SOUL.md"), "# Private behavioral constitution", "utf8");
     await mkdir(path.join(dir, "nested"), { recursive: true });
     await writeFile(path.join(dir, "nested", "SOUL.MD"), "# Nested constitution", "utf8");
+    await writeFile(path.join(dir, "SOUL.local.md"), "# Legacy local preference", "utf8");
+    await writeFile(path.join(dir, "nested", "SOUL.LOCAL.MD"), "# Nested legacy preference", "utf8");
     await writeFile(path.join(dir, "ordinary.md"), "# Ordinary note", "utf8");
 
     await expect(collectMarkdownFiles(dir)).resolves.toEqual(["ordinary.md"]);

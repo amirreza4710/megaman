@@ -369,4 +369,17 @@ describe("conflict-scanner", () => {
     expect([conflicts[0].ruleA.file, conflicts[0].ruleB.file]).toEqual(["AGENTS.md", "BOOT.md"]);
   });
 
+  it("keeps unsupported local SOUL notes out of automatic and explicit rule scans", () => {
+    writeFileSync(path.join(tempDir, "AGENTS.md"), "- Always use camelCase for function names.\n", "utf8");
+    writeFileSync(path.join(tempDir, "STYLE.md"), "- Never use camelCase for function names.\n", "utf8");
+    writeFileSync(path.join(tempDir, "SOUL.local.md"), "- Never use camelCase for function names.\n", "utf8");
+    mkdirSync(path.join(tempDir, "nested"));
+    writeFileSync(path.join(tempDir, "nested", "SOUL.LOCAL.MD"), "- Never use camelCase for function names.\n", "utf8");
+    for (const options of [{}, { files: ["AGENTS.md", "STYLE.md", "SOUL.local.md", "nested/SOUL.LOCAL.MD"] }]) {
+      const conflicts = scanWorkspaceConflicts(tempDir, options);
+      expect(conflicts).toHaveLength(1);
+      expect([conflicts[0].ruleA.file, conflicts[0].ruleB.file]).toEqual(["AGENTS.md", "STYLE.md"]);
+    }
+  });
+
 });

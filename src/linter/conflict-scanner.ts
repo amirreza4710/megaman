@@ -392,7 +392,13 @@ const ADAPTER_BY_PATH = new Map<string, RuleAdapter>(
   ALL_ADAPTERS.map((adapter) => [adapter.relativePath, adapter]),
 );
 
+// The obsolete local Markdown format is private and never a rule source.
+function isLegacyLocalSoulNote(relPath: string): boolean {
+  return path.posix.basename(relPath.split(path.sep).join("/")).toLowerCase() === "soul.local.md";
+}
+
 function isRuleFile(relPosixPath: string): boolean {
+  if (isLegacyLocalSoulNote(relPosixPath)) return false;
   if (ADAPTER_BY_PATH.has(relPosixPath)) return true;
   const base = path.posix.basename(relPosixPath);
   if (relPosixPath.endsWith(".md") || relPosixPath.endsWith(".mdc")) return true;
@@ -467,6 +473,7 @@ function collectRuleFiles(workspaceDir: string): string[] {
 }
 
 function readRuleFile(workspaceDir: string, relativePath: string, remaining: number): { content: string; mtime: number } | null {
+  if (isLegacyLocalSoulNote(relativePath)) return null;
   const checked = assertSafeWorkspacePath(workspaceDir, relativePath);
   if (!checked.exists || path.relative(checked.canonicalRoot, checked.resolvedPath).split(path.sep).some(isSecretFile)) return null;
   const fd = openSync(checked.resolvedPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));

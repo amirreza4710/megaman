@@ -30,6 +30,35 @@ describe("CLI diagnostics", () => {
     expect(readdirSync(cwd)).toEqual(["package.json"]);
   });
 
+  it("identifies missing and drifted targets without editing workspace files", async () => {
+    const boot = "# Project rules\n- Use tests.\n";
+    const handwritten = "# Local style notes\n";
+    writeFileSync(path.join(cwd, "BOOT.md"), boot);
+    writeFileSync(path.join(cwd, "CLAUDE.md"), handwritten);
+    const output: string[] = [];
+    const code = await runCli(["doctor"], { cwd, stdout: (line) => output.push(line) });
+    expect(code).toBe(1);
+    expect(output).toEqual([
+      "DRIFT: 5 out-of-sync file(s).",
+      "missing: .cursor/rules/megaman.mdc",
+      "drifted: CLAUDE.md",
+      "missing: .windsurfrules",
+      "missing: .github/copilot-instructions.md",
+      "missing: .agent/rules/megaman-core.md",
+    ]);
+    expect(readdirSync(cwd).sort()).toEqual(["BOOT.md", "CLAUDE.md", "package.json"]);
+    expect(readFileSync(path.join(cwd, "BOOT.md"), "utf8")).toBe(boot);
+    expect(readFileSync(path.join(cwd, "CLAUDE.md"), "utf8")).toBe(handwritten);
+  });
+
+  it("keeps healthy output unchanged after ordinary sync", async () => {
+    writeFileSync(path.join(cwd, "BOOT.md"), "# Project rules\n- Use tests.\n");
+    expect(await runCli(["sync"], { cwd, stdout: () => {} })).toBe(0);
+    const output: string[] = [];
+    expect(await runCli(["doctor"], { cwd, stdout: (line) => output.push(line) })).toBe(0);
+    expect(output).toEqual(["HEALTHY: all rule targets are in sync."]);
+  });
+
   it("preserves successful help and advertises version discovery", async () => {
     const output: string[] = [];
     expect(await runCli(["--help"], { cwd, stdout: (line) => output.push(line) })).toBe(0);

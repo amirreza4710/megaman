@@ -116,16 +116,17 @@ function symbolId(relativePath: string, name: string): string {
 type Token = { value: string; kind: "word" | "string" | "punct" };
 // A deliberately conservative scanner, not a full JS/TS AST parser.
 // Skip template interpolation/JSX-like ambiguous constructs rather than invent edges.
-function tokens(content: string): Token[] {
+function tokens(content: string, jsxPrefix = false): Token[] {
   const result: Token[] = [];
   let i = 0;
   while (i < content.length) {
     const c = content[i], n = content[i+1];
     if (/\s/.test(c)) { i++; continue; }
+    if (jsxPrefix && c === "<") return result;
     if (c === "/" && n === "/") { while (i < content.length && content[i] !== "\n") i++; continue; }
     if (c === "/" && n === "*") {
       const end = content.indexOf("*/", i+2);
-      if (end < 0) return [];
+      if (end < 0) return jsxPrefix ? result : [];
       i = end+2; continue;
     }
     if (c === "'" || c === '"' || c === "`") {
@@ -138,7 +139,7 @@ function tokens(content: string): Token[] {
         if (c === "`" && ch === "$" && content[i] === "{") return result; // no nested template grammar in MVP
         value += ch;
       }
-      if (!closed) return [];
+      if (!closed) return jsxPrefix ? result : [];
       result.push({kind: c === "`" || escaped ? "punct" : "string", value: c === "`" || escaped ? "<literal>" : value});
       continue;
     }
@@ -202,6 +203,56 @@ function analyze(content: string) {
   return {names:[...names].sort(), specs:[...specs].sort()};
 }
 
+// JSX/TSX is deliberately limited to complete, semicolon-terminated static
+// imports in the declaration prefix. Stop at an angle bracket outside strings
+// and comments, and at the first unsupported statement; never interpret JSX
+// text or guess aliases. A partial token cannot complete an import.
+function leadingJsxImports(content: string): string[] {
+  const ts = tokens(content, true);
+  const specs = new Set<string>();
+  const word = (i: number, value: string) => ts[i]?.kind === "word" && ts[i].value === value;
+  const punct = (i: number, value: string) => ts[i]?.kind === "punct" && ts[i].value === value;
+  const identifier = (i: number) => ts[i]?.kind === "word";
+  let i = 0;
+  // An optional directive prologue can precede the import block.
+  while (ts[i]?.kind === "string" && punct(i + 1, ";")) i += 2;
+  while (word(i, "import")) {
+    let j = i + 1;
+    if (ts[j]?.kind !== "string") {
+      if (word(j, "type") && !word(j + 1, "from")) j++;
+      let needsBinding = true;
+      if (identifier(j)) {
+        j++;
+        needsBinding = punct(j, ",");
+        if (needsBinding) j++;
+      }
+      if (needsBinding) {
+        if (punct(j, "*") && word(j + 1, "as") && identifier(j + 2)) {
+          j += 3;
+        } else if (punct(j, "{")) {
+          j++;
+          while (!punct(j, "}")) {
+            if (!identifier(j)) return [...specs].sort();
+            if (word(j, "type") && identifier(j + 1) && !word(j + 1, "as")) j++;
+            j++;
+            if (word(j, "as") && identifier(j + 1)) j += 2;
+            if (!punct(j, ",")) break;
+            j++;
+          }
+          if (!punct(j, "}")) break;
+          j++;
+        } else break;
+      }
+      if (!word(j, "from")) break;
+      j++;
+    }
+    if (ts[j]?.kind !== "string" || !punct(j + 1, ";")) break;
+    if (ts[j].value.startsWith(".")) specs.add(ts[j].value);
+    i = j + 2;
+  }
+  return [...specs].sort();
+}
+
 function resolveRelativeImport(sourcePath: string, specifier: string, known: Set<string>): string | null {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), specifier));
   if (base === ".." || base.startsWith("../") || path.posix.isAbsolute(base)) return null;
@@ -228,7 +279,7 @@ export async function parseStaticGraph(rootDir: string): Promise<ParsedGraph> {
   for (const file of files) {
     const module = moduleId(file.relativePath);
     nodes.push({ nodeId: module, kind: "module", name: file.relativePath, filePath: file.relativePath, moduleId: module });
-    const {names, specs} = /\.[jt]sx$/i.test(file.relativePath) ? {names: [], specs: []} : analyze(file.content);
+    const {names, specs} = /\.[jt]sx$/i.test(file.relativePath) ? {names: [], specs: leadingJsxImports(file.content)} : analyze(file.content);
     for (const name of names) {
       nodes.push({ nodeId: symbolId(file.relativePath, name), kind: "symbol", name, filePath: file.relativePath, moduleId: module });
     }

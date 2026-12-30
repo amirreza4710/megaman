@@ -8,6 +8,7 @@ import { chunkMarkdown, extractTags, extractWikilinks } from "../../src/rag/chun
 import { cosineSimilarity, embedText } from "../../src/rag/embeddings.js";
 import { indexWorkspace } from "../../src/rag/indexer.js";
 import { VectorStore } from "../../src/rag/vectorStore.js";
+import type { VectorIndexData } from "../../src/rag/types.js";
 import { startSecureWebUiServer } from "../../src/webui/server/index.js";
 
 describe("Module 1: Local RAG & Obsidian WebUI", () => {
@@ -46,12 +47,49 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
     expect(chunks[1].heading).toBe("Sub");
   });
 
+  it("reports physical line ranges for trimmed Markdown chunks with LF and CRLF", () => {
+    for (const eol of ["\n", "\r\n"]) {
+      const md = ["", "  ", "# First", "Alpha", "", "## Second", "Beta", "", ""].join(eol);
+      const chunks = chunkMarkdown("test.md", md);
+      expect(chunks.map(c => [c.heading, c.startLine, c.endLine])).toEqual([
+        ["First", 3, 4], ["Second", 6, 7],
+      ]);
+      expect(chunks.map(c => c.content)).toEqual(["# First" + eol + "Alpha", "## Second" + eol + "Beta"]);
+    }
+    const preamble = chunkMarkdown("notes.md", "  First note\n\n# Title\nMore");
+    expect(preamble.map(c => [c.startLine, c.endLine])).toEqual([[1, 1], [3, 4]]);
+  });
+
+  it("refreshes old section-relative citations from an otherwise unchanged warm cache", async () => {
+    const first = await indexWorkspace(tmpDir);
+    const data = JSON.parse(await readFile(first.store.indexFile, "utf8")) as VectorIndexData;
+    const cite = data.entries.find(entry => entry.chunk.filePath === "alpha.md" && entry.chunk.heading === "فارسی");
+    expect(cite).toBeDefined();
+    expect([cite!.chunk.startLine, cite!.chunk.endLine]).toEqual([4, 5]);
+    cite!.chunk.startLine = 1;
+    cite!.chunk.endLine = 2;
+    await writeFile(first.store.indexFile, JSON.stringify(data));
+    const refreshed = await indexWorkspace(tmpDir);
+    expect(refreshed.updated).toBe(1);
+    const saved = JSON.parse(await readFile(first.store.indexFile, "utf8")) as VectorIndexData;
+    expect(saved.entries.find(entry => entry.chunk.id === cite!.chunk.id)?.chunk).toMatchObject({ startLine: 4, endLine: 5 });
+    expect((await indexWorkspace(tmpDir)).updated).toBe(0);
+  });
+
   it("computes deterministic local embeddings for LTR and RTL text", () => {
     const v1 = embedText("معماری مگامن");
     const v2 = embedText("معماری مگامن");
     const v3 = embedText("completely unrelated topic");
     expect(cosineSimilarity(v1, v2)).toBeCloseTo(1.0, 4);
     expect(cosineSimilarity(v1, v3)).toBeLessThan(0.5);
+  });
+
+  it("does not return arbitrary notes for a query with no embedding signal", async () => {
+    const { store } = await indexWorkspace(tmpDir);
+    expect(store.search("!!!???", 5)).toEqual([]);
+    expect(store.search("   ", 5)).toEqual([]);
+    expect(store.search("Vector search", 5)[0]?.filePath).toBe("beta.md");
+    expect(store.search("معماری مگامن", 5)[0]?.filePath).toBe("alpha.md");
   });
 
   it("indexes workspace into .megaman/vectors/ incrementally and resolves graph", async () => {

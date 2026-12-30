@@ -256,6 +256,7 @@ export class VectorStore {
   search(query: string, topK = 5): SearchResult[] {
     if (!query.trim() || this.data.entries.length === 0) return [];
     const qVec = embedText(query);
+    if (qVec.every((value) => value === 0)) return [];
     const qTerms = query.toLowerCase().split(/\s+/).filter((t) => t.length >= 2);
 
     const scored = this.data.entries.map((entry) => {

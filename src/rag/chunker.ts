@@ -201,19 +201,30 @@ export function extractTags(text: string): string[] {
 }
 
 export function chunkMarkdown(filePath: string, content: string): Array<{ id: string; filePath: string; heading: string; content: string; wikilinks: string[]; tags: string[]; startLine: number; endLine: number }> {
-  const sections = content.split(/(?=^#{1,3}\s+)/m).filter((s) => s.trim());
-  return sections.map((sec, idx) => {
+  // Keep physical offsets even for whitespace-only sections that are not emitted.
+  const sections = content.split(/(?=^#{1,3}\s+)/m);
+  const lineBreaks = (text: string): number => (text.match(/\r\n|\n|\r/g) ?? []).length;
+  let nextLine = 1;
+  let idx = 0;
+  const chunks = [];
+  for (const sec of sections) {
+    const sectionStart = nextLine;
+    nextLine += lineBreaks(sec);
+    const trimmed = sec.trim();
+    if (!trimmed) continue;
     const firstLine = sec.split(/\r?\n/)[0] ?? "";
     const heading = firstLine.replace(/^#{1,3}\s+/, "").trim() || filePath;
-    return {
-      id: makeChunkId(filePath, heading, idx),
+    const startLine = sectionStart + lineBreaks(sec.slice(0, sec.length - sec.trimStart().length));
+    chunks.push({
+      id: makeChunkId(filePath, heading, idx++),
       filePath,
       heading,
-      content: sec.trim(),
+      content: trimmed,
       wikilinks: extractWikilinks(sec),
       tags: extractTags(sec),
-      startLine: 1,
-      endLine: sec.split(/\r?\n/).length,
-    };
-  });
+      startLine,
+      endLine: startLine + lineBreaks(trimmed),
+    });
+  }
+  return chunks;
 }

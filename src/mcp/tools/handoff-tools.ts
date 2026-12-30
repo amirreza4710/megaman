@@ -16,6 +16,16 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
+// Length is measured in UTF-16 units, like the existing brief cap.
+function boundedText(text: string, budget: number): string {
+  if (text.length <= budget) return text;
+  if (budget <= 0) return "";
+  let prefix = text.slice(0, budget - 1);
+  // Do not split a surrogate pair at the truncation boundary.
+  if (/[\uD800-\uDBFF]$/.test(prefix)) prefix = prefix.slice(0, -1);
+  return `${prefix.trimEnd()}…`;
+}
+
 export function formatResumeBrief(
   checkpoint: LoadedCheckpoint,
   currentGit?: { branch: string | null; recentCommits: string[]; status?: string[] },
@@ -42,41 +52,53 @@ export function formatResumeBrief(
   }
 
   const changedCount = currentGit?.status?.length ?? metadata.changedFilesCount ?? 0;
-
-  lines.push(
-    `Handoff: ${metadata.id}`,
-    `Time: ${metadata.createdAt || "unknown"} | Branch: ${metadata.branch} | Changed: ${changedCount} file(s)`,
-    `Summary: ${metadata.summary}`,
-  );
-
-  if (metadata.nextSteps.length > 0) {
-    lines.push("Next:");
-    for (const step of metadata.nextSteps.slice(0, 5)) {
-      lines.push(`- ${step}`);
+  const time = metadata.createdAt || "unknown";
+  const sections = [{ label: "Summary: ", text: metadata.summary }];
+  const addList = (label: string, entries: string[] = []) => {
+    if (entries.length > 0) {
+      sections.push({ label, text: entries.slice(0, 5).map((item) => `- ${item}`).join("\n") });
     }
-  }
-
-  if (metadata.failingTests && metadata.failingTests.length > 0) {
-    lines.push("Failing tests:");
-    for (const test of metadata.failingTests.slice(0, 5)) {
-      lines.push(`- ${test}`);
-    }
-  }
-
-  if (metadata.openTodos && metadata.openTodos.length > 0) {
-    lines.push("Open todos:");
-    for (const todo of metadata.openTodos.slice(0, 5)) {
-      lines.push(`- ${todo}`);
-    }
-  }
-
+  };
+  addList("Next:\n", metadata.nextSteps);
+  addList("Failing tests:\n", metadata.failingTests);
+  addList("Open todos:\n", metadata.openTodos);
   if (metadata.wikilinks.length > 0) {
-    lines.push(`Refs: ${metadata.wikilinks.join(" ")}`);
+    sections.push({ label: "Refs: ", text: metadata.wikilinks.join(" ") });
   }
 
-  const full = lines.join("\n");
+  const stale = lines[0];
+  const full = [
+    ...lines,
+    `Handoff: ${metadata.id}`,
+    `Time: ${time} | Branch: ${metadata.branch} | Changed: ${changedCount} file(s)`,
+    ...sections.map(({ label, text }) => label + text),
+  ].join("\n");
   if (full.length <= MAX_RESUME_CHARS) return full;
-  return `${full.slice(0, MAX_RESUME_CHARS - 16).trimEnd()}\n... (truncated)`;
+
+  // Reserve the stable metadata and each populated section label. Distribute
+  // the remaining space fairly; short sections donate their unused share.
+  const header = [
+    ...(stale ? [boundedText(stale, 180)] : []),
+    `Handoff: ${boundedText(metadata.id, 80)}`,
+    `Time: ${boundedText(time, 48)} | Branch: ${boundedText(metadata.branch, 100)} | Changed: ${changedCount} file(s)`,
+  ].join("\n");
+  const footer = "... (truncated)";
+  let remaining = MAX_RESUME_CHARS - header.length - footer.length -
+    sections.length - 1 - sections.reduce((total, { label }) => total + label.length, 0);
+  const budgets = sections.map(() => 0);
+  const ordered = sections.map((section, index) => ({ length: section.text.length, index }))
+    .sort((left, right) => left.length - right.length);
+  for (let i = 0; i < ordered.length; i++) {
+    const { length, index } = ordered[i]!;
+    const share = Math.floor(remaining / (ordered.length - i));
+    budgets[index] = Math.min(length, share);
+    remaining -= budgets[index]!;
+  }
+  return [
+    header,
+    ...sections.map(({ label, text }, index) => label + boundedText(text, budgets[index]!)),
+    footer,
+  ].join("\n");
 }
 
 export function registerHandoffTools(

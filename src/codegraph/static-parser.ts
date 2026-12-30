@@ -174,17 +174,18 @@ function analyze(content: string) {
     if (exp) {
       const pos=word(i+1,"async") ? i+2 : i+1;
       if (ts[pos]?.kind === "word" && ["const","let","var","function","class","interface","type","enum"].includes(ts[pos].value) && ts[pos+1]?.kind === "word") names.add(ts[pos+1].value);
-      if (punct(i+1,"{")) {
-        let k=i+2;
+      const typeOffset = word(i+1,"type") && (punct(i+2,"{") || punct(i+2,"*")) ? 1 : 0;
+      if (punct(i+1+typeOffset,"{")) {
+        let k=i+2+typeOffset;
         while(k<ts.length && !punct(k,"}")) {
-          if (ts[k]?.kind === "word" && (k===i+2 || punct(k-1,","))) {
+          if (ts[k]?.kind === "word" && (k===i+2+typeOffset || punct(k-1,","))) {
             const named=word(k+1,"as") && ts[k+2]?.kind === "word" ? ts[k+2].value : ts[k].value;
             names.add(named);
           }
           k++;
         }
       }
-      if (!punct(i+1,"{") && !punct(i+1,"*")) continue;
+      if (!punct(i+1+typeOffset,"{") && !punct(i+1+typeOffset,"*")) continue;
     } else if (punct(i+1,"(") || punct(i+1,".")) continue;
     if (!exp && ts[i+1]?.kind === "string") {
       if (ts[i+1].value.startsWith(".")) specs.add(ts[i+1].value);

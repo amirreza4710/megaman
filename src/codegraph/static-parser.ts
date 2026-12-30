@@ -116,6 +116,39 @@ function symbolId(relativePath: string, name: string): string {
 type Token = { value: string; kind: "word" | "string" | "punct" };
 // A deliberately conservative scanner, not a full JS/TS AST parser.
 // Skip template interpolation/JSX-like ambiguous constructs rather than invent edges.
+// Only a complete single-line regex used as a call argument is recognized.
+// Keep its contents opaque; leave ambiguous slash syntax on the old path.
+function regexArgumentEnd(content: string, start: number): number | undefined {
+  let inClass = false;
+  for (let i = start + 1; i < content.length; i++) {
+    const ch = content[i];
+    if (/[\r\n\u2028\u2029]/.test(ch)) return undefined;
+    if (ch === "\\") {
+      if (i + 1 >= content.length || /[\r\n\u2028\u2029]/.test(content[i+1])) return undefined;
+      i++;
+      continue;
+    }
+    if (ch === "[") {
+      if (inClass) return undefined; // nested character classes are out of scope
+      inClass = true;
+    } else if (ch === "]" && inClass) {
+      inClass = false;
+    } else if (ch === "/" && !inClass) {
+      let end = i + 1;
+      const flags = new Set<string>();
+      while (end < content.length && /[A-Za-z]/.test(content[end])) {
+        const flag = content[end++];
+        if (!"dgimsuy".includes(flag) || flags.has(flag)) return undefined;
+        flags.add(flag);
+      }
+      let after = end;
+      while (content[after] === " " || content[after] === "\t") after++;
+      return content[after] === "," || content[after] === ")" ? end : undefined;
+    }
+  }
+  return undefined;
+}
+
 function tokens(content: string, jsxPrefix = false): Token[] {
   const result: Token[] = [];
   let i = 0;
@@ -144,6 +177,15 @@ function tokens(content: string, jsxPrefix = false): Token[] {
       continue;
     }
     if (c === "/") {
+      const previous = result[result.length - 1];
+      if (!jsxPrefix && previous?.kind === "punct" && ["(", ","].includes(previous.value)) {
+        const end = regexArgumentEnd(content, i);
+        if (end !== undefined) {
+          result.push({kind:"punct",value:"<literal>"});
+          i = end;
+          continue;
+        }
+      }
       // Ambiguous division/regexp: skip the rest of the line, never interpret regexp text.
       while (i < content.length && content[i] !== "\n") i++;
       result.push({kind:"punct",value:";"}); continue;

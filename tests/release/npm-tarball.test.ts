@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -45,12 +45,26 @@ describe("Published npm tarball smoke test", () => {
       try {
         await extract({ file: archive, cwd: tempDir });
         const packageDir = path.join(tempDir, "package");
-        const output = execFileSync(process.execPath, [path.join(packageDir, "dist/cli.js"), "unknown"], {
+        const cli = path.join(packageDir, "dist/cli.js");
+        const output = execFileSync(process.execPath, [cli, "--help"], {
           cwd: tempDir,
           encoding: "utf8",
         });
         expect(output).toContain("Usage: megaman");
         expect(output).toContain("index");
+
+        const expectedVersion = JSON.parse(await readFile(path.join(packageDir, "package.json"), "utf8")).version;
+        expect(execFileSync(process.execPath, [cli, "--version"], { cwd: tempDir, encoding: "utf8" }).trim())
+          .toBe(expectedVersion);
+        const unknown = spawnSync(process.execPath, [cli, "unknown"], {
+          cwd: tempDir,
+          encoding: "utf8",
+          env: { ...process.env, MEGAMAN_SKIP_UPDATE_CHECK: "1" },
+        });
+        expect(unknown.status).toBe(1);
+        expect(unknown.stdout).toContain("ERROR: unknown command");
+        expect(unknown.stdout).toContain("Usage: megaman");
+        expect(unknown.stdout).toContain("index");
       } finally {
         await rm(archive, { force: true });
       }

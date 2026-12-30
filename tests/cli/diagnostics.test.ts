@@ -1,0 +1,40 @@
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { runCli } from "../../src/cli.js";
+
+const ownVersion = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+let cwd: string;
+beforeEach(() => {
+  cwd = mkdtempSync(path.join(tmpdir(), "megaman-cli-diagnostics-"));
+  writeFileSync(path.join(cwd, "package.json"), '{"name":"fixture-project","version":"9.9.9"}\n');
+});
+afterEach(() => { rmSync(cwd, { recursive: true, force: true }); });
+
+describe("CLI diagnostics", () => {
+  it.each(["--version", "-v"])("prints the installed package version for %s", async (argument) => {
+    const output: string[] = [];
+    const code = await runCli([argument], { cwd, stdout: (line) => output.push(line) });
+    expect(code).toBe(0);
+    expect(output).toEqual([ownVersion]);
+    expect(readdirSync(cwd)).toEqual(["package.json"]);
+  });
+
+  it("rejects an unknown top-level command rather than reporting success", async () => {
+    const output: string[] = [];
+    const code = await runCli(["versoin"], { cwd, stdout: (line) => output.push(line) });
+    expect(code).toBe(1);
+    expect(output.join("\n")).toContain("ERROR: unknown command");
+    expect(output.join("\n")).toContain("Usage: megaman");
+    expect(readdirSync(cwd)).toEqual(["package.json"]);
+  });
+
+  it("preserves successful help and advertises version discovery", async () => {
+    const output: string[] = [];
+    expect(await runCli(["--help"], { cwd, stdout: (line) => output.push(line) })).toBe(0);
+    expect(output.join("\n")).toContain("Usage: megaman");
+    expect(output.join("\n")).toContain("--version");
+    expect(readdirSync(cwd)).toEqual(["package.json"]);
+  });
+});

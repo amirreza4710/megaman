@@ -20,7 +20,7 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
   server.registerTool(
     "search_knowledge",
     {
-      description: "Search local Markdown knowledge base (.megaman/vectors/) using semantic + keyword matching",
+      description: "Search local Markdown using hashed word/trigram similarity and keyword matching, not neural inference. Prefer an exact known .md path or unique filename; verify snippets. Use topK=1 only if the first passage suffices.",
       inputSchema: {
         query: z.string().min(1).max(MAX_INPUT),
         topK: z.number().int().min(1).max(20).optional(),
@@ -50,7 +50,7 @@ export function registerRagTools(server: McpServer, rootDir = process.cwd()): vo
   server.registerTool(
     "get_related_notes",
     {
-      description: "Get outgoing [[wikilinks]], incoming backlinks, and semantic neighbors for a note",
+      description: "Get outgoing [[wikilinks]], incoming backlinks, and approximate local hashed lexical neighbors (relation: semantic); verify returned paths.",
       inputSchema: {
         notePath: z.string().min(1).max(MAX_INPUT),
         topSemantic: z.number().int().min(0).max(15).optional(),

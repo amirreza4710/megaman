@@ -105,7 +105,7 @@ function expectedStdioTools(flavorEnabled: boolean) {
     },
     {
       name: "get_related_notes",
-      description: "Get outgoing [[wikilinks]], incoming backlinks, and semantic neighbors for a note",
+      description: "Get outgoing [[wikilinks]], incoming backlinks, and approximate local hashed lexical neighbors (relation: semantic); verify returned paths.",
       inputSchema: {
         type: "object",
         properties: {
@@ -142,7 +142,7 @@ function expectedStdioTools(flavorEnabled: boolean) {
     },
     {
       name: "search_knowledge",
-      description: "Search local Markdown knowledge base (.megaman/vectors/) using semantic + keyword matching",
+      description: "Search local Markdown using hashed word/trigram similarity and keyword matching, not neural inference. Prefer an exact known .md path or unique filename; verify snippets. Use topK=1 only if the first passage suffices.",
       inputSchema: {
         type: "object",
         properties: {
@@ -215,7 +215,7 @@ const EXPECTED_HTTP_TOOLS = [
   },
   {
     name: "get_related_notes",
-    description: "Find links and semantic neighbors among explicitly shared Markdown documents.",
+    description: "Find links and approximate local hashed lexical neighbors (relation: semantic) among explicitly shared Markdown documents.",
     inputSchema: {
       $schema: JSON_SCHEMA_DRAFT_07,
       type: "object",
@@ -244,7 +244,7 @@ const EXPECTED_HTTP_TOOLS = [
   },
   {
     name: "search_knowledge",
-    description: "Search the shared Markdown snapshot using Megaman's local semantic and keyword search.",
+    description: "Search explicitly shared Markdown using local hashed word/trigram similarity and keyword matching, not neural inference. Prefer exact shared filenames; verify snippets.",
     inputSchema: {
       $schema: JSON_SCHEMA_DRAFT_07,
       type: "object",

@@ -115,7 +115,7 @@ export class RemoteKnowledge {
     });
 
     server.registerTool("search_knowledge", {
-      description: "Search the shared Markdown snapshot using Megaman's local semantic and keyword search.",
+      description: "Search explicitly shared Markdown using local hashed word/trigram similarity and keyword matching, not neural inference. Prefer exact shared filenames; verify snippets.",
       annotations: READ_ONLY,
       inputSchema: { query: z.string().min(1).max(4096), topK: z.number().int().min(1).max(20).optional() },
     }, async ({ query, topK }) => {
@@ -134,7 +134,7 @@ export class RemoteKnowledge {
     });
 
     server.registerTool("get_related_notes", {
-      description: "Find links and semantic neighbors among explicitly shared Markdown documents.",
+      description: "Find links and approximate local hashed lexical neighbors (relation: semantic) among explicitly shared Markdown documents.",
       annotations: READ_ONLY,
       inputSchema: { notePath: z.string().min(1).max(100), topSemantic: z.number().int().min(0).max(15).optional() },
     }, async ({ notePath, topSemantic }) => {

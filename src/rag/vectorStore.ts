@@ -260,7 +260,13 @@ export class VectorStore {
     // This compares index keys, never accesses the filesystem.
     const exactPath = toPosix(query.trim());
     const exactEntries = this.data.entries.filter((entry) => entry.chunk.filePath === exactPath);
-    const candidates = exactEntries.length > 0 ? exactEntries : this.data.entries;
+    let candidates = exactEntries.length > 0 ? exactEntries : this.data.entries;
+    // A bare, case-sensitive Markdown filename resolves only when unique among
+    // indexed files (including those without chunks). Ambiguity stays a broad query.
+    if (exactEntries.length === 0 && exactPath.length > 3 && exactPath.endsWith(".md") && !/[\s/\\]/.test(exactPath)) {
+      const matches = Object.keys(this.data.files).filter(filePath => path.posix.basename(filePath) === exactPath);
+      if (matches.length === 1) candidates = this.data.entries.filter(entry => entry.chunk.filePath === matches[0]);
+    }
     const scoringQuery = exactEntries.length > 0 ? toPosix(query) : query;
     const qVec = embedText(scoringQuery);
     if (qVec.every((value) => value === 0)) return [];

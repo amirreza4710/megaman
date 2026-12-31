@@ -145,6 +145,45 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
     }
   });
 
+  it("restricts an exact unique Markdown basename to its indexed document", async () => {
+    await mkdir(path.join(tmpDir, "docs"));
+    await writeFile(path.join(tmpDir, "docs", "Runbook.md"), "# Setup\nDatabase startup.\n\n## Steps\nLocal runner.");
+    await writeFile(path.join(tmpDir, "docs", "فارسی.md"), "# شرح\nراهنمای محصول");
+    await writeFile(path.join(tmpDir, "other.md"), "# Runbook.md\nRunbook.md Runbook.md فارسی.md");
+    const { store } = await indexWorkspace(tmpDir);
+    for (const [query, expected, count] of [
+      ["Runbook.md", "docs/Runbook.md", 2],
+      [" Runbook.md ", "docs/Runbook.md", 2],
+      ["فارسی.md", "docs/فارسی.md", 1],
+    ] as const) {
+      const hits = store.search(query, 5);
+      expect(hits).toHaveLength(count);
+      expect(hits.every(hit => hit.filePath === expected)).toBe(true);
+      expect(store.search(query, 1)).toEqual(hits.slice(0, 1));
+    }
+  });
+
+  it("preserves broad search for ambiguous, missing and non-exact basename queries", () => {
+    const store = new VectorStore(tmpDir);
+    store.upsertFile("a/Shared.md", "# Alpha\nShared notes.");
+    store.upsertFile("b/Shared.md", "");
+    store.upsertFile("docs/Unique.md", "# Note\nUnique material.");
+    store.upsertFile("docs/two words.md", "# Note\nTwo words.");
+    store.upsertFile("other.md", "# Other\nGeneral material.");
+    // An empty sibling still counts as an indexed file with the same basename.
+    for (const query of ["Shared.md", "shared.md", "Missing.md", "Unique.MD", "Unique", "two words.md", "read Unique.md", "missing/Unique.md"]) {
+      const results = store.search(query, 5);
+      expect(results.length).toBeGreaterThan(1);
+    }
+    // Exact root path retains precedence over a nested sibling.
+    store.upsertFile("Shared.md", "# Root\nRoot material.");
+    expect(store.search("Shared.md", 5).map(hit => hit.filePath)).toEqual(["Shared.md"]);
+    expect(store.search("a/Shared.md", 5).map(hit => hit.filePath)).toEqual(["a/Shared.md"]);
+    store.removeFile("Shared.md");
+    store.removeFile("b/Shared.md");
+    expect(store.search("Shared.md", 5).map(hit => hit.filePath)).toEqual(["a/Shared.md"]);
+  });
+
   it("matches Windows-style relative document paths to the same indexed chunks", async () => {
     await mkdir(path.join(tmpDir, "docs", "nested"), { recursive: true });
     await writeFile(path.join(tmpDir, "docs", "nested", "guide.md"), "# Intro\nFirst note.\n\n## Details\nSecond note.", "utf8");

@@ -255,15 +255,16 @@ export class VectorStore {
 
   search(query: string, topK = 5): SearchResult[] {
     if (!query.trim() || this.data.entries.length === 0) return [];
-    const qVec = embedText(query);
-    if (qVec.every((value) => value === 0)) return [];
-    const qTerms = query.toLowerCase().split(/\s+/).filter((t) => t.length >= 2);
-
-    // An exact indexed relative path selects that document; ordinary queries keep
-    // the original candidate set and scoring. No filesystem lookup is involved.
-    const exactPath = query.trim();
+    // Exact indexed relative paths accept either path separator. Normalize only
+    // when an indexed document matches; ordinary queries retain original scoring.
+    // This compares index keys, never accesses the filesystem.
+    const exactPath = toPosix(query.trim());
     const exactEntries = this.data.entries.filter((entry) => entry.chunk.filePath === exactPath);
     const candidates = exactEntries.length > 0 ? exactEntries : this.data.entries;
+    const scoringQuery = exactEntries.length > 0 ? toPosix(query) : query;
+    const qVec = embedText(scoringQuery);
+    if (qVec.every((value) => value === 0)) return [];
+    const qTerms = scoringQuery.toLowerCase().split(/\s+/).filter((t) => t.length >= 2);
     const scored = candidates.map((entry) => {
       let score = cosineSimilarity(qVec, entry.vector);
       const hay = `${entry.chunk.heading}\n${entry.chunk.content}`.toLowerCase();

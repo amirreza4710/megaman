@@ -10,8 +10,9 @@ import { assertNoPromptInjection } from "../../security/promptScanner.js";
 import { assertNotSecret } from "../../security/secretBlocker.js";
 import { wrapMcpToolError } from "../../security/errors.js";
 
-const MAX_RESUME_CHARS = 1200; // ~300 tokens, safely under 400 tokens
+const MAX_RESUME_CHARS = 1200; // UTF-16 code units, not a model-specific token limit.
 
+// Rough character-based estimate only; actual token counts vary by tokenizer and language.
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
@@ -157,7 +158,7 @@ export function registerHandoffTools(
   server.registerTool(
     "resume_latest_handoff",
     {
-      description: "Load the latest handoff checkpoint as a compact brief under 400 tokens",
+      description: "Load the latest handoff checkpoint as a compact brief (up to 1200 UTF-16 code units; token count varies by tokenizer)",
       inputSchema: {},
     },
     async () => {

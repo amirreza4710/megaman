@@ -132,7 +132,7 @@ function expectedStdioTools(flavorEnabled: boolean) {
     },
     {
       name: "resume_latest_handoff",
-      description: "Load the latest handoff checkpoint as a compact brief under 400 tokens",
+      description: "Load the latest handoff checkpoint as a compact brief (up to 1200 UTF-16 code units; token count varies by tokenizer)",
       inputSchema: {
         type: "object",
         properties: {},

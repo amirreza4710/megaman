@@ -3,6 +3,15 @@ import { describe, expect, it } from "vitest";
 
 describe("README MCP host setup", () => {
   for (const file of ["README.md", "README.en.md", "README.ar.md"]) {
+    it(`${file} checks the actual local stdio workspace before onboarding`, () => {
+      const text = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+      const setup = text.match(/^### [^\n]*\(Workspace root\)\n([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/m)?.[1];
+      expect(setup).toBeDefined();
+      expect(setup).toContain("get_project_status");
+      expect(setup).toContain("cwd");
+      expect(setup).toContain("stdio");
+      expect(text.indexOf("(Workspace root)")).toBeLessThan(text.indexOf("```text"));
+    });
     it(`${file} distinguishes native Copilot setup from the legacy VS Code format`, () => {
       const text = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
       const section = text.match(/^### VS Code[^\n]*\n([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/m)?.[1];

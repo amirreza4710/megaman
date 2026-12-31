@@ -68,6 +68,10 @@ For newcomers, the Cultural Trinity is spoiler-free and easy to enter: `Arcane` 
 ### Prerequisites
 - Node.js 22+
 
+### Local stdio (Workspace root)
+
+The local stdio server uses its process working directory at launch; it does not automatically select the Git root or the project open in your IDE. Set the server launch directory to the intended project root using your host's supported configuration. Before reading project documents, searching, indexing, or syncing, call the read-only `get_project_status` tool and verify its `cwd`. If the path differs, correct the host configuration and restart the server; opening a project in an IDE alone does not guarantee this directory. Run CLI commands from the same root.
+
 ### Method 1 — Let Your AI Install It (15 seconds)
 Copy and paste this prompt into Cursor, Claude, Antigravity, or ChatGPT:
 ```text

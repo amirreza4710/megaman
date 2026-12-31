@@ -110,7 +110,7 @@ describe("checkpoint-store", () => {
 });
 
 describe("handoff-tools", () => {
-  it("formats resume brief strictly under 400 tokens", () => {
+  it("bounds the resume brief to 1200 UTF-16 units and treats token count as an estimate", () => {
     const brief = formatResumeBrief({
       filePath: "/tmp/test.md",
       metadata: {
@@ -125,7 +125,8 @@ describe("handoff-tools", () => {
       body: "",
     });
 
-    expect(estimateTokens(brief)).toBeLessThan(400);
+    expect(brief.length).toBeLessThanOrEqual(1200);
+    expect(estimateTokens(brief)).toBe(Math.ceil(brief.length / 4));
   });
 
   it("registers create_handoff and resume_latest_handoff on McpServer", () => {

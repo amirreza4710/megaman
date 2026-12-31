@@ -145,6 +145,24 @@ describe("Module 1: Local RAG & Obsidian WebUI", () => {
     }
   });
 
+  it("matches Windows-style relative document paths to the same indexed chunks", async () => {
+    await mkdir(path.join(tmpDir, "docs", "nested"), { recursive: true });
+    await writeFile(path.join(tmpDir, "docs", "nested", "guide.md"), "# Intro\nFirst note.\n\n## Details\nSecond note.", "utf8");
+    await writeFile(path.join(tmpDir, "guide.md"), "# Other guide\nDistinct root note.", "utf8");
+    const { store } = await indexWorkspace(tmpDir);
+    const expected = store.search("docs/nested/guide.md", 5);
+    expect(expected).toHaveLength(2);
+    expect(expected.every(hit => hit.filePath === "docs/nested/guide.md")).toBe(true);
+    for (const query of [String.raw`docs\nested\guide.md`, String.raw`docs/nested\guide.md`, String.raw` docs\nested\guide.md `]) {
+      expect(store.search(query, 5)).toEqual(expected);
+      expect(store.search(query, 1)).toEqual(expected.slice(0, 1));
+    }
+    // Unknown document names and ordinary queries remain broad searches.
+    for (const query of [String.raw`docs\nested\missing.md`, String.raw`docs\nested\guide`, "Vector search", "معماری مگامن"]) {
+      expect(store.search(query, 5)).toHaveLength(5);
+    }
+  });
+
   it("indexes workspace into .megaman/vectors/ incrementally and resolves graph", async () => {
     const first = await indexWorkspace(tmpDir);
     expect(first.stats.totalFiles).toBe(3);

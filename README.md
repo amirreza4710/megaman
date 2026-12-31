@@ -85,6 +85,23 @@
 
 سرور محلی stdio از پوشهٔ کاری فرایند هنگام اجرا استفاده می‌کند، نه به‌صورت خودکار از ریشهٔ Git یا پوشهٔ بازشده در IDE. در تنظیمات مورد پشتیبانی میزبان، پوشهٔ شروع سرور را روی ریشهٔ پروژهٔ موردنظر قرار دهید. پیش از خواندن اسناد پروژه، جست‌وجو، ایندکس یا همگام‌سازی، ابزار فقط‌خواندنی `get_project_status` را اجرا و مقدار `cwd` را بررسی کنید. اگر مسیر متفاوت بود، تنظیم میزبان را اصلاح و سرور را دوباره راه‌اندازی کنید؛ باز بودن یک پروژه در IDE به‌تنهایی این مسیر را تضمین نمی‌کند. فرمان‌های CLI را نیز از همان ریشه اجرا کنید.
 
+### نصب قابل‌راستی‌آزمایی (Verified install)
+
+برای نشست‌ها و پروژه‌هایی که زنجیرهٔ تأمین اهمیت دارد، پیش از اجرای MCP در پوشه‌ای **خالی و خصوصی، جدا از workspace پروژه**، دستورات زیر را یکی‌یکی اجرا کنید. نسخهٔ 0.3.1 نمونهٔ یک نسخهٔ منتشرشده است؛ پیش از استفاده، نسخهٔ مشخص را بازبینی کنید و در صورت خطای نصب، امضا، ممیزی یا اختلاف نسخه، پیش از اجرای MCP متوقف شوید.
+
+```bash
+npm init -y
+npm pkg set private=true --json
+npm install --ignore-scripts --save-exact --audit=false --fund=false --registry=https://registry.npmjs.org @amirreza4710/megaman-mcp@0.3.1
+npm audit signatures --registry=https://registry.npmjs.org
+npm audit --omit=dev --registry=https://registry.npmjs.org
+node -p "require('./node_modules/@amirreza4710/megaman-mcp/package.json').version"
+```
+
+[راهنمای رسمی npm برای بررسی منشأ انتشار](https://docs.npmjs.com/viewing-package-provenance/). نتیجهٔ سبز ممیزی تضمین نبودن همهٔ آسیب‌پذیری‌ها نیست. پین نسخهٔ اصلی به‌تنهایی نسخه‌های وابستگی را ثابت نمی‌کند؛ `package-lock.json` همین پوشه را حفظ کنید و نصب مجدد را با `npm ci --ignore-scripts --registry=https://registry.npmjs.org` و بررسی دوبارهٔ امضا و ممیزی انجام دهید. به‌روزرسانی نسخه را جداگانه بازبینی کنید، نه خودکار.
+
+در تنظیمات stdio میزبان، فرمان `node` و مسیر مطلق فایل `node_modules/@amirreza4710/megaman-mcp/dist/index.js` در همان پوشهٔ نصب را وارد کنید؛ cwd باید ریشهٔ پروژه باشد. پس از شروع، `get_project_status` را بررسی کنید. نمونه‌های سریع npx در ادامه نسخهٔ شناور را اجرا می‌کنند و جایگزین این مسیر نصبِ بازبینی‌شده نیستند. بستهٔ منتشرشده ممکن است با main یکسان نباشد.
+
 ### Method 1 — Let Your AI Install It (Easiest, 15 seconds)
 Copy this prompt and paste it into **Cursor**, **Claude**, **Antigravity**, or **ChatGPT**:
 ```text

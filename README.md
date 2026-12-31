@@ -102,6 +102,8 @@ node -p "require('./node_modules/@amirreza4710/megaman-mcp/package.json').versio
 
 در تنظیمات stdio میزبان، فرمان `node` و مسیر مطلق فایل `node_modules/@amirreza4710/megaman-mcp/dist/index.js` در همان پوشهٔ نصب را وارد کنید؛ cwd باید ریشهٔ پروژه باشد. پس از شروع، `get_project_status` را بررسی کنید. نمونه‌های سریع npx در ادامه نسخهٔ شناور را اجرا می‌کنند و جایگزین این مسیر نصبِ بازبینی‌شده نیستند. بستهٔ منتشرشده ممکن است با main یکسان نباشد.
 
+**هوک اختیاری Git:** فرمان `--install-pre-commit-hook` در حال حاضر دستور شناور `npx -y @amirreza4710/megaman-mcp doctor --pre-commit` را می‌سازد و به بستهٔ همین نصب ممیزی‌شده مقید نیست؛ ممکن است نسخهٔ دیگری حل یا دانلود شود. برای مسیر ممیزی‌شده، از نصب‌کنندهٔ خودکار هوک استفاده نکنید. در صورت نیاز، جریان هوک موجود را بدون بازنویسی بررسی کنید و با مسیر مطلق Node مورد اعتماد و فایل `node_modules/@amirreza4710/megaman-mcp/dist/cli.js` همین نصب تأییدشده، آرگومان‌های `doctor --pre-commit` را از ریشهٔ پروژه اجرا کنید. خروجی غیرصفر باید مانع commit بماند و سایر نگهبان‌های موجود حفظ شوند. اجرای CLI محلی همچنان ممکن است اعلان به‌روزرسانی را بررسی کند؛ این راه تضمین اجرای آفلاین نیست.
+
 ### Method 1 — Let Your AI Install It (Easiest, 15 seconds)
 Copy this prompt and paste it into **Cursor**, **Claude**, **Antigravity**, or **ChatGPT**:
 ```text
@@ -166,7 +168,7 @@ Then configure: `"command": "node"`, `"args": ["/path/to/megaman/dist/index.js"]
   - `megaman doctor --pre-exit` exits `1` if Git reports changes (including untracked files) and no handoff exists in the last 24h, reminding you to run `megaman handoff create --summary "<summary>"`.
   - `megaman doctor --pre-commit` is the same guard, meant to run from a git hook: it exits `1` (blocking the commit) under the same conditions.
   - After indexing, `git status --short` may show untracked generated local state such as `.megaman/vectors/index.json`. Review your project’s ignore policy for generated runtime artifacts before indexing; do not hide untracked source or user-authored notes.
-  - `megaman doctor --install-pre-commit-hook` installs that guard as `.git/hooks/pre-commit` for you (it runs the published package via `npx -y @amirreza4710/megaman-mcp doctor --pre-commit`, so the guard works once megaman 0.2.4+ is published). It never overwrites an existing hook: if one exists, it stops and tells you the line to add manually. Running it twice is a no-op.
+  - `megaman doctor --install-pre-commit-hook` installs that guard as `.git/hooks/pre-commit` for you (it runs the published package via `npx -y @amirreza4710/megaman-mcp doctor --pre-commit`, so the guard works once megaman 0.2.4+ is published). It never overwrites an existing hook: if one exists, it stops and tells you the line to add manually. Running it twice is a no-op. The generated command is not pinned; for audited installs, use the verified local command described in the installation section instead.
 
 ## Sellable Checklist
 

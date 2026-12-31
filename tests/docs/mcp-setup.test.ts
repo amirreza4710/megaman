@@ -29,6 +29,15 @@ describe("README MCP host setup", () => {
       expect(setup).toContain("https://docs.npmjs.com/viewing-package-provenance/");
       expect(text.indexOf("(Verified install)")).toBeLessThan(text.indexOf("```text"));
     });
+    it(`${file} distinguishes the optional floating pre-commit hook from audited local execution`, () => {
+      const text = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+      const setup = text.match(/^### [^\n]*\(Verified install\)\n([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/m)?.[1];
+      expect(setup).toBeDefined();
+      expect(setup).toContain("--install-pre-commit-hook");
+      expect(setup).toContain("npx -y @amirreza4710/megaman-mcp doctor --pre-commit");
+      expect(setup).toContain("node_modules/@amirreza4710/megaman-mcp/dist/cli.js");
+      expect(setup).toContain("doctor --pre-commit");
+    });
     it(`${file} distinguishes native Copilot setup from the legacy VS Code format`, () => {
       const text = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
       const section = text.match(/^### VS Code[^\n]*\n([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/m)?.[1];

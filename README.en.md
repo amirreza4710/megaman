@@ -89,6 +89,8 @@ See [npm's provenance verification guide](https://docs.npmjs.com/viewing-package
 
 In the host's stdio settings, use `node` with the absolute path to `node_modules/@amirreza4710/megaman-mcp/dist/index.js` under that installation directory, and configure cwd to the intended project root. Check `get_project_status` after startup. The quick npx examples below use a floating version, not this audited installation. A published package may differ from main.
 
+**Optional Git hook:** The `--install-pre-commit-hook` installer currently generates the floating command `npx -y @amirreza4710/megaman-mcp doctor --pre-commit`, which is not bound to this audited installation and may resolve or download a different version. For audited installs, do not use the automatic hook installer. If a hook is needed, review the existing hook without overwriting it and invoke the trusted absolute Node executable with the absolute path to `node_modules/@amirreza4710/megaman-mcp/dist/cli.js` from this verified installation, passing `doctor --pre-commit` from the project root. Preserve other guards and ensure a nonzero exit still blocks the commit. The local CLI may still check for update notifications; this is not a guarantee of offline execution.
+
 ### Method 1 — Let Your AI Install It (15 seconds)
 Copy and paste this prompt into Cursor, Claude, Antigravity, or ChatGPT:
 ```text

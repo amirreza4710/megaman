@@ -222,7 +222,13 @@ function analyze(content: string) {
         let k=i+2+typeOffset;
         while(k<ts.length && !punct(k,"}")) {
           if (ts[k]?.kind === "word" && (k===i+2+typeOffset || punct(k-1,","))) {
-            const named=word(k+1,"as") && ts[k+2]?.kind === "word" ? ts[k+2].value : ts[k].value;
+            // An inline TypeScript type modifier is contextual. Only consume it
+            // for a complete specifier; `type` and `type as Alias` are names.
+            const delimiter = (n: number) => punct(n, ",") || punct(n, "}");
+            const inlineType = typeOffset === 0 && word(k, "type") && ts[k+1]?.kind === "word" &&
+              (delimiter(k+2) || (word(k+2, "as") && ts[k+3]?.kind === "word" && delimiter(k+4)));
+            const pos = inlineType ? k+1 : k;
+            const named=word(pos+1,"as") && ts[pos+2]?.kind === "word" ? ts[pos+2].value : ts[pos].value;
             names.add(named);
           }
           k++;

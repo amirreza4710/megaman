@@ -12,6 +12,14 @@ describe("README MCP host setup", () => {
       expect(setup).toContain("stdio");
       expect(text.indexOf("(Workspace root)")).toBeLessThan(text.indexOf("```text"));
     });
+    it(`${file} documents the local stdio status activity file and Git visibility`, () => {
+      const text = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+      const setup = text.match(/^### [^\n]*\(Workspace root\)\n([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/m)?.[1];
+      expect(setup).toBeDefined();
+      expect(setup).toContain("get_project_status");
+      expect(setup).toContain(".megaman/activity.jsonl");
+      expect(setup).toContain("git status --short");
+    });
     it(`${file} documents a pinned, audited consumer install before quick start`, () => {
       const text = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
       const setup = text.match(/^### [^\n]*\(Verified install\)\n([\s\S]*?)(?=^#{2,3} |$(?![\s\S]))/m)?.[1];

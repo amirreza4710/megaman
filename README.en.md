@@ -72,6 +72,8 @@ For newcomers, the Cultural Trinity is spoiler-free and easy to enter: `Arcane` 
 
 The local stdio server uses its process working directory at launch; it does not automatically select the Git root or the project open in your IDE. Set the server launch directory to the intended project root using your host's supported configuration. Before reading project documents, searching, indexing, or syncing, call the read-only `get_project_status` tool and verify its `cwd`. If the path differs, correct the host configuration and restart the server; opening a project in an IDE alone does not guarantee this directory. Run CLI commands from the same root.
 
+The local stdio `get_project_status` check does not edit project source, but records the tool name in the local activity log `.megaman/activity.jsonl`. This generated file may appear in `git status --short` if not ignored. It is local activity, not external telemetry; review generated-state ignore rules without hiding source or user-authored notes.
+
 ### Audited setup (Verified install)
 
 For work where supply-chain reproducibility matters, run these commands one at a time in a new, empty, private directory separate from the project workspace before launching MCP. Version 0.3.1 is an example of a published release; review the specific version before use. Stop before launching MCP if installation, signature verification, audit, or the version check fails.
